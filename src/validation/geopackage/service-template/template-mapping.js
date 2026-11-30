@@ -143,7 +143,7 @@ const LAYER_COLUMNS = {
       'Baseline Condition',
       'Baseline Strategic Significance',
       // Read as `irreplaceable`: the service refuses an irreplaceable tree
-      // (irreplaceable-tree-check.js).
+      // (irreplaceable-habitat-check.js).
       IRREPLACEABLE_HABITAT,
       'Retention Category',
       'Category',

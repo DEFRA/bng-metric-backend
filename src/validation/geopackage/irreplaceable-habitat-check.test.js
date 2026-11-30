@@ -20,11 +20,30 @@ function habitat(habitatType, irreplaceable, extra = {}) {
   }
 }
 
-const layers = (areas, verticalHabitats = []) => ({
+const TREE_TABLE = 'Individual Trees Baseline'
+
+const layers = (areas, verticalHabitats = [], trees = []) => ({
   areas,
   verticalHabitats,
-  layerTables: { areas: AREA_TABLE, verticalHabitats: VERTICAL_TABLE }
+  trees,
+  layerTables: {
+    areas: AREA_TABLE,
+    verticalHabitats: VERTICAL_TABLE,
+    trees: TREE_TABLE
+  }
 })
+
+function tree(irreplaceable, extra = {}) {
+  return {
+    properties: {
+      fid: 1,
+      'Tree Ref': 'T001',
+      'Baseline Rural or Urban Tree': 'Urban tree',
+      'Irreplaceable Habitat': irreplaceable,
+      ...extra
+    }
+  }
+}
 
 describe('checkIrreplaceableHabitats', () => {
   it.each(['No', 'no', '  NO  '])(
@@ -102,6 +121,76 @@ describe('checkIrreplaceableHabitats', () => {
     ).toBeNull()
   })
 
+  it.each(['No', 'no', '  NO  '])(
+    'accepts a tree whose Irreplaceable Habitat is %j',
+    (value) => {
+      expect(
+        checkIrreplaceableHabitats(layers([], [], [tree(value)]))
+      ).toBeNull()
+    }
+  )
+
+  // Every tree can be irreplaceable, an ancient or veteran tree, so for a
+  // tree the column must say "No", whatever its type: a newly planted tree,
+  // with no Rural or Urban Tree, included.
+  it.each([
+    ['Yes', 'Urban tree'],
+    ['', 'Rural tree'],
+    [null, 'Urban tree'],
+    ['Unknown', 'Rural tree'],
+    [1, 'Urban tree'],
+    ['', 'N/A']
+  ])(
+    'refuses a tree whose Irreplaceable Habitat is %j (%s), naming it by its Habitat Ref and type',
+    (value, setting) => {
+      expect(
+        checkIrreplaceableHabitats(
+          layers(
+            [],
+            [],
+            [tree(value, { 'Baseline Rural or Urban Tree': setting })]
+          )
+        )
+      ).toMatchObject({
+        code: ERROR_CODES.IRREPLACEABLE_HABITAT,
+        details: {
+          count: 1,
+          sample: [
+            {
+              layer: 'trees',
+              table: TREE_TABLE,
+              feature_ref: 'T001',
+              habitat_type: setting
+            }
+          ]
+        }
+      })
+    }
+  )
+
+  it('accepts a legacy file with trees, which has no Irreplaceable Habitat column', () => {
+    expect(
+      checkIrreplaceableHabitats({
+        trees: [{ properties: { fid: 1, 'Tree Ref': 'T001' } }]
+      })
+    ).toBeNull()
+  })
+
+  it('refuses habitats and trees in one error', () => {
+    const error = checkIrreplaceableHabitats(
+      layers(
+        [habitat(WOODLAND, 'Yes', { 'Parcel Ref': 'H001' })],
+        [],
+        [tree('')]
+      )
+    )
+
+    expect(error.details.count).toBe(2)
+    expect(error.message).toMatch(
+      /Area Habitats Post-Intervention Habitat Ref H001, Individual Trees Baseline Habitat Ref T001$/
+    )
+  })
+
   it('accepts a legacy file, which has no Irreplaceable Habitat column', () => {
     expect(
       checkIrreplaceableHabitats({
@@ -129,7 +218,7 @@ describe('checkIrreplaceableHabitats', () => {
     expect(error).toEqual({
       code: ERROR_CODES.IRREPLACEABLE_HABITAT,
       message:
-        'One or more habitats are, or may be, irreplaceable. Irreplaceable Habitat must be "No" for every habitat that can be irreplaceable, and cannot be "Yes" for any, because the service does not accept irreplaceable habitats: Area Habitats Post-Intervention Habitat Ref H001, Area Habitats Post-Intervention fid 3, Vertical Area Habitats Baseline Habitat Ref V001',
+        'One or more habitats or trees are, or may be, irreplaceable. Irreplaceable Habitat must be "No" for every tree and every habitat that can be irreplaceable, and cannot be "Yes" for any, because the service does not accept irreplaceable habitats: Area Habitats Post-Intervention Habitat Ref H001, Area Habitats Post-Intervention fid 3, Vertical Area Habitats Baseline Habitat Ref V001',
       details: {
         count: 3,
         sample: [

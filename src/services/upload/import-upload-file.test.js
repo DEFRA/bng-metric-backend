@@ -855,12 +855,17 @@ describe('importUploadFile, a BNG Service template file’s individual trees', (
 
       expect(result.accepted).toBe(false)
       const error = result.errors.find(
-        (e) => e.code === ERROR_CODES.IRREPLACEABLE_TREE
+        (e) => e.code === ERROR_CODES.IRREPLACEABLE_HABITAT
       )
       expect(error.message).toContain(`${table} Habitat Ref T004`)
-      expect(error.message).toContain(
-        'Irreplaceable Habitat must be "No" for every tree, because the service does not accept irreplaceable trees'
-      )
+      expect(error.details.sample).toEqual([
+        expect.objectContaining({
+          layer: 'trees',
+          table,
+          feature_ref: 'T004',
+          habitat_type: 'Rural tree'
+        })
+      ])
     },
     IMPORT_TIMEOUT_MS
   )

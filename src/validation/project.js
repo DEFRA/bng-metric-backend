@@ -223,7 +223,7 @@ const treeSchema = habitatSchema
       ),
     irreplaceable: Joi.boolean()
       .description(
-        "Whether the tree is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: always false, as a file with a tree whose Irreplaceable Habitat is not 'No' is refused (IRREPLACEABLE_TREE). Absent on a legacy upload, whose template has no such column."
+        "Whether the tree is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for 'Yes'. A file with a tree whose Irreplaceable Habitat is not 'No' is refused (IRREPLACEABLE_HABITAT), so it is false for every tree uploaded since that check; one uploaded before it can still be true. Absent on a legacy upload, whose template has no such column."
       )
       .meta(BNG_SERVICE_ONLY),
     units: Joi.number()

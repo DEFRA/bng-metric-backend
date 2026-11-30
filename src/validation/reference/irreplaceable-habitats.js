@@ -5,8 +5,8 @@
  * "No", so whether one is irreplaceable is the surveyor's to say; coastal sand
  * dunes, limestone pavement and blanket bog are offered "Yes" alone. Every
  * other area habitat, and every vertical area habitat, is offered "No" alone.
- * Individual trees, offered "Yes" or "No", are checked on their own
- * (irreplaceable-tree-check.js).
+ * Individual trees, offered "Yes" or "No" whatever their type, are each
+ * taken as one that can be irreplaceable (irreplaceable-habitat-check.js).
  *
  * The test holds this list to bng-library's copy of the template's list.
  */

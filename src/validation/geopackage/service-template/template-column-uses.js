@@ -357,7 +357,7 @@ export const TEMPLATE_COLUMN_USES_1_0 = Object.freeze({
       usedBy: [VALIDATION],
       baseline: ['irreplaceable'],
       postIntervention: ['irreplaceable'],
-      note: 'A tree marked Yes, or left blank, is refused (IRREPLACEABLE_TREE), so a stored tree’s `irreplaceable` is always false.'
+      note: 'Stored as `irreplaceable` (Yes is true). A tree marked Yes, or left blank, is refused (IRREPLACEABLE_HABITAT), so it is false for every tree uploaded since that check; one uploaded before it can still be true.'
     }),
     Category: used([VALIDATION], {
       note: 'Kept in `properties`. Existing or New: an Existing tree Created over its parent is that tree in a lower condition, which the lineage and degrade rules check.'
