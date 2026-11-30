@@ -205,7 +205,7 @@
         "baseline.habitats[].irreplaceable",
         "baseline.habitats[].properties[\"Irreplaceable Habitat\"]"
       ],
-      "note": "Stored as `irreplaceable` (Yes is true). Nothing else reads it yet: refusing an irreplaceable area habitat waits for BMD-1176."
+      "note": "Stored as `irreplaceable` (Yes is true). A habitat marked Yes, or one whose habitat type can be irreplaceable and that is not marked No, is refused (IRREPLACEABLE_HABITAT), so it is false for every habitat uploaded since that check; one uploaded before it can still be true."
     },
     {
       "table": "Area Habitats Baseline",
@@ -360,7 +360,7 @@
         "postIntervention.habitats[].irreplaceable",
         "postIntervention.habitats[].properties[\"Irreplaceable Habitat\"]"
       ],
-      "note": "Stored as `irreplaceable` (Yes is true). Nothing else reads it yet: refusing an irreplaceable area habitat waits for BMD-1176."
+      "note": "Stored as `irreplaceable` (Yes is true). A habitat marked Yes, or one whose habitat type can be irreplaceable and that is not marked No, is refused (IRREPLACEABLE_HABITAT), so it is false for every habitat uploaded since that check; one uploaded before it can still be true."
     },
     {
       "table": "Area Habitats Post-Intervention",
@@ -628,7 +628,7 @@
         "baseline.verticalHabitats[].irreplaceable",
         "baseline.verticalHabitats[].properties[\"Irreplaceable Habitat\"]"
       ],
-      "note": "Stored as `irreplaceable` (Yes is true). Nothing else reads it yet: refusing an irreplaceable area habitat waits for BMD-1176."
+      "note": "Stored as `irreplaceable` (Yes is true). A habitat marked Yes, or one whose habitat type can be irreplaceable and that is not marked No, is refused (IRREPLACEABLE_HABITAT), so it is false for every habitat uploaded since that check; one uploaded before it can still be true."
     },
     {
       "table": "Vertical Area Habitats Baseline",
@@ -789,7 +789,7 @@
         "postIntervention.verticalHabitats[].irreplaceable",
         "postIntervention.verticalHabitats[].properties[\"Irreplaceable Habitat\"]"
       ],
-      "note": "Stored as `irreplaceable` (Yes is true). Nothing else reads it yet: refusing an irreplaceable area habitat waits for BMD-1176."
+      "note": "Stored as `irreplaceable` (Yes is true). A habitat marked Yes, or one whose habitat type can be irreplaceable and that is not marked No, is refused (IRREPLACEABLE_HABITAT), so it is false for every habitat uploaded since that check; one uploaded before it can still be true."
     },
     {
       "table": "Vertical Area Habitats Post-Intervention",
@@ -1891,7 +1891,7 @@
         "baseline.trees[].irreplaceable",
         "baseline.trees[].properties[\"Irreplaceable Habitat\"]"
       ],
-      "note": "A tree marked Yes, or left blank, is refused (IRREPLACEABLE_TREE), so a stored tree’s `irreplaceable` is always false."
+      "note": "Stored as `irreplaceable` (Yes is true). A tree marked Yes, or left blank, is refused (IRREPLACEABLE_HABITAT), so it is false for every tree uploaded since that check; one uploaded before it can still be true."
     },
     {
       "table": "Individual Trees Baseline",
@@ -2038,7 +2038,7 @@
         "postIntervention.trees[].irreplaceable",
         "postIntervention.trees[].properties[\"Irreplaceable Habitat\"]"
       ],
-      "note": "A tree marked Yes, or left blank, is refused (IRREPLACEABLE_TREE), so a stored tree’s `irreplaceable` is always false."
+      "note": "Stored as `irreplaceable` (Yes is true). A tree marked Yes, or left blank, is refused (IRREPLACEABLE_HABITAT), so it is false for every tree uploaded since that check; one uploaded before it can still be true."
     },
     {
       "table": "Individual Trees Post-Intervention",

@@ -194,14 +194,16 @@ export const ERROR_CODES = Object.freeze({
   VERTICAL_HABITAT_AREA_NOT_POSITIVE: 'VERTICAL_HABITAT_AREA_NOT_POSITIVE',
 
   /**
-   * One or more BNG Service template individual trees, at baseline or
-   * post-intervention, have an Irreplaceable Habitat other than "No": "Yes",
-   * a blank cell or any other value. The service does not accept irreplaceable
-   * trees, so for a tree the column must say "No". One error for them all,
-   * per stage; `details.sample` lists each tree's table,
-   * Habitat Ref and fid. The frontend sends the user to the drop-out page.
+   * One or more BNG Service template area habitats, vertical area habitats
+   * or individual trees, at baseline or post-intervention, are or may be
+   * irreplaceable: their Irreplaceable Habitat says "Yes", or they are a
+   * habitat the template lets be irreplaceable, such as a woodland or any
+   * tree, and it does not say "No". The service does not accept irreplaceable
+   * habitats. One error for them all, per stage; `details.sample` lists each
+   * one's layer, table, Habitat Ref, fid and habitat type (a tree's Rural or
+   * Urban Tree). The frontend sends the user to the drop-out page.
    */
-  IRREPLACEABLE_TREE: 'IRREPLACEABLE_TREE',
+  IRREPLACEABLE_HABITAT: 'IRREPLACEABLE_HABITAT',
 
   /** Habitat sizes were not measured during validation, so the document cannot be built. */
   SIZING_FAILED: 'SIZING_FAILED',

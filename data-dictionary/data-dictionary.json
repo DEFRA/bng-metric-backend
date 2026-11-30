@@ -1597,7 +1597,7 @@
       "enumValues": [],
       "constraints": [],
       "openMap": false,
-      "description": "Whether the habitat is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for \"Yes\", false for \"No\" or a blank cell (BMD-1083). Absent on a legacy upload, whose template has no such column.",
+      "description": "Whether the habitat is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for 'Yes'. A file with a habitat marked 'Yes', or with one whose habitat type can be irreplaceable that is not marked 'No', is refused (IRREPLACEABLE_HABITAT), so it is false for every habitat uploaded since that check; one uploaded before it can still be true. Absent on a legacy upload, whose template has no such column.",
       "template": "bng-service"
     },
     {
@@ -2475,7 +2475,7 @@
       "enumValues": [],
       "constraints": [],
       "openMap": false,
-      "description": "Whether the tree is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: always false, as a file with a tree whose Irreplaceable Habitat is not 'No' is refused (IRREPLACEABLE_TREE). Absent on a legacy upload, whose template has no such column.",
+      "description": "Whether the tree is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for 'Yes'. A file with a tree whose Irreplaceable Habitat is not 'No' is refused (IRREPLACEABLE_HABITAT), so it is false for every tree uploaded since that check; one uploaded before it can still be true. Absent on a legacy upload, whose template has no such column.",
       "template": "bng-service"
     },
     {
@@ -2717,7 +2717,7 @@
       "enumValues": [],
       "constraints": [],
       "openMap": false,
-      "description": "Whether the habitat is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for \"Yes\", false for \"No\" or a blank cell (BMD-1083). Absent on a legacy upload, whose template has no such column.",
+      "description": "Whether the habitat is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for 'Yes'. A file with a habitat marked 'Yes', or with one whose habitat type can be irreplaceable that is not marked 'No', is refused (IRREPLACEABLE_HABITAT), so it is false for every habitat uploaded since that check; one uploaded before it can still be true. Absent on a legacy upload, whose template has no such column.",
       "template": "bng-service"
     },
     {
@@ -4996,7 +4996,7 @@
       "enumValues": [],
       "constraints": [],
       "openMap": false,
-      "description": "Whether the habitat is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for \"Yes\", false for \"No\" or a blank cell (BMD-1083). Absent on a legacy upload, whose template has no such column.",
+      "description": "Whether the habitat is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for 'Yes'. A file with a habitat marked 'Yes', or with one whose habitat type can be irreplaceable that is not marked 'No', is refused (IRREPLACEABLE_HABITAT), so it is false for every habitat uploaded since that check; one uploaded before it can still be true. Absent on a legacy upload, whose template has no such column.",
       "template": "bng-service"
     },
     {
@@ -5673,7 +5673,7 @@
       "enumValues": [],
       "constraints": [],
       "openMap": false,
-      "description": "Whether the tree is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: always false, as a file with a tree whose Irreplaceable Habitat is not 'No' is refused (IRREPLACEABLE_TREE). Absent on a legacy upload, whose template has no such column.",
+      "description": "Whether the tree is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for 'Yes'. A file with a tree whose Irreplaceable Habitat is not 'No' is refused (IRREPLACEABLE_HABITAT), so it is false for every tree uploaded since that check; one uploaded before it can still be true. Absent on a legacy upload, whose template has no such column.",
       "template": "bng-service"
     },
     {
@@ -6485,7 +6485,7 @@
       "enumValues": [],
       "constraints": [],
       "openMap": false,
-      "description": "Whether the habitat is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for \"Yes\", false for \"No\" or a blank cell.",
+      "description": "Whether the habitat is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for 'Yes'. A file with a habitat marked 'Yes', or with one whose habitat type can be irreplaceable that is not marked 'No', is refused (IRREPLACEABLE_HABITAT), so it is false for every habitat uploaded since that check; one uploaded before it can still be true. Absent on a legacy upload, whose template has no such column.",
       "template": "bng-service"
     },
     {

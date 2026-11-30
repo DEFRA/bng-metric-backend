@@ -96,8 +96,8 @@ const LAYER_COLUMNS = {
       'Baseline Habitat Type',
       'Proposed Broad Habitat Type',
       'Proposed Habitat Type',
-      // Read as `irreplaceable`; refusing a file with one that is waits for
-      // BMD-1176.
+      // Read as `irreplaceable`: the service refuses an irreplaceable habitat
+      // (irreplaceable-habitat-check.js).
       IRREPLACEABLE_HABITAT
     ),
     ...dropped('Area')
@@ -143,7 +143,7 @@ const LAYER_COLUMNS = {
       'Baseline Condition',
       'Baseline Strategic Significance',
       // Read as `irreplaceable`: the service refuses an irreplaceable tree
-      // (irreplaceable-tree-check.js).
+      // (irreplaceable-habitat-check.js).
       IRREPLACEABLE_HABITAT,
       'Retention Category',
       'Category',

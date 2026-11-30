@@ -153,7 +153,7 @@ const habitatSchema = Joi.object({
     .meta(LEGACY_ONLY),
   irreplaceable: Joi.boolean()
     .description(
-      'Whether the habitat is irreplaceable, from the BNG Service template\'s Irreplaceable Habitat column: true for "Yes", false for "No" or a blank cell (BMD-1083). Absent on a legacy upload, whose template has no such column.'
+      "Whether the habitat is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for 'Yes'. A file with a habitat marked 'Yes', or with one whose habitat type can be irreplaceable that is not marked 'No', is refused (IRREPLACEABLE_HABITAT), so it is false for every habitat uploaded since that check; one uploaded before it can still be true. Absent on a legacy upload, whose template has no such column."
     )
     .meta(BNG_SERVICE_ONLY),
   area: Joi.number()
@@ -223,7 +223,7 @@ const treeSchema = habitatSchema
       ),
     irreplaceable: Joi.boolean()
       .description(
-        "Whether the tree is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: always false, as a file with a tree whose Irreplaceable Habitat is not 'No' is refused (IRREPLACEABLE_TREE). Absent on a legacy upload, whose template has no such column."
+        "Whether the tree is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for 'Yes'. A file with a tree whose Irreplaceable Habitat is not 'No' is refused (IRREPLACEABLE_HABITAT), so it is false for every tree uploaded since that check; one uploaded before it can still be true. Absent on a legacy upload, whose template has no such column."
       )
       .meta(BNG_SERVICE_ONLY),
     units: Joi.number()
