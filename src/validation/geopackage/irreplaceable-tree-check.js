@@ -38,10 +38,10 @@ function labelOf(sample) {
  * does not accept irreplaceable trees, such as ancient and veteran trees,
  * which the Metric guide records as irreplaceable habitat. For a tree the
  * column is mandatory: "Yes", a blank cell or any other value is treated as
- * irreplaceable until the surveyor asserts "No". Other habitats still read a
- * blank as "No" (irreplaceable.js). Run on each stage's tables, so a tree at
- * either stage refuses the file. A legacy file, which has no such column, is
- * never refused by it.
+ * irreplaceable until the surveyor asserts "No", as it is for an area habitat
+ * that can be irreplaceable (irreplaceable-habitat-check.js). Run on each
+ * stage's tables, so a tree at either stage refuses the file. A legacy file,
+ * which has no such column, is never refused by it.
  *
  * @param {object} layers Output of readGeoPackage
  * @returns {{ code: string, message: string, details: { count: number, sample: object[] } }|null}

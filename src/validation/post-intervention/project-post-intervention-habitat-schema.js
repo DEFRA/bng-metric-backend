@@ -70,7 +70,7 @@ export const postInterventionHabitatSchema = Joi.object({
   ),
   irreplaceable: Joi.boolean()
     .description(
-      'Whether the habitat is irreplaceable, from the BNG Service template\'s Irreplaceable Habitat column: true for "Yes", false for "No" or a blank cell (BMD-1083). Absent on a legacy upload, whose template has no such column.'
+      "Whether the habitat is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: always false, as a file with a habitat marked 'Yes', or with one whose habitat type can be irreplaceable that is not marked 'No', is refused (IRREPLACEABLE_HABITAT). Absent on a legacy upload, whose template has no such column."
     )
     .meta(BNG_SERVICE_ONLY),
   baseline: postInterventionHabitatBaselineSubSchema,
@@ -101,7 +101,7 @@ export const postInterventionVerticalHabitatSchema = Joi.object({
   ...parentUuidField(),
   irreplaceable: Joi.boolean()
     .description(
-      'Whether the habitat is irreplaceable, from the BNG Service template\'s Irreplaceable Habitat column: true for "Yes", false for "No" or a blank cell.'
+      "Whether the habitat is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: always false, as a file with a habitat marked 'Yes', or with one whose habitat type can be irreplaceable that is not marked 'No', is refused (IRREPLACEABLE_HABITAT). Absent on a legacy upload, whose template has no such column."
     )
     .meta(BNG_SERVICE_ONLY),
   baseline: postInterventionHabitatBaselineSubSchema,

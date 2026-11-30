@@ -226,7 +226,7 @@ const AREA_TYPE_USES = {
   'Irreplaceable Habitat': used([], {
     baseline: ['irreplaceable'],
     postIntervention: ['irreplaceable'],
-    note: 'Stored as `irreplaceable` (Yes is true). Nothing else reads it yet: refusing an irreplaceable area habitat waits for BMD-1176.'
+    note: 'A habitat marked Yes, or one whose habitat type can be irreplaceable and that is not marked No, is refused (IRREPLACEABLE_HABITAT), so a stored habitat’s `irreplaceable` is always false.'
   })
 }
 

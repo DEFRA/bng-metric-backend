@@ -205,7 +205,7 @@
         "baseline.habitats[].irreplaceable",
         "baseline.habitats[].properties[\"Irreplaceable Habitat\"]"
       ],
-      "note": "Stored as `irreplaceable` (Yes is true). Nothing else reads it yet: refusing an irreplaceable area habitat waits for BMD-1176."
+      "note": "A habitat marked Yes, or one whose habitat type can be irreplaceable and that is not marked No, is refused (IRREPLACEABLE_HABITAT), so a stored habitat’s `irreplaceable` is always false."
     },
     {
       "table": "Area Habitats Baseline",
@@ -360,7 +360,7 @@
         "postIntervention.habitats[].irreplaceable",
         "postIntervention.habitats[].properties[\"Irreplaceable Habitat\"]"
       ],
-      "note": "Stored as `irreplaceable` (Yes is true). Nothing else reads it yet: refusing an irreplaceable area habitat waits for BMD-1176."
+      "note": "A habitat marked Yes, or one whose habitat type can be irreplaceable and that is not marked No, is refused (IRREPLACEABLE_HABITAT), so a stored habitat’s `irreplaceable` is always false."
     },
     {
       "table": "Area Habitats Post-Intervention",
@@ -628,7 +628,7 @@
         "baseline.verticalHabitats[].irreplaceable",
         "baseline.verticalHabitats[].properties[\"Irreplaceable Habitat\"]"
       ],
-      "note": "Stored as `irreplaceable` (Yes is true). Nothing else reads it yet: refusing an irreplaceable area habitat waits for BMD-1176."
+      "note": "A habitat marked Yes, or one whose habitat type can be irreplaceable and that is not marked No, is refused (IRREPLACEABLE_HABITAT), so a stored habitat’s `irreplaceable` is always false."
     },
     {
       "table": "Vertical Area Habitats Baseline",
@@ -789,7 +789,7 @@
         "postIntervention.verticalHabitats[].irreplaceable",
         "postIntervention.verticalHabitats[].properties[\"Irreplaceable Habitat\"]"
       ],
-      "note": "Stored as `irreplaceable` (Yes is true). Nothing else reads it yet: refusing an irreplaceable area habitat waits for BMD-1176."
+      "note": "A habitat marked Yes, or one whose habitat type can be irreplaceable and that is not marked No, is refused (IRREPLACEABLE_HABITAT), so a stored habitat’s `irreplaceable` is always false."
     },
     {
       "table": "Vertical Area Habitats Post-Intervention",

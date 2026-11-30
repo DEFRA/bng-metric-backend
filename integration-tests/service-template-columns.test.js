@@ -6,6 +6,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest'
 
 import { describeServiceTemplate } from '../test/helpers/template-mode.js'
 import { parseProposedAdvanceDelayYears } from '../src/validation/geopackage/post-intervention/extract-post-intervention-sub-objects.js'
+import { ERROR_CODES } from '../src/validation/geopackage/errors.js'
 import { TEMPLATE_MAPPING_1_0 } from '../src/validation/geopackage/service-template/template-mapping.js'
 import {
   STAGE_BASELINE,
@@ -325,34 +326,32 @@ describeServiceTemplate(
       }
     })
 
-    it('reads "Yes" as irreplaceable, and "No" or blank as not, at both stages', async () => {
+    it('refuses a file with an area habitat marked irreplaceable, and stores nothing', async () => {
       const project = await createProject('Service template irreplaceable')
       const fixture = 'service-template/irreplaceable-area-habitat.gpkg'
-      const tables = {
-        baseline: 'Area Habitats Baseline',
-        postIntervention: 'Area Habitats Post-Intervention'
-      }
 
       const res = await callPostInterventionValidate(
         await uploadFixture(fixture),
         { projectId: project.id }
       )
 
-      expect(res.result).toEqual({ valid: true, errors: [] })
+      expect(res.result.valid).toBe(false)
+      expect(res.result.errors).toContainEqual(
+        expect.objectContaining({
+          code: ERROR_CODES.IRREPLACEABLE_HABITAT,
+          details: expect.objectContaining({
+            sample: expect.arrayContaining([
+              expect.objectContaining({
+                layer: 'areas',
+                habitat_type: expect.any(String)
+              })
+            ])
+          })
+        })
+      )
       const stored = await fetchProject(project.id)
-      for (const [documentName, table] of Object.entries(tables)) {
-        const yes = new Set(
-          rowsOf(fixturePath(fixture), table)
-            .filter((row) => row['Irreplaceable Habitat'] === 'Yes')
-            .map((row) => row.fid)
-        )
-        expect(yes.size, table).toBeGreaterThan(0)
-        for (const habitat of stored[documentName].habitats) {
-          expect(habitat.irreplaceable, `${table} ${habitat.ref}`).toBe(
-            yes.has(habitat.properties.fid)
-          )
-        }
-      }
+      expect(stored.baseline).toBeUndefined()
+      expect(stored.postIntervention).toBeUndefined()
     })
 
     it('accepts a Habitat Ref that repeats, keeping each row as its own habitat', () => {

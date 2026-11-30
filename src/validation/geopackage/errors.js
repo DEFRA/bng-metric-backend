@@ -203,6 +203,18 @@ export const ERROR_CODES = Object.freeze({
    */
   IRREPLACEABLE_TREE: 'IRREPLACEABLE_TREE',
 
+  /**
+   * One or more BNG Service template area habitats or vertical area
+   * habitats, at baseline or post-intervention, are or may be irreplaceable:
+   * their Irreplaceable Habitat says "Yes", or their habitat type is one the
+   * template lets be irreplaceable, such as a woodland, and it does not say
+   * "No". The service does not accept irreplaceable habitats. One error for
+   * them all, per stage; `details.sample` lists each habitat's layer, table,
+   * Habitat Ref, fid and habitat type. The frontend sends the user to the
+   * drop-out page.
+   */
+  IRREPLACEABLE_HABITAT: 'IRREPLACEABLE_HABITAT',
+
   /** Habitat sizes were not measured during validation, so the document cannot be built. */
   SIZING_FAILED: 'SIZING_FAILED',
 

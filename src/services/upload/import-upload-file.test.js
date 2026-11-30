@@ -673,6 +673,98 @@ describe('importUploadFile, a BNG Service template file', () => {
   })
 })
 
+describe('importUploadFile, a BNG Service template file’s irreplaceable habitats', () => {
+  withServiceTemplate(true)
+  const SITE = path.join(TEMPLATE_FIXTURES, 'default-site.gpkg')
+  const BASELINE_AREAS = 'Area Habitats Baseline'
+  const PI_AREAS = 'Area Habitats Post-Intervention'
+  const BASELINE_VERTICAL = 'Vertical Area Habitats Baseline'
+  const scratch = mkdtempSync(path.join(tmpdir(), 'import-irreplaceable-'))
+  afterAll(() => rmSync(scratch, { recursive: true, force: true }))
+
+  /** A copy of the default site with `sql` run on it. */
+  function editedSite(name, sql) {
+    const copy = path.join(scratch, `${name}.gpkg`)
+    copyFileSync(SITE, copy)
+    const db = new Database(copy)
+    try {
+      db.exec(sql)
+    } finally {
+      db.close()
+    }
+    return copy
+  }
+
+  async function upload(name, sql) {
+    return importUploadFile(editedSite(name, sql), {}, POST_INTERVENTION)
+  }
+
+  // H002 is Other woodland; broadleaved, a habitat that can be irreplaceable,
+  // so it must say "No": "Yes", a blank cell or NULL refuses the file, at
+  // either stage.
+  it.each([
+    ['baseline', BASELINE_AREAS, "'Yes'"],
+    ['post-intervention', PI_AREAS, "'Yes'"],
+    ['baseline', BASELINE_AREAS, "''"],
+    ['post-intervention', PI_AREAS, 'NULL']
+  ])(
+    'refuses a woodland at %s whose Irreplaceable Habitat is not No (%s, set to %s), naming it',
+    async (stage, table, value) => {
+      const result = await upload(
+        `woodland-${stage}-${value.replaceAll("'", '')}`,
+        `UPDATE "${table}" SET "Irreplaceable Habitat" = ${value} WHERE "Habitat Ref" = 'H002';`
+      )
+
+      expect(result.accepted).toBe(false)
+      const error = result.errors.find(
+        (e) => e.code === ERROR_CODES.IRREPLACEABLE_HABITAT
+      )
+      expect(error.message).toContain(`${table} Habitat Ref H002`)
+      expect(error.details.sample).toEqual([
+        expect.objectContaining({
+          table,
+          feature_ref: 'H002',
+          habitat_type: 'Other woodland; broadleaved'
+        })
+      ])
+    },
+    IMPORT_TIMEOUT_MS
+  )
+
+  it(
+    'refuses a vertical area habitat marked Yes',
+    async () => {
+      const result = await upload(
+        'vertical-yes',
+        `UPDATE "${BASELINE_VERTICAL}" SET "Irreplaceable Habitat" = 'Yes' WHERE "Habitat Ref" = 'V001';`
+      )
+
+      expect(result.accepted).toBe(false)
+      expect(result.errors).toContainEqual(
+        expect.objectContaining({ code: ERROR_CODES.IRREPLACEABLE_HABITAT })
+      )
+    },
+    IMPORT_TIMEOUT_MS
+  )
+
+  // H001 is Other lowland acid grassland, which the template offers only
+  // "No" for, so a blank cell says nothing about it.
+  it(
+    'accepts a habitat that cannot be irreplaceable left blank',
+    async () => {
+      const result = await upload(
+        'grassland-blank',
+        `UPDATE "${BASELINE_AREAS}" SET "Irreplaceable Habitat" = NULL WHERE "Habitat Ref" = 'H001';
+         UPDATE "${PI_AREAS}" SET "Irreplaceable Habitat" = NULL WHERE "Habitat Ref" = 'H001';`
+      )
+
+      expect(result.errors ?? []).toEqual([])
+      expect(result.accepted).toBe(true)
+    },
+    IMPORT_TIMEOUT_MS
+  )
+})
+
 describe('importUploadFile, a BNG Service template file’s individual trees', () => {
   withServiceTemplate(true)
   const SITE = path.join(TEMPLATE_FIXTURES, 'default-site.gpkg')
