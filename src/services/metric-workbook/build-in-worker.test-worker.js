@@ -16,6 +16,19 @@ const behaviours = {
     )
     parentPort.postMessage({ bytes }, [bytes.buffer])
   },
+  chatty(message) {
+    // What `node --watch-path` posts for each module the worker loads,
+    // ahead of the reply, plus other messages that are not replies.
+    parentPort.postMessage({ 'watch:import': ['file:///src/config.js'] })
+    parentPort.postMessage('noise')
+    parentPort.postMessage(null)
+    parentPort.postMessage({ bytes: 'not bytes' })
+    behaviours.echo(message)
+  },
+  silent() {
+    parentPort.postMessage({ 'watch:import': ['file:///src/config.js'] })
+    behaviours.hang()
+  },
   slow(message) {
     setTimeout(() => behaviours.echo(message), message.project.delayMs)
   },

@@ -52,6 +52,26 @@ describe('createWorkbookBuilder', () => {
     )
   })
 
+  test('waits past messages that are not the reply, such as watch mode’s', async () => {
+    const workbook = await builder().build(as('chatty'), {
+      format: 'xlsx',
+      now: NOW
+    })
+
+    expect(workbook.toString('utf8')).toBe(
+      `xlsx|Riverside|${NOW.toISOString()}`
+    )
+  })
+
+  test('times out a worker that posts messages but never replies', async () => {
+    const workbooks = builder({ timeoutMs: SHORT_MS })
+
+    await expect(
+      workbooks.build(as('silent'), { format: 'xlsx' })
+    ).rejects.toBeInstanceOf(MetricWorkbookTimeoutError)
+    expect(workbooks.stats()).toEqual({ running: 0, waiting: 0 })
+  })
+
   test('fails with the error the worker reported, and its stack', async () => {
     const failure = builder().build(as('fail'), { format: 'xlsx' })
 
