@@ -190,6 +190,26 @@ function sitePanels(baseline, postIntervention) {
   ].filter(Boolean)
 }
 
+/**
+ * The ground both site maps frame: each stage's red line, and its
+ * watercourses.
+ *
+ * A watercourse may lie outside the red line, by up to 10 m for a canal
+ * (BMD-1109), and the map is clipped to its frame. Framed on the red line
+ * alone, a small site would lose a watercourse the upload accepted. No other
+ * layer may lie outside it.
+ */
+function siteMapEnvelope(sites) {
+  return envelopeOfAll(
+    sites
+      .filter(Boolean)
+      .flatMap((site) => [
+        site.redLine?.geometry,
+        ...(site.layers?.watercourses ?? []).map((feature) => feature.geometry)
+      ])
+  )
+}
+
 async function addSiteMaps(context) {
   const { doc, panels, baseline, postIntervention } = context
   const mapsTop = doc.y + SITE_MAP_TOP_GAP
@@ -197,12 +217,7 @@ async function addSiteMaps(context) {
 
   // A single shared extent for both maps, so they are directly comparable —
   // the same ground at the same scale on both sides.
-  const sharedEnvelope = envelopeOfAll(
-    [baseline, postIntervention]
-      .filter(Boolean)
-      .map((site) => site.redLine?.geometry)
-      .filter(Boolean)
-  )
+  const sharedEnvelope = siteMapEnvelope([baseline, postIntervention])
 
   for (const [index, panel] of panels.entries()) {
     await addSiteMapPanel({
@@ -427,4 +442,4 @@ function siteMapAltText(label, site, drawn) {
   )
 }
 
-export { addSummaryPage, cappedNoteText }
+export { addSummaryPage, cappedNoteText, siteMapEnvelope }

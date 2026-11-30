@@ -825,6 +825,70 @@ describe('validateGeoPackageLayersGeos — watercourse tolerance outside the red
     )
   })
 
+  // Where the grown redline rounds a corner, GEOS draws the arc as chords,
+  // which fall inside it and furthest midway between two of its vertices. The
+  // segment count and the millimetre allowance exist so a watercourse exactly
+  // on its distance passes even there; with GEOS's default of 8 segments, or
+  // with no allowance, the first of these fails.
+  describe('exactly on the distance, off a corner', () => {
+    const QUARTER_TURN_DEGREES = 90
+    const SEGMENTS = 64
+    const STEP_DEGREES = QUARTER_TURN_DEGREES / SEGMENTS
+    const DEGREES_TO_RADIANS = Math.PI / 180
+    // The arc's vertices fall on whole steps; half a step on is mid-chord.
+    const ON_A_VERTEX = 32 * STEP_DEGREES
+    const MID_CHORD = 31.5 * STEP_DEGREES
+    // Beyond the millimetre allowed for floating point.
+    const BEYOND_ALLOWANCE_M = 0.002
+
+    /** A line from inside the redline to `metres` off its north-east corner. */
+    const offCornerAt = (metres, degrees) => [
+      [X0 + HALF, Y0 + HALF],
+      [
+        EAST + metres * Math.cos(degrees * DEGREES_TO_RADIANS),
+        Y0 + EDGE + metres * Math.sin(degrees * DEGREES_TO_RADIANS)
+      ]
+    ]
+
+    it.each([
+      ['a canal', CANAL_M, CANALS],
+      ['a ditch', DITCH_M, DITCHES]
+    ])(
+      'passes %s midway between two vertices of the arc',
+      async (_name, metres, type) => {
+        expect(
+          await codesForWatercourse(offCornerAt(metres, MID_CHORD), type)
+        ).not.toContain(ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE)
+      }
+    )
+
+    it.each([
+      ['a canal midway between two vertices', CANAL_M, MID_CHORD, CANALS],
+      ['a canal on a vertex', CANAL_M, ON_A_VERTEX, CANALS],
+      ['a ditch midway between two vertices', DITCH_M, MID_CHORD, DITCHES],
+      ['a ditch on a vertex', DITCH_M, ON_A_VERTEX, DITCHES]
+    ])(
+      'refuses %s, 2 mm beyond its distance',
+      async (_name, metres, degrees, type) => {
+        expect(
+          await codesForWatercourse(
+            offCornerAt(metres + BEYOND_ALLOWANCE_M, degrees),
+            type
+          )
+        ).toContain(ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE)
+      }
+    )
+
+    it('refuses a canal 2 mm beyond its distance off a straight edge', async () => {
+      expect(
+        await codesForWatercourse(
+          crossingTo(CANAL_M + BEYOND_ALLOWANCE_M),
+          CANALS
+        )
+      ).toContain(ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE)
+    })
+  })
+
   it('names only the watercourse beyond its tolerance', async () => {
     const error = await errorFor(
       validLayers({

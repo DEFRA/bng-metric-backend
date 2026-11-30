@@ -11,7 +11,7 @@
 
 import { describe, expect, test } from 'vitest'
 
-import { cappedNoteText } from './summary-page.js'
+import { cappedNoteText, siteMapEnvelope } from './summary-page.js'
 
 describe('#cappedNoteText', () => {
   test('says nothing when the whole site is shown', () => {
@@ -54,5 +54,62 @@ describe('#cappedNoteText', () => {
     expect(note).toContain(
       'This report shows only the first 500 baseline individual trees.'
     )
+  })
+})
+
+// BMD-1109: a watercourse may lie outside the red line, and the map is
+// clipped to its frame, so the frame has to take the watercourses in.
+describe('#siteMapEnvelope', () => {
+  const square = (x, y, edge) => ({
+    type: 'Polygon',
+    coordinates: [
+      [
+        [x, y],
+        [x + edge, y],
+        [x + edge, y + edge],
+        [x, y + edge],
+        [x, y]
+      ]
+    ]
+  })
+  const line = (...coordinates) => ({ type: 'LineString', coordinates })
+  const site = (redLine, watercourses = []) => ({
+    redLine: { geometry: redLine },
+    layers: { watercourses: watercourses.map((geometry) => ({ geometry })) }
+  })
+
+  test('is the red line where every watercourse is inside it', () => {
+    const baseline = site(square(0, 0, 10), [line([2, 2], [8, 8])])
+
+    expect(siteMapEnvelope([baseline, null])).toEqual({
+      minX: 0,
+      minY: 0,
+      maxX: 10,
+      maxY: 10
+    })
+  })
+
+  test('takes in a canal accepted 8 m outside a small site', () => {
+    const baseline = site(square(0, 0, 10), [line([18, 2], [18, 8])])
+
+    expect(siteMapEnvelope([baseline]).maxX).toBe(18)
+  })
+
+  test('takes in a watercourse outside the red line at either stage', () => {
+    const baseline = site(square(0, 0, 10))
+    const postIntervention = site(square(0, 0, 10), [line([5, -4], [5, 5])])
+
+    expect(siteMapEnvelope([baseline, postIntervention])).toEqual({
+      minX: 0,
+      minY: -4,
+      maxX: 10,
+      maxY: 10
+    })
+  })
+
+  test('copes with a site that has no red line or no layers', () => {
+    expect(
+      siteMapEnvelope([{ redLine: null }, site(square(0, 0, 10))])
+    ).toEqual({ minX: 0, minY: 0, maxX: 10, maxY: 10 })
   })
 })

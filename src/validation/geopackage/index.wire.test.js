@@ -116,6 +116,24 @@ describe('validateGeoPackageLayers wired to the worker pool', () => {
     expect(out).toMatchObject({ valid: true, errors: [] })
   })
 
+  // BMD-1109: the stage decides which type column sets a watercourse's
+  // distance outside the red line, so it has to reach the worker.
+  it('tells the worker which stage the file is read at', async () => {
+    const run = poolRuns(getGeosWorkerPool, async () => ({
+      valid: true,
+      errors: []
+    }))
+
+    await validateGeoPackageLayers({ areas: [] }, 'postIntervention', {
+      filePath: FILE
+    })
+
+    expect(run).toHaveBeenCalledWith(FILE, {
+      includeSizes: false,
+      variant: 'postIntervention'
+    })
+  })
+
   it('asks the worker for sizes when the caller wants them', async () => {
     const run = poolRuns(getGeosWorkerPool, async () => ({
       valid: true,

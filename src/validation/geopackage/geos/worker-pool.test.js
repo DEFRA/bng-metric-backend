@@ -1,6 +1,7 @@
 import { availableParallelism } from 'node:os'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import wkx from 'wkx'
 
 import {
   GeosWorkerPool,
@@ -14,9 +15,15 @@ import {
 import { templateReadSource } from '../service-template/template-tables.js'
 import {
   buildServiceTemplateBuffer,
-  populatedBaselineRows
+  populatedBaselineRows,
+  populatedPostInterventionRows
 } from '../../../../test/helpers/service-template-gpkg.js'
-import { withTempGpkgFile } from '../../../../test/helpers/gpkg.js'
+import {
+  TEST_NE_EASTING,
+  TEST_SW_NORTHING,
+  withTempGpkgFile,
+  wrapGpkgWkb
+} from '../../../../test/helpers/gpkg.js'
 
 /**
  * These tests drive real worker threads, because the properties worth asserting
@@ -617,5 +624,50 @@ describe('GeosWorkerPool — a BNG Service template file', () => {
     expect(unchecked.errors.map((e) => e.code)).not.toContain(
       'STAGED_UNKNOWN_PARENT_REF'
     )
+  })
+
+  // BMD-1109: the stage decides which type column sets how far outside the
+  // red line a watercourse may lie. It crosses the thread boundary as
+  // `variant`; dropped anywhere on the way, a post-intervention upload would
+  // be held to its baseline type and nothing else would notice.
+  it('has the worker hold a watercourse to the type of the stage it is told', async () => {
+    const pool = openPool()
+    // Wholly outside the red line's east edge, 3 m from it: within a ditch's
+    // 5 m, and outside the boundary a culvert must stay in.
+    const METRES_OUTSIDE = 3
+    const outside = wrapGpkgWkb(
+      new wkx.LineString([
+        new wkx.Point(TEST_NE_EASTING + METRES_OUTSIDE, TEST_SW_NORTHING + 10),
+        new wkx.Point(TEST_NE_EASTING + METRES_OUTSIDE, TEST_SW_NORTHING + 90)
+      ]).toWkb()
+    )
+    const rows = {
+      ...populatedBaselineRows(),
+      ...populatedPostInterventionRows()
+    }
+    const [watercourse] = rows['Watercourses Post-Intervention']
+    rows['Watercourses Post-Intervention'] = [
+      {
+        ...watercourse,
+        'Baseline River Type': 'Culvert',
+        'Proposed River Type': 'Ditches',
+        geom: outside
+      }
+    ]
+    const buffer = buildServiceTemplateBuffer({ rows })
+    const codesAt = async (variant) => {
+      const result = await withTempGpkgFile(buffer, (filePath) =>
+        pool.run(filePath, {
+          source: templateReadSource('1.0', 'post-intervention'),
+          variant
+        })
+      )
+      return result.errors.map((e) => e.code)
+    }
+
+    expect(await codesAt('postIntervention')).not.toContain(
+      'WATERCOURSES_OUTSIDE_REDLINE'
+    )
+    expect(await codesAt('baseline')).toContain('WATERCOURSES_OUTSIDE_REDLINE')
   })
 })
