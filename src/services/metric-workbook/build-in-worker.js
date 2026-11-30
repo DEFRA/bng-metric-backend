@@ -61,6 +61,19 @@ function workerError({ message, stack }) {
 }
 
 /**
+ * Whether a message from the worker is its reply: the workbook's bytes, or the
+ * error it failed with.
+ *
+ * @param {unknown} message
+ */
+function isReply(message) {
+  return (
+    message?.bytes instanceof Uint8Array ||
+    (message?.error != null && typeof message.error === 'object')
+  )
+}
+
+/**
  * Build slots: at most `concurrency` held at once, and a wait for one that
  * gives up after `queueWaitLimitMs`.
  */
@@ -137,7 +150,15 @@ function runInWorker(message, { workerPath, timeoutMs, maxHeapMb }) {
       timeoutMs
     )
 
-    worker.once('message', (reply) => {
+    // Every message is listened to, not just the first: the worker's reply
+    // need not be the first message it posts. Under `node --watch-path`
+    // (`npm run dev`) Node posts its own `watch:import` message for each
+    // module the worker loads. Anything that is not a reply is ignored; a
+    // worker that never replies is still ended by the timeout or its exit.
+    worker.on('message', (reply) => {
+      if (!isReply(reply)) {
+        return
+      }
       if (reply.error) {
         settle(reject, workerError(reply.error))
         return
