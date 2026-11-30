@@ -81,6 +81,15 @@ describe('createWorkbookBuilder', () => {
     })
   })
 
+  test('fails at once with an error the worker reported without a message', async () => {
+    const failure = builder({ timeoutMs: SHORT_MS }).build(as('failBlank'), {
+      format: 'xlsx'
+    })
+
+    await expect(failure).rejects.toBeInstanceOf(Error)
+    await expect(failure).rejects.not.toBeInstanceOf(MetricWorkbookTimeoutError)
+  })
+
   test('terminates a build that overruns its budget, and frees its slot', async () => {
     const workbooks = builder({ timeoutMs: SHORT_MS })
 

@@ -68,7 +68,8 @@ function workerError({ message, stack }) {
  */
 function isReply(message) {
   return (
-    message?.bytes instanceof Uint8Array || Boolean(message?.error?.message)
+    message?.bytes instanceof Uint8Array ||
+    (message?.error != null && typeof message.error === 'object')
   )
 }
 

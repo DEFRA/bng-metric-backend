@@ -40,6 +40,13 @@ const behaviours = {
       }
     })
   },
+  failBlank() {
+    // What a worker reports for `throw new Error()`, or for a thrown value
+    // that is not an Error, which has no message at all.
+    // Kept alive afterwards, so only the reply can end the build.
+    parentPort.postMessage({ error: { message: '', stack: undefined } })
+    behaviours.hang()
+  },
   hang() {
     setInterval(() => {
       // Never replies; kept alive until terminated.
