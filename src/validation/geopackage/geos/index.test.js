@@ -17,8 +17,8 @@ import {
 } from './test-fixtures.js'
 
 /** Error codes raised for `input`, in the order the engine emits them. */
-async function codesFor(input) {
-  const { errors } = await validateGeoPackageLayersGeos(input)
+async function codesFor(input, options) {
+  const { errors } = await validateGeoPackageLayersGeos(input, options)
   return errors.map((error) => error.code)
 }
 
@@ -671,5 +671,185 @@ describe('validateGeoPackageLayersGeos — habitat sizes', () => {
       { includeSizes: true }
     )
     expect(sizes.areas).toEqual([{ idx: 1, value: 10_000 }])
+  })
+})
+
+// BMD-1109: a watercourse may lie outside the redline, up to a distance set by
+// its type. The redline is the square from (X0, Y0) to (X0 + EDGE, Y0 + EDGE),
+// and each line below is named for how far beyond its east edge it reaches.
+describe('validateGeoPackageLayersGeos — watercourse tolerance outside the redline', () => {
+  const EAST = X0 + EDGE
+  const CANAL_M = 10
+  const DITCH_M = 5
+  const JUST_OVER_M = 0.01
+  const CANALS = { 'Baseline River Type': 'Canals' }
+  const DITCHES = { 'Baseline River Type': 'Ditches' }
+  const CULVERT = { 'Baseline River Type': 'Culvert' }
+
+  /** A line from inside the redline to `metres` beyond its east edge. */
+  const crossingTo = (metres) => [
+    [X0 + HALF, Y0 + HALF],
+    [EAST + metres, Y0 + HALF]
+  ]
+
+  /** A line wholly outside the redline, `metres` beyond its east edge. */
+  const alongsideAt = (metres) => [
+    [EAST + metres, Y0 + 10],
+    [EAST + metres, Y0 + 90]
+  ]
+
+  const POST_INTERVENTION = { variant: 'postIntervention' }
+
+  const codesForWatercourse = (coordinates, properties, options) =>
+    codesFor(
+      validLayers({
+        watercourses: [line(coordinates, { fid: 1, ...properties })]
+      }),
+      options
+    )
+
+  it.each([
+    ['a canal crossing to exactly 10 m', crossingTo(CANAL_M), CANALS],
+    ['a canal wholly outside, exactly 10 m away', alongsideAt(CANAL_M), CANALS],
+    ['a canal wholly outside, 4 m away', alongsideAt(4), CANALS],
+    ['a ditch crossing to exactly 5 m', crossingTo(DITCH_M), DITCHES],
+    ['a ditch wholly outside, exactly 5 m away', alongsideAt(DITCH_M), DITCHES],
+    ['a culvert ending on the redline', crossingTo(0), CULVERT],
+    [
+      'a type written in another case, with spaces',
+      crossingTo(CANAL_M),
+      { 'Baseline River Type': ' canals ' }
+    ]
+  ])('passes %s', async (_name, coordinates, properties) => {
+    expect(await codesForWatercourse(coordinates, properties)).not.toContain(
+      ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE
+    )
+  })
+
+  it.each([
+    ['a canal crossing beyond 10 m', crossingTo(CANAL_M + JUST_OVER_M), CANALS],
+    [
+      'a canal wholly outside, beyond 10 m',
+      alongsideAt(CANAL_M + JUST_OVER_M),
+      CANALS
+    ],
+    ['a ditch crossing beyond 5 m', crossingTo(DITCH_M + JUST_OVER_M), DITCHES],
+    ['a ditch at the canal distance', alongsideAt(CANAL_M), DITCHES],
+    ['a culvert crossing 50 cm out', crossingTo(0.5), CULVERT],
+    ['a culvert wholly outside, 1 m away', alongsideAt(1), CULVERT],
+    [
+      'a type with no tolerance of its own',
+      crossingTo(1),
+      { 'Baseline River Type': 'Other rivers and streams' }
+    ]
+  ])('refuses %s', async (_name, coordinates, properties) => {
+    expect(await codesForWatercourse(coordinates, properties)).toContain(
+      ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE
+    )
+  })
+
+  describe('which type sets the distance', () => {
+    const CULVERT_TO_DITCH = {
+      'Baseline River Type': 'Culvert',
+      'Proposed River Type': 'Ditches'
+    }
+    const DITCH_TO_CULVERT = {
+      'Baseline River Type': 'Ditches',
+      'Proposed River Type': 'Culvert'
+    }
+    const outside = (codes) =>
+      codes.includes(ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE)
+
+    it('holds a post-intervention watercourse to its proposed type', async () => {
+      expect(
+        outside(
+          await codesForWatercourse(
+            crossingTo(DITCH_M),
+            CULVERT_TO_DITCH,
+            POST_INTERVENTION
+          )
+        )
+      ).toBe(false)
+      expect(
+        outside(
+          await codesForWatercourse(
+            crossingTo(DITCH_M),
+            DITCH_TO_CULVERT,
+            POST_INTERVENTION
+          )
+        )
+      ).toBe(true)
+    })
+
+    it('holds a post-intervention watercourse with a blank proposed type to its baseline type', async () => {
+      expect(
+        outside(
+          await codesForWatercourse(
+            crossingTo(6),
+            { 'Baseline River Type': 'Canals', 'Proposed River Type': ' ' },
+            POST_INTERVENTION
+          )
+        )
+      ).toBe(false)
+    })
+
+    // A legacy file carries the proposed design in the same layer, so a
+    // baseline upload sees both columns and must read the baseline one.
+    it('holds a baseline watercourse to its baseline type, whatever it is proposed as', async () => {
+      expect(
+        outside(
+          await codesForWatercourse(crossingTo(DITCH_M), DITCH_TO_CULVERT)
+        )
+      ).toBe(false)
+      expect(
+        outside(
+          await codesForWatercourse(crossingTo(DITCH_M), CULVERT_TO_DITCH)
+        )
+      ).toBe(true)
+    })
+  })
+
+  // The distance is measured to the redline, so off a corner it is the
+  // diagonal that counts: 8 m east and 8 m north is 11.3 m away.
+  it('measures the distance off a corner along the diagonal', async () => {
+    const offCorner = (metres) => [
+      [X0 + HALF, Y0 + HALF],
+      [EAST + metres, Y0 + EDGE + metres]
+    ]
+
+    expect(await codesForWatercourse(offCorner(7), CANALS)).not.toContain(
+      ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE
+    )
+    expect(await codesForWatercourse(offCorner(8), CANALS)).toContain(
+      ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE
+    )
+  })
+
+  it('names only the watercourse beyond its tolerance', async () => {
+    const error = await errorFor(
+      validLayers({
+        watercourses: [
+          line(alongsideAt(DITCH_M), {
+            fid: 1,
+            'Parcel Ref': 'R001',
+            ...CANALS
+          }),
+          line(alongsideAt(CANAL_M), {
+            fid: 2,
+            'Parcel Ref': 'R002',
+            ...DITCHES
+          }),
+          line(crossingTo(DITCH_M), {
+            fid: 3,
+            'Parcel Ref': 'R003',
+            ...DITCHES
+          })
+        ]
+      }),
+      ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE
+    )
+
+    expect(error.details.count).toBe(1)
+    expect(error.details.sample[0].feature_ref).toBe('R002')
   })
 })

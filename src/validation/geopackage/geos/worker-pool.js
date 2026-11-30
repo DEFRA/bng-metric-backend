@@ -611,7 +611,8 @@ export class GeosWorkerPool {
       filePath: job.filePath,
       includeSizes: job.includeSizes,
       source: job.source,
-      lineageSource: job.lineageSource
+      lineageSource: job.lineageSource,
+      variant: job.variant
     })
   }
 
@@ -647,10 +648,11 @@ export class GeosWorkerPool {
    *   `source` is how the worker reads a BNG Service template file; omitted
    *   for a legacy file. `lineageSource` is how it reads the Baseline tables
    *   the rows `source` names are linked to, for their parent links to be
-   *   checked (BMD-1083); omitted when there is no baseline stage
+   *   checked (BMD-1083); omitted when there is no baseline stage. `variant`
+   *   is the stage the file is read at, one of EXTRACT_VARIANT (BMD-1109)
    * @returns {Promise<object>} the verdict from validateGeoPackageLayersGeos
    */
-  run(filePath, { includeSizes = false, source, lineageSource } = {}) {
+  run(filePath, { includeSizes = false, source, lineageSource, variant } = {}) {
     if (this.broken) {
       return Promise.reject(this.broken)
     }
@@ -672,6 +674,7 @@ export class GeosWorkerPool {
         includeSizes,
         source,
         lineageSource,
+        variant,
         enqueuedAt: Date.now(),
         settled: false,
         resolve: (value) => {

@@ -109,7 +109,10 @@ describe('validateGeoPackageLayers wired to the worker pool', () => {
     )
 
     expect(readGeoPackage).not.toHaveBeenCalled()
-    expect(run).toHaveBeenCalledWith(FILE, { includeSizes: false })
+    expect(run).toHaveBeenCalledWith(FILE, {
+      includeSizes: false,
+      variant: 'baseline'
+    })
     expect(out).toMatchObject({ valid: true, errors: [] })
   })
 
@@ -125,7 +128,10 @@ describe('validateGeoPackageLayers wired to the worker pool', () => {
       includeSizes: true
     })
 
-    expect(run).toHaveBeenCalledWith(FILE, { includeSizes: true })
+    expect(run).toHaveBeenCalledWith(FILE, {
+      includeSizes: true,
+      variant: 'baseline'
+    })
     expect(out.sizes).toEqual({ areas: [{ idx: 0, value: 10 }] })
   })
 
@@ -203,7 +209,8 @@ describe('validateGeoPackageLayers wired to the worker pool', () => {
 
     expect(run).toHaveBeenCalledWith('/tmp/upload.gpkg', {
       includeSizes: true,
-      source
+      source,
+      variant: 'baseline'
     })
   })
 })

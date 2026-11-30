@@ -174,7 +174,7 @@ export async function validateGeoPackageLayers(
 
   const { valid, errors, sizes, poolTelemetry } = await runGeometryChecks(
     filePath,
-    { includeSizes, source, lineageSource },
+    { includeSizes, source, lineageSource, variant },
     inThread
   )
 

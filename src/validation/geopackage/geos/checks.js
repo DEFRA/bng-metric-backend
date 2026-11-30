@@ -28,8 +28,13 @@ import {
   OVERLAP_TOLERANCE_SQ_M,
   OVERLAY_GRID_SIZE_M,
   PARCEL_OUTSIDE_TOLERANCE_SQ_M,
-  REDLINE_OUTSIDE_ENGLAND_TOLERANCE_SQ_M
+  REDLINE_OUTSIDE_ENGLAND_TOLERANCE_SQ_M,
+  WATERCOURSE_DEFAULT_OUTSIDE_TOLERANCE_M,
+  WATERCOURSE_OUTSIDE_TOLERANCE_M,
+  WATERCOURSE_TOLERANCE_ALLOWANCE_M,
+  WATERCOURSE_TOLERANCE_QUADRANT_SEGMENTS
 } from '../geometry-constants.js'
+import { EXTRACT_VARIANT, pickProp, PROP_KEYS } from '../properties.js'
 import { englandGeometry } from './england.js'
 import { candidatePairs } from './geometry.js'
 import {
@@ -364,19 +369,122 @@ function checkSliversOutside(context, emit, allParcelsCovered) {
 }
 
 /**
- * The linear layers — hedgerows, watercourses and the lines along the base of
- * vertical area habitats — flagged on the LENGTH of the part outside the
- * redline. Runs on the geometry as supplied, matching the SQL.
+ * True when more of a line lies outside the redline than a feature snapped to
+ * its edge could account for. Runs on the geometry as supplied, matching the
+ * SQL.
+ */
+function escapesRedline(context, feature) {
+  return (
+    !coveredByRedline(context, feature.geom) &&
+    escapeLength(feature.geom, context.redlineUnion, context.runtime) >
+      OUTSIDE_BOUNDARY_TOLERANCE_M
+  )
+}
+
+/**
+ * Hedgerows and the lines along the base of vertical area habitats — flagged
+ * on the LENGTH of the part outside the redline.
  */
 function checkLinearOutside(context, emit, layerName, code) {
-  const offenders = context.layers[layerName].filter(
-    (feature) =>
-      !coveredByRedline(context, feature.geom) &&
-      escapeLength(feature.geom, context.redlineUnion, context.runtime) >
-        OUTSIDE_BOUNDARY_TOLERANCE_M
+  const offenders = context.layers[layerName].filter((feature) =>
+    escapesRedline(context, feature)
   )
   if (offenders.length > 0) {
     emit(code, featureListPayload(offenders))
+  }
+}
+
+/** A watercourse's type under `keys`, trimmed and in lower case; '' if none. */
+function riverTypeOf(properties, keys) {
+  const value = pickProp(properties, keys)
+  return typeof value === 'string' ? value.trim().toLowerCase() : ''
+}
+
+/**
+ * How far outside the redline this watercourse may lie, in metres (BMD-1109).
+ *
+ * A baseline upload reads the baseline type alone: a legacy file carries the
+ * proposed design in the same layer, and it says nothing about the site as it
+ * stands. A post-intervention upload holds the watercourse to the type it is
+ * proposed to be, and to its baseline type if that is missing or blank.
+ */
+function watercourseToleranceOf(feature, variant) {
+  const proposed =
+    variant === EXTRACT_VARIANT.POST_INTERVENTION
+      ? riverTypeOf(feature.properties, PROP_KEYS.proposedRiverType)
+      : ''
+  const type = proposed || riverTypeOf(feature.properties, PROP_KEYS.riverType)
+  return (
+    WATERCOURSE_OUTSIDE_TOLERANCE_M[type] ??
+    WATERCOURSE_DEFAULT_OUTSIDE_TOLERANCE_M
+  )
+}
+
+/**
+ * The redline grown by each tolerance asked for, prepared for repeated
+ * covers-tests. Built on first use — most files keep every watercourse inside
+ * the redline and never need one — and released by `free`.
+ */
+function grownRedlines(context) {
+  const { runtime } = context
+  const grown = new Map()
+  return {
+    prepared(toleranceM) {
+      if (!grown.has(toleranceM)) {
+        const geom = runtime.geos.GEOSBuffer(
+          context.redlineUnion,
+          toleranceM + WATERCOURSE_TOLERANCE_ALLOWANCE_M,
+          WATERCOURSE_TOLERANCE_QUADRANT_SEGMENTS
+        )
+        grown.set(toleranceM, {
+          geom,
+          prepared: runtime.geos.GEOSPrepare(geom)
+        })
+      }
+      return grown.get(toleranceM).prepared
+    },
+    free() {
+      for (const { geom, prepared } of grown.values()) {
+        runtime.geos.GEOSPreparedGeom_destroy(prepared)
+        runtime.free(geom)
+      }
+    }
+  }
+}
+
+/**
+ * WATERCOURSES_OUTSIDE_REDLINE — a watercourse may lie outside the redline, up
+ * to a distance set by its type (BMD-1109): every part of it must be inside
+ * the redline or within that distance of it. One wholly outside the redline
+ * passes if all of it is that close.
+ *
+ * A type with no tolerance — a culvert, and any type not listed — is held to
+ * the rule the other linear layers follow, snapping allowance included.
+ */
+function checkWatercoursesOutside(context, emit) {
+  const grown = grownRedlines(context)
+  try {
+    const offenders = context.layers.watercourses.filter((feature) => {
+      const toleranceM = watercourseToleranceOf(feature, context.variant)
+      if (toleranceM === 0) {
+        return escapesRedline(context, feature)
+      }
+      return (
+        !coveredByRedline(context, feature.geom) &&
+        context.runtime.geos.GEOSPreparedCovers(
+          grown.prepared(toleranceM),
+          feature.geom
+        ) !== 1
+      )
+    })
+    if (offenders.length > 0) {
+      emit(
+        ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE,
+        featureListPayload(offenders)
+      )
+    }
+  } finally {
+    grown.free()
   }
 }
 
@@ -451,12 +559,7 @@ function runRedlineDependentChecks(context, emit) {
     'hedgerows',
     ERROR_CODES.HEDGEROWS_OUTSIDE_REDLINE
   )
-  checkLinearOutside(
-    context,
-    emit,
-    'watercourses',
-    ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE
-  )
+  checkWatercoursesOutside(context, emit)
   checkIggisOutside(context, emit)
   checkTreesOutside(context, emit)
   checkLinearOutside(
@@ -472,15 +575,18 @@ function runRedlineDependentChecks(context, emit) {
  *
  * @param {Record<string, import('./geometry.js').LoadedFeature[]>} layers
  * @param {import('./geos-runtime.js').GeosRuntime} runtime
+ * @param {string} [variant] the stage the layers are read at, one of
+ *   EXTRACT_VARIANT; defaults to baseline
  * @returns {Map<string, object>} error code -> payload, for the codes that fired
  */
-export function runChecks(layers, runtime) {
+export function runChecks(layers, runtime, variant) {
   const payloads = new Map()
   const emit = (code, payload) => payloads.set(code, payload)
 
   const context = {
     runtime,
     layers,
+    variant,
     redlineTotal: totalArea(layers.redline, runtime),
     habitatsTotal: totalArea(layers.areas, runtime),
     redlineUnion: null,
