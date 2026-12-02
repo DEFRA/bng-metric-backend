@@ -60,6 +60,10 @@ The PostGIS statement is gone. Its **answers** are not.
   reads — is untouched from when the SQL produced those payloads. Keeping the
   payload shape is what keeps the wording identical, and it is why `payloads.js`
   documents field names, ordering and the 50-row cap as a contract.
+  One sentence has changed since: `WATERCOURSES_OUTSIDE_REDLINE` no longer says
+  the watercourses are "not entirely within the redline boundary", as a
+  watercourse may now lie outside it (BMD-1109). The one recorded verdict that
+  carries that sentence was edited to match; its verdict and payload were not.
 
 The one known difference is cosmetic: the two libraries can start an identical
 ring at a different vertex, so a WKT string in the tail of a message may read
@@ -673,7 +677,10 @@ Every part of the watercourse must be inside the redline or within that distance
 of it, measured to the nearest point of the redline, so off a corner it is the
 diagonal that counts. One wholly outside the redline passes if all of it is that
 close, and one lying exactly on the distance passes. A single watercourse beyond
-its distance raises `WATERCOURSES_OUTSIDE_REDLINE`, which names it.
+its distance raises `WATERCOURSES_OUTSIDE_REDLINE`, which names it. Its message
+says the watercourses "extend further beyond the redline boundary than is
+allowed for their watercourse type"; the frontend words what the user reads from
+the code, and does not show this sentence.
 
 - **The stage decides which type is read.** A baseline upload reads
   `Baseline River Type` alone: a legacy file carries the proposed design in the

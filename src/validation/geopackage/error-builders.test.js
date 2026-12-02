@@ -87,6 +87,25 @@ describe('ERROR_BUILDERS — list errors: feature labelling and details', () => 
     expect(err.details).toEqual(payload)
   })
 
+  // BMD-1109: a watercourse may lie outside the redline, so the sentence
+  // says it is too far outside for its type, not that it is not within.
+  it('WATERCOURSES_OUTSIDE_REDLINE says the watercourses are further outside than their type allows', () => {
+    const payload = {
+      count: 2,
+      sample: [
+        { idx: 0, fid: '1', feature_ref: 'R001' },
+        { idx: 1, fid: '2', feature_ref: 'R002' }
+      ]
+    }
+    const err =
+      ERROR_BUILDERS[ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE](payload)
+    expect(err.code).toBe(ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE)
+    expect(err.message).toBe(
+      'One or more watercourses extend further beyond the redline boundary than is allowed for their watercourse type: Feature Ref R001, Feature Ref R002'
+    )
+    expect(err.details).toEqual(payload)
+  })
+
   it('falls back to fid when feature_ref is null', () => {
     const err = ERROR_BUILDERS[ERROR_CODES.HEDGEROWS_OUTSIDE_REDLINE]({
       count: 1,

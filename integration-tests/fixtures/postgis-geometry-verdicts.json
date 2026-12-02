@@ -705,7 +705,7 @@
       "errors": [
         {
           "code": "WATERCOURSES_OUTSIDE_REDLINE",
-          "message": "One or more watercourse habitats are not entirely within the redline boundary: Feature Ref R002",
+          "message": "One or more watercourses extend further beyond the redline boundary than is allowed for their watercourse type: Feature Ref R002",
           "details": {
             "count": 1,
             "sample": [
