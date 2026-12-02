@@ -19,10 +19,12 @@
  * BENCH_WINDOW_MS shortens each throughput scenario (default 12000).
  *
  * <fixture-dir> holds p250/, p1000/ and p5000/ subdirectories, each with one
- * .gpkg. Generate them from the harness:
+ * .gpkg. Generate them from the harness, in the legacy format the recorded
+ * figures were measured on:
  *
  *   for n in 250 1000 5000; do
- *     node scripts/gen-gpkg.mjs --size $n --seed 1 --outdir <fixture-dir>/p$n
+ *     node scripts/gen-gpkg.mjs --format legacy --size $n --seed 1 \
+ *       --outdir <fixture-dir>/p$n
  *   done
  *
  * The `throughput` benchmark needs a running Postgres for its probe (docker
