@@ -14,6 +14,7 @@ import {
 } from '../project-shared-schemas.js'
 import { tradingRulesSchema } from './trading-rules-schema.js'
 import { lostHabitatsSchema } from './lost-habitats-schema.js'
+import { baselineOutcomesSchema } from './baseline-outcomes-schema.js'
 import {
   postInterventionHabitatSchema,
   postInterventionVerticalHabitatSchema
@@ -49,7 +50,8 @@ const postInterventionDataSchema = Joi.object({
   habitatSizes: habitatSizesSummarySchema,
   units: baselineUnitsTotalsSchema,
   tradingRules: tradingRulesSchema,
-  lostHabitats: lostHabitatsSchema.meta(BNG_SERVICE_ONLY)
+  lostHabitats: lostHabitatsSchema.meta(BNG_SERVICE_ONLY),
+  baselineOutcomes: baselineOutcomesSchema.meta(BNG_SERVICE_ONLY)
 }).description(
   'Imported post-intervention state: features with nested baseline/proposed sub-objects, sizes, unit totals and trading-rules unit figures.'
 )
@@ -58,6 +60,7 @@ export {
   postInterventionDataSchema,
   tradingRulesSchema,
   lostHabitatsSchema,
+  baselineOutcomesSchema,
   postInterventionHabitatSchema,
   postInterventionTreeSchema,
   postInterventionVerticalHabitatSchema,

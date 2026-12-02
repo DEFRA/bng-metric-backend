@@ -138,6 +138,10 @@ function keptWhole(layer, continuing, lostSize, sizeField) {
     : lostSize <= TOLERANCE[sizeField]
 }
 
+/** The field of a lost habitat entry that holds its lost size. */
+const lostSizeField = (sizeField) =>
+  sizeField === 'sizeMetres' ? 'lostSizeMetres' : 'lostSizeSquareMetres'
+
 /** A parent's loss, or null when its Retained and Enhanced children keep it. */
 function lostParent(layer, parent, children, sizeField) {
   const continuing = children.filter((child) =>
@@ -161,8 +165,7 @@ function lostParent(layer, parent, children, sizeField) {
     ref: parent.ref ?? null,
     type: parent.type ?? null,
     outcome: lostOutcome(children, recreated),
-    [sizeField === 'sizeMetres' ? 'lostSizeMetres' : 'lostSizeSquareMetres']:
-      lostSize,
+    [lostSizeField(sizeField)]: lostSize,
     ...(layer === 'trees' && { lostTreeCount: TREES_PER_POINT }),
     recreatedAs: recreated.map((child) => child.featureId)
   }
@@ -195,6 +198,69 @@ export function lostBaselineHabitats(postIntervention, baseline) {
     }
   }
   return lost
+}
+
+/**
+ * A part of a baseline parent: its size, and the parent's baseline units in
+ * proportion to it, as the Metric works out a baseline habitat's units
+ * retained, enhanced and lost. The units are null when the parent has no
+ * units, or no size to share them by.
+ */
+function shareOf(parent, size, sizeField) {
+  const parentSize = sizeOf(parent, sizeField)
+  const units =
+    Number.isFinite(parent.units) && parentSize > 0
+      ? parent.units * (size / parentSize)
+      : null
+  return { [sizeField]: size, units }
+}
+
+/** What one baseline parent keeps, has enhanced and loses. */
+function parentOutcome(layer, parent, children, sizeField) {
+  const sizeKeptAs = (category) =>
+    children
+      .filter((child) => resolveRetentionCategory(child) === category)
+      .reduce((sum, child) => sum + sizeOf(child, sizeField), 0)
+  // Lost as lostBaselineHabitats records it, so the two always agree: a
+  // parent kept but for a sliver has lost nothing.
+  const lost = lostParent(layer, parent, children, sizeField)
+  return {
+    layer,
+    featureId: parent.featureId,
+    retained: shareOf(parent, sizeKeptAs(RETENTION_RETAINED), sizeField),
+    enhanced: shareOf(parent, sizeKeptAs(RETENTION_ENHANCED), sizeField),
+    lost: shareOf(parent, lost?.[lostSizeField(sizeField)] ?? 0, sizeField)
+  }
+}
+
+/**
+ * What a template upload does to each of its baseline habitats (BMD-1206):
+ * the size and baseline units it keeps through its Retained post-intervention
+ * habitats, the size and units they Enhance, and the size and units it loses,
+ * which is its size less the other two. Hedgerows and watercourses are
+ * measured in metres; area habitats, vertical area habitats and trees in
+ * square metres.
+ *
+ * @param {object} postIntervention the post-intervention document, linked
+ * @param {object} baseline the baseline document saved with it, priced
+ * @returns {Array<object>} one entry for each baseline habitat
+ */
+export function baselineHabitatOutcomes(postIntervention, baseline) {
+  const outcomes = []
+  for (const [layer, sizeField] of Object.entries(LAYERS)) {
+    const children = childrenByParent(postIntervention[layer])
+    for (const parent of baseline?.[layer] ?? []) {
+      outcomes.push(
+        parentOutcome(
+          layer,
+          parent,
+          children.get(parent.featureId) ?? [],
+          sizeField
+        )
+      )
+    }
+  }
+  return outcomes
 }
 
 /**
@@ -354,6 +420,10 @@ export function applyLineageOutcomes(postIntervention, baseline, logger) {
     )
   }
   postIntervention.lostHabitats = lostBaselineHabitats(
+    postIntervention,
+    baseline
+  )
+  postIntervention.baselineOutcomes = baselineHabitatOutcomes(
     postIntervention,
     baseline
   )

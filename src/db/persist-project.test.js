@@ -761,6 +761,75 @@ describe('setProjectFeature — lost habitats (BMD-1083)', () => {
   })
 })
 
+describe('setProjectFeature — baseline outcomes (BMD-1206)', () => {
+  // Refreshed with the lost habitats by a post-intervention edit to a
+  // template upload, and written in the same surgical update.
+  const baselineOutcomes = [
+    {
+      layer: 'habitats',
+      featureId: FEATURE_ID,
+      retained: { sizeSquareMetres: 600, units: 3 },
+      enhanced: { sizeSquareMetres: 300, units: 1.5 },
+      lost: { sizeSquareMetres: 100, units: 0.5 }
+    }
+  ]
+  const edit = (overrides) => ({
+    documentKey: 'postIntervention',
+    layer: 'habitats',
+    index: 0,
+    feature: validPostInterventionHabitat,
+    unitsTotals: validUnitsTotals,
+    actorId: ACTOR_ID,
+    ...overrides
+  })
+
+  test('writes the baseline outcomes when they are supplied', async () => {
+    const db = makeDb()
+    await setProjectFeature(db, PROJECT_ID, edit({ baselineOutcomes }))
+
+    expect(db._update).toHaveBeenCalledTimes(1)
+    const [{ project }] = db._set.mock.calls[0]
+    expect(new PgDialect().sqlToQuery(project).params).toContain(
+      JSON.stringify(baselineOutcomes)
+    )
+  })
+
+  test.each([
+    ['a negative size', { sizeSquareMetres: -1, units: 0 }],
+    ['no units', { sizeSquareMetres: 100 }],
+    ['both sizes', { sizeSquareMetres: 100, sizeMetres: 1, units: 0 }]
+  ])(
+    'rejects baseline outcomes with %s, before writing',
+    async (_label, lost) => {
+      const db = makeDb()
+      await expect(
+        setProjectFeature(
+          db,
+          PROJECT_ID,
+          edit({ baselineOutcomes: [{ ...baselineOutcomes[0], lost }] })
+        )
+      ).rejects.toThrow(/failed schema validation/)
+      expect(db._update).not.toHaveBeenCalled()
+    }
+  )
+
+  test('refuses to write baseline outcomes into the baseline document', async () => {
+    const db = makeDb()
+    await expect(
+      setProjectFeature(
+        db,
+        PROJECT_ID,
+        edit({
+          documentKey: 'baseline',
+          feature: validHabitat,
+          baselineOutcomes
+        })
+      )
+    ).rejects.toThrow(/only the post-intervention document/)
+    expect(db._update).not.toHaveBeenCalled()
+  })
+})
+
 describe('setProjectFeature — habitat sizes (BMD-1172)', () => {
   // A baseline tree edit can move a tree between the urban and rural sizes,
   // so the caller passes the refreshed summary to be written in the same
@@ -853,7 +922,8 @@ describe('setProjectFeature — re-derived post-intervention document', () => {
       habitats: [structuredClone(validPostInterventionHabitat)],
       units: { ...validUnitsTotals, totalUnits: 1, habitatsTotal: 1 },
       tradingRules: {},
-      lostHabitats: []
+      lostHabitats: [],
+      baselineOutcomes: []
     }
     return {
       documentKey: 'postIntervention',
@@ -863,6 +933,7 @@ describe('setProjectFeature — re-derived post-intervention document', () => {
       unitsTotals: postIntervention.units,
       tradingRules: postIntervention.tradingRules,
       lostHabitats: postIntervention.lostHabitats,
+      baselineOutcomes: postIntervention.baselineOutcomes,
       postIntervention,
       actorId: ACTOR_ID
     }
@@ -901,6 +972,18 @@ describe('setProjectFeature — re-derived post-intervention document', () => {
           outcome: 'lostAndRecreated',
           lostSizeSquareMetres: 100,
           recreatedAs: [FEATURE_ID]
+        }
+      ]
+    ],
+    [
+      'baselineOutcomes',
+      [
+        {
+          layer: 'habitats',
+          featureId: FEATURE_ID,
+          retained: { sizeSquareMetres: 0, units: 0 },
+          enhanced: { sizeSquareMetres: 0, units: 0 },
+          lost: { sizeSquareMetres: 100, units: 1 }
         }
       ]
     ]

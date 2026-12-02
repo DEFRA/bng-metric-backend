@@ -9,6 +9,7 @@ import { HTTP_OK } from './helpers/http-status.js'
 import { fixturePath } from './helpers/upload-fixtures.js'
 import {
   callPostInterventionValidate,
+  callValidate,
   createProject,
   fetchProject,
   getPersistenceTestContext,
@@ -83,6 +84,89 @@ describeServiceTemplate(
       expect(
         lost.some((e) => e.outcome === 'removed' && e.layer === 'habitats')
       ).toBe(false)
+    })
+
+    // BMD-1206: what the baseline summary pages show for each baseline
+    // habitat, in its Retained, Enhanced and Lost columns.
+    it('records what is retained, enhanced and lost of every baseline habitat, and clears it with a baseline-only upload', async () => {
+      const project = await createProject('Baseline outcomes')
+
+      const res = await uploadCombined(project.id, EVERY_COLUMN)
+
+      expect(res.result).toEqual({ valid: true, errors: [] })
+      const { baseline, postIntervention } = await fetchProject(project.id)
+      const outcomes = postIntervention.baselineOutcomes
+      const layers = [
+        'habitats',
+        'verticalHabitats',
+        'trees',
+        'hedgerows',
+        'watercourses'
+      ]
+      // One for each baseline habitat.
+      expect(
+        outcomes.map(({ layer, featureId }) => `${layer}:${featureId}`).sort()
+      ).toEqual(
+        layers
+          .flatMap((layer) =>
+            (baseline[layer] ?? []).map((f) => `${layer}:${f.featureId}`)
+          )
+          .sort()
+      )
+      const lostByFeature = new Map(
+        postIntervention.lostHabitats.map((entry) => [entry.featureId, entry])
+      )
+      for (const outcome of outcomes) {
+        const parent = baseline[outcome.layer].find(
+          (f) => f.featureId === outcome.featureId
+        )
+        const sizeField =
+          'sizeMetres' in outcome.lost ? 'sizeMetres' : 'sizeSquareMetres'
+        const lost = lostByFeature.get(outcome.featureId)
+        // Lost as the lost habitats record it, and nothing when not there.
+        expect(outcome.lost[sizeField], parent.ref).toBe(
+          lost?.lostSizeMetres ?? lost?.lostSizeSquareMetres ?? 0
+        )
+        // Each share carries the parent's units in proportion to its size.
+        for (const share of [
+          outcome.retained,
+          outcome.enhanced,
+          outcome.lost
+        ]) {
+          expect(share.units, parent.ref).toBeCloseTo(
+            (parent.units * share[sizeField]) / parent[sizeField]
+          )
+        }
+      }
+      // R002, a ditch with no post-intervention habitat, is lost in full.
+      const ditch = byRef(baseline.watercourses, 'R002')
+      expect(
+        outcomes.find((outcome) => outcome.featureId === ditch.featureId)
+      ).toEqual({
+        layer: 'watercourses',
+        featureId: ditch.featureId,
+        retained: { sizeMetres: 0, units: 0 },
+        enhanced: { sizeMetres: 0, units: 0 },
+        lost: { sizeMetres: ditch.sizeMetres, units: ditch.units }
+      })
+      // The file keeps some habitats: not everything is lost.
+      expect(
+        outcomes.some(
+          (outcome) => outcome.retained.units > 0 || outcome.enhanced.units > 0
+        )
+      ).toBe(true)
+
+      // A baseline-only upload replaces the baseline and drops the
+      // post-intervention document, its outcomes with it.
+      const baselineOnly = await callValidate(
+        await uploadFixture(EVERY_COLUMN),
+        { projectId: project.id }
+      )
+
+      expect(baselineOnly.result).toEqual({ valid: true, errors: [] })
+      const afterBaselineOnly = await fetchProject(project.id)
+      expect(afterBaselineOnly.baseline.habitats.length).toBeGreaterThan(0)
+      expect(afterBaselineOnly).not.toHaveProperty('postIntervention')
     })
 
     it('saves a watercourse that gets worse other than by encroachment, 10 years in advance, Incomplete with no advance', async () => {

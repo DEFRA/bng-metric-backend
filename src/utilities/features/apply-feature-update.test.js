@@ -1703,6 +1703,23 @@ describe('applyFeatureUpdate — a BNG Service template upload’s lost habitats
     ])
   })
 
+  test('refreshes the parent’s baseline outcomes with them, all of it lost to a creation of another type', () => {
+    const result = retype(templateProject())
+
+    expect(result.baselineOutcomes).toEqual([
+      {
+        layer: 'habitats',
+        featureId: PARENT_ID,
+        retained: { sizeSquareMetres: 0, units: 0 },
+        enhanced: { sizeSquareMetres: 0, units: 0 },
+        lost: { sizeSquareMetres: 10_000, units: 4 }
+      }
+    ])
+    expect(result.project.postIntervention.baselineOutcomes).toEqual(
+      result.baselineOutcomes
+    )
+  })
+
   test('keeps a parent lost and re-created when an edit saves its creation’s habitat in the short form', () => {
     const project = templateProject()
     // As imported: both sides carry the metric's prefixed label.
@@ -1834,6 +1851,10 @@ describe('applyFeatureUpdate — a BNG Service template upload’s lost habitats
 
     expect(result.status).toBe(APPLY_RESULT.OK)
     expect(result.project.postIntervention).not.toHaveProperty('lostHabitats')
+    expect(result.project.postIntervention).not.toHaveProperty(
+      'baselineOutcomes'
+    )
+    expect(result.baselineOutcomes).toBeUndefined()
   })
 })
 

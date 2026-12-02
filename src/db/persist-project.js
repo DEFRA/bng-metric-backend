@@ -29,6 +29,7 @@ import {
   postInterventionHabitatSchema,
   postInterventionLinearHabitatSchema,
   postInterventionWatercourseSchema,
+  baselineOutcomesSchema,
   lostHabitatsSchema,
   tradingRulesSchema
 } from '../validation/post-intervention/project-post-intervention-schema.js'
@@ -271,14 +272,16 @@ function hasConsistentTemplateFragments({
   feature,
   unitsTotals,
   tradingRules,
-  lostHabitats
+  lostHabitats,
+  baselineOutcomes
 }) {
   return (
     postIntervention?.template &&
     isDeepStrictEqual(postIntervention[layer]?.[index], feature) &&
     isDeepStrictEqual(postIntervention.units, unitsTotals) &&
     isDeepStrictEqual(postIntervention.tradingRules, tradingRules) &&
-    isDeepStrictEqual(postIntervention.lostHabitats, lostHabitats)
+    isDeepStrictEqual(postIntervention.lostHabitats, lostHabitats) &&
+    isDeepStrictEqual(postIntervention.baselineOutcomes, baselineOutcomes)
   )
 }
 
@@ -340,30 +343,52 @@ function assertEditFragmentValid(schema, value, label) {
 }
 
 /**
- * Refuse a feature edit's refreshed lost habitats or habitat sizes when they
- * fail their schema or belong to the other document: only a post-intervention
- * edit records lost habitats (BMD-1083). A tree edit, on either document,
- * refreshes the habitat sizes (BMD-1172).
+ * Refuse a post-intervention summary a feature edit refreshes when it fails
+ * its schema or belongs to the other document: only a post-intervention edit
+ * records lost habitats (BMD-1083) and baseline outcomes (BMD-1206).
  *
- * @param {{ documentKey: string, lostHabitats?: object[], habitatSizes?: object }} fragments
+ * @param {string} documentKey
+ * @param {string} name the summary's key in the document
+ * @param {import('joi').Schema} schema
+ * @param {object[] | undefined} value
+ */
+function assertPostInterventionSummaryValid(documentKey, name, schema, value) {
+  if (!value) {
+    return
+  }
+  if (documentKey !== POST_INTERVENTION_DOCUMENT_KEY) {
+    throw Boom.badImplementation(
+      `persist: only the post-intervention document records ${name}`
+    )
+  }
+  assertFragmentValid(schema, value, `${documentKey}.${name}`)
+}
+
+/**
+ * Refuse a feature edit's refreshed lost habitats, baseline outcomes or
+ * habitat sizes when they fail their schema or belong to the other document.
+ * A tree edit, on either document, refreshes the habitat sizes (BMD-1172).
+ *
+ * @param {{ documentKey: string, lostHabitats?: object[], baselineOutcomes?: object[], habitatSizes?: object }} fragments
  */
 function assertDerivedSummariesValid({
   documentKey,
   lostHabitats,
+  baselineOutcomes,
   habitatSizes
 }) {
-  if (lostHabitats) {
-    if (documentKey !== POST_INTERVENTION_DOCUMENT_KEY) {
-      throw Boom.badImplementation(
-        'persist: only the post-intervention document records lost habitats'
-      )
-    }
-    assertFragmentValid(
-      lostHabitatsSchema,
-      lostHabitats,
-      `${documentKey}.lostHabitats`
-    )
-  }
+  assertPostInterventionSummaryValid(
+    documentKey,
+    'lostHabitats',
+    lostHabitatsSchema,
+    lostHabitats
+  )
+  assertPostInterventionSummaryValid(
+    documentKey,
+    'baselineOutcomes',
+    baselineOutcomesSchema,
+    baselineOutcomes
+  )
   if (habitatSizes) {
     assertFragmentValid(
       habitatSizesSummarySchema,
@@ -388,6 +413,7 @@ function assertFeatureEditValid({
   unitsTotals,
   tradingRules,
   lostHabitats,
+  baselineOutcomes,
   habitatSizes,
   postIntervention
 }) {
@@ -401,7 +427,8 @@ function assertFeatureEditValid({
       feature,
       unitsTotals,
       tradingRules,
-      lostHabitats
+      lostHabitats,
+      baselineOutcomes
     })
   ) {
     throw Boom.badImplementation(
@@ -425,7 +452,12 @@ function assertFeatureEditValid({
       `${documentKey}.tradingRules`
     )
   }
-  assertDerivedSummariesValid({ documentKey, lostHabitats, habitatSizes })
+  assertDerivedSummariesValid({
+    documentKey,
+    lostHabitats,
+    baselineOutcomes,
+    habitatSizes
+  })
   if (postIntervention) {
     // The document re-derived after a baseline edit carries every other
     // feature as it was stored. A value saved there before BMD-1175 is not
@@ -457,6 +489,8 @@ function assertFeatureEditValid({
  * @param {Array<object>} [params.lostHabitats] refreshed
  *   postIntervention.lostHabitats, from a post-intervention edit to a BNG
  *   Service template upload; omitted otherwise (BMD-1083)
+ * @param {Array<object>} [params.baselineOutcomes] refreshed
+ *   postIntervention.baselineOutcomes, sent with `lostHabitats` (BMD-1206)
  * @param {object} [params.habitatSizes] the edited document's refreshed
  *   habitatSizes, from a tree edit, which can move a tree between the urban
  *   and rural sizes; omitted otherwise
@@ -477,6 +511,7 @@ async function setProjectFeature(
     unitsTotals,
     tradingRules,
     lostHabitats,
+    baselineOutcomes,
     habitatSizes,
     postIntervention,
     actorId
@@ -491,6 +526,7 @@ async function setProjectFeature(
     unitsTotals,
     tradingRules,
     lostHabitats,
+    baselineOutcomes,
     habitatSizes,
     postIntervention
   })
@@ -507,9 +543,20 @@ async function setProjectFeature(
   const withLostHabitats = lostHabitats
     ? jsonbSet(withTradingRules, [documentKey, 'lostHabitats'], lostHabitats)
     : withTradingRules
-  const withHabitatSizes = habitatSizes
-    ? jsonbSet(withLostHabitats, [documentKey, 'habitatSizes'], habitatSizes)
+  const withBaselineOutcomes = baselineOutcomes
+    ? jsonbSet(
+        withLostHabitats,
+        [documentKey, 'baselineOutcomes'],
+        baselineOutcomes
+      )
     : withLostHabitats
+  const withHabitatSizes = habitatSizes
+    ? jsonbSet(
+        withBaselineOutcomes,
+        [documentKey, 'habitatSizes'],
+        habitatSizes
+      )
+    : withBaselineOutcomes
   const withPostIntervention = postIntervention
     ? jsonbSet(
         withHabitatSizes,

@@ -576,6 +576,11 @@ function applyFeatureUpdate(
       documentKey === 'postIntervention'
         ? updatedFeatureSet.lostHabitats
         : undefined,
+    // Refreshed with them, for the baseline summary pages (BMD-1206).
+    baselineOutcomes:
+      documentKey === 'postIntervention'
+        ? updatedFeatureSet.baselineOutcomes
+        : undefined,
     // Refreshed by a tree edit, whose setting the urban and rural sizes are
     // split by.
     habitatSizes,

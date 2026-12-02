@@ -260,6 +260,20 @@ const TABLES = Object.freeze([
     highlight: ['layer', 'feature_id', 'outcome', 'recreated_as'],
     description:
       'The baseline habitats a BNG Service template upload loses, in full or in part (BMD-1083). One row per lost baseline feature; `feature_id` is that baseline feature, and `recreated_as` lists the post-intervention features that re-create it. None for a legacy upload.'
+  },
+  {
+    table: 'feature_set_baseline_outcomes',
+    sources: ['postIntervention.baselineOutcomes[]'],
+    primaryKey: {
+      column: 'baseline_outcome_id',
+      type: 'text',
+      derivation: '`{projectId}:postIntervention:baselineOutcomes:{featureId}`'
+    },
+    parent: { table: 'feature_set', column: 'feature_set_id', type: 'text' },
+    many: true,
+    highlight: ['layer', 'feature_id', 'lost_units'],
+    description:
+      'What a BNG Service template upload does to each of its baseline habitats: the size and baseline units retained, enhanced and lost (BMD-1206). One row per baseline feature; `feature_id` is that baseline feature. None for a legacy upload.'
   }
 ])
 
