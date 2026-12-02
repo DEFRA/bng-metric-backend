@@ -14,7 +14,7 @@ const SIZE_SQUARE_METRES_DESCRIPTION =
 const SIZE_METRES_DESCRIPTION =
   'A hedgerow or watercourse: the length, in metres.'
 const UNITS_DESCRIPTION =
-  "The baseline habitat's units in proportion to this size, as the Metric works out its units retained, enhanced or lost. Null when the baseline habitat has no units, or no size to share them by."
+  "The baseline habitat's units in proportion to this size, as the Metric works out its units retained, enhanced or lost: the retained, enhanced and lost units add up to the baseline habitat's units. Null when the baseline habitat has no units, or no size to share them by."
 
 const shareSchema = (description) =>
   Joi.object({
@@ -42,13 +42,13 @@ const baselineOutcomeSchema = Joi.object({
     .required()
     .description('The featureId of the baseline feature.'),
   retained: shareSchema(
-    'The size of its Retained post-intervention habitats, and its baseline units retained.'
+    'The size of its Retained post-intervention habitats, and its baseline units retained. When it is kept whole (`lost` is zero), its Retained and Enhanced habitats share all of its size in proportion to theirs, so a sliver they leave or a length they add is not counted.'
   ),
   enhanced: shareSchema(
-    'The size of its Enhanced post-intervention habitats, and its baseline units enhanced.'
+    'The size of its Enhanced post-intervention habitats, and its baseline units enhanced, shared with `retained` as that describes when it is kept whole.'
   ),
   lost: shareSchema(
-    'Its size less that retained and enhanced, and its units lost. Zero when it is kept but for a sliver, as `lostHabitats` records it.'
+    'Its size less that retained and enhanced, and its units lost, as `lostHabitats` records it: zero when it is kept whole, which includes kept but for a sliver. Retained, enhanced and lost always add up to its size and units.'
   )
 }).description(
   'What a BNG Service template upload does to one baseline habitat.'

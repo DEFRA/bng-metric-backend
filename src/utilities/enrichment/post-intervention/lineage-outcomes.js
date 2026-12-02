@@ -215,29 +215,71 @@ function shareOf(parent, size, sizeField) {
   return { [sizeField]: size, units }
 }
 
-/** What one baseline parent keeps, has enhanced and loses. */
+const totalSize = (features, sizeField) =>
+  features.reduce((sum, feature) => sum + sizeOf(feature, sizeField), 0)
+
+/**
+ * The share of a parent kept whole that is Retained rather than Enhanced: by
+ * its children's sizes, or by their number when none has a size, as a tree
+ * kept by a point with no recognised size class.
+ */
+function retainedShareOf(retained, continuing, sizeField) {
+  const kept = totalSize(continuing, sizeField)
+  return kept > 0
+    ? totalSize(retained, sizeField) / kept
+    : retained.length / continuing.length
+}
+
+/**
+ * What one baseline parent keeps, has enhanced and loses. The three always
+ * add up to the parent's size and units, as on the Metric's baseline sheet.
+ */
 function parentOutcome(layer, parent, children, sizeField) {
-  const sizeKeptAs = (category) =>
-    children
-      .filter((child) => resolveRetentionCategory(child) === category)
-      .reduce((sum, child) => sum + sizeOf(child, sizeField), 0)
-  // Lost as lostBaselineHabitats records it, so the two always agree: a
-  // parent kept but for a sliver has lost nothing.
-  const lost = lostParent(layer, parent, children, sizeField)
-  return {
+  const continuing = children.filter((child) =>
+    CONTINUING.has(resolveRetentionCategory(child))
+  )
+  const retained = continuing.filter(
+    (child) => resolveRetentionCategory(child) === RETENTION_RETAINED
+  )
+  const outcome = (retainedSize, enhancedSize, lostSize) => ({
     layer,
     featureId: parent.featureId,
-    retained: shareOf(parent, sizeKeptAs(RETENTION_RETAINED), sizeField),
-    enhanced: shareOf(parent, sizeKeptAs(RETENTION_ENHANCED), sizeField),
-    lost: shareOf(parent, lost?.[lostSizeField(sizeField)] ?? 0, sizeField)
+    retained: shareOf(parent, retainedSize, sizeField),
+    enhanced: shareOf(parent, enhancedSize, sizeField),
+    lost: shareOf(parent, lostSize, sizeField)
+  })
+  // Lost as lostBaselineHabitats records it, so the two always agree. A
+  // parent it records as lost is kept by less than its size.
+  const lost = lostParent(layer, parent, children, sizeField)
+  if (lost || continuing.length === 0) {
+    const retainedSize = totalSize(retained, sizeField)
+    const keptSize = totalSize(continuing, sizeField)
+    return outcome(
+      retainedSize,
+      keptSize - retainedSize,
+      lost?.[lostSizeField(sizeField)] ?? sizeOf(parent, sizeField) - keptSize
+    )
   }
+  // Kept whole: but for a sliver, or by children drawn larger than it, as an
+  // Enhanced watercourse re-meandered. Its Retained and Enhanced children
+  // share all of it, in proportion, and it loses nothing.
+  const parentSize = sizeOf(parent, sizeField)
+  const retainedShare = retainedShareOf(retained, continuing, sizeField)
+  return outcome(
+    parentSize * retainedShare,
+    parentSize * (1 - retainedShare),
+    0
+  )
 }
 
 /**
  * What a template upload does to each of its baseline habitats (BMD-1206):
  * the size and baseline units it keeps through its Retained post-intervention
  * habitats, the size and units they Enhance, and the size and units it loses,
- * which is its size less the other two. Hedgerows and watercourses are
+ * which is its size less the other two. A habitat kept whole, but for a
+ * sliver or by children drawn larger than it, loses nothing, and its Retained
+ * and Enhanced children share all of it in proportion: the three always add
+ * up to its size and units. Hedgerows and watercourses are
  * measured in metres; area habitats, vertical area habitats and trees in
  * square metres.
  *

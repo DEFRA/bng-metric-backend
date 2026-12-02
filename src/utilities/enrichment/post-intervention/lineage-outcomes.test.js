@@ -621,19 +621,29 @@ describe('baselineHabitatOutcomes', () => {
     ])
   })
 
-  it('loses nothing to a sliver, as the lost habitats record it', () => {
+  it('loses nothing to a sliver, as the lost habitats record it, and shares it all between what is kept', () => {
     const area = priced(1)
 
     const [outcome] = baselineHabitatOutcomes(
-      { habitats: [child(1, area, 'Retained', 999.5)] },
+      {
+        habitats: [
+          child(1, area, 'Retained', 749.5),
+          child(2, area, 'Enhanced', 250)
+        ]
+      },
       { habitats: [area] }
     )
 
     expect(outcome.lost).toEqual({ sizeSquareMetres: 0, units: 0 })
-    expect(outcome.retained.sizeSquareMetres).toBe(999.5)
+    expect(outcome.retained.sizeSquareMetres).toBeCloseTo(
+      (1000 * 749.5) / 999.5
+    )
+    expect(outcome.enhanced.sizeSquareMetres).toBeCloseTo((1000 * 250) / 999.5)
+    // The three add up to the parcel, as on the Metric's baseline sheet.
+    expect(outcome.retained.units + outcome.enhanced.units).toBeCloseTo(8)
   })
 
-  it('loses nothing for an Enhanced watercourse longer than its parent', () => {
+  it('enhances no more than the whole of a watercourse its Enhanced child is longer than', () => {
     const ditch = { ...line(1, 100, DITCH), units: 3 }
 
     const [outcome] = baselineHabitatOutcomes(
@@ -641,9 +651,47 @@ describe('baselineHabitatOutcomes', () => {
       { watercourses: [ditch] }
     )
 
-    expect(outcome.enhanced.sizeMetres).toBe(120)
-    expect(outcome.enhanced.units).toBeCloseTo(3.6)
+    expect(outcome.enhanced).toEqual({ sizeMetres: 100, units: 3 })
+    expect(outcome.retained).toEqual({ sizeMetres: 0, units: 0 })
     expect(outcome.lost).toEqual({ sizeMetres: 0, units: 0 })
+  })
+
+  it('shares a watercourse re-meandered in part between its Retained and Enhanced parts, longer together than it', () => {
+    const ditch = { ...line(1, 100, DITCH), units: 3 }
+
+    const [outcome] = baselineHabitatOutcomes(
+      {
+        watercourses: [
+          child(1, ditch, 'Retained', 40),
+          child(2, ditch, 'Enhanced', 80)
+        ]
+      },
+      { watercourses: [ditch] }
+    )
+
+    expect(outcome.retained.sizeMetres).toBeCloseTo(100 / 3)
+    expect(outcome.retained.units).toBeCloseTo(1)
+    expect(outcome.enhanced.sizeMetres).toBeCloseTo(200 / 3)
+    expect(outcome.enhanced.units).toBeCloseTo(2)
+    expect(outcome.lost).toEqual({ sizeMetres: 0, units: 0 })
+  })
+
+  it('keeps a tree whole by a point with no size, as the lost habitats do', () => {
+    const tree = {
+      featureId: id(1),
+      ref: 'T001',
+      type: 'Urban tree',
+      sizeSquareMetres: 163,
+      units: 0.5
+    }
+
+    const [outcome] = baselineHabitatOutcomes(
+      { trees: [child(1, tree, 'Enhanced', 0)] },
+      { trees: [tree] }
+    )
+
+    expect(outcome.enhanced).toEqual({ sizeSquareMetres: 163, units: 0.5 })
+    expect(outcome.lost).toEqual({ sizeSquareMetres: 0, units: 0 })
   })
 
   it('counts a tree kept by its point as kept whole, and a felled tree as lost', () => {

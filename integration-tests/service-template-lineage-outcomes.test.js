@@ -127,6 +127,11 @@ describeServiceTemplate(
         expect(outcome.lost[sizeField], parent.ref).toBe(
           lost?.lostSizeMetres ?? lost?.lostSizeSquareMetres ?? 0
         )
+        // The three add up to the parent, as on the Metric's baseline sheet.
+        expect(
+          outcome.retained.units + outcome.enhanced.units + outcome.lost.units,
+          parent.ref
+        ).toBeCloseTo(parent.units)
         // Each share carries the parent's units in proportion to its size.
         for (const share of [
           outcome.retained,
