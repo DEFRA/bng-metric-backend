@@ -35,7 +35,12 @@ export async function validateGeoPackageFileGeos(
   const layers = readGeoPackage(filePath, FEATURE_READ_MODE.full, source)
   const result = await validateGeoPackageLayersGeos(layers, {
     includeSizes,
-    variant
+    variant,
+    // A legacy file, read with no `source`, has no baseline tables of its
+    // own: uploaded as the post-intervention file, its baseline is derived
+    // from the same rows, with the same lines. A BNG Service template file's
+    // baseline stage is checked as a baseline in its own right.
+    derivesBaseline: !source
   })
   // A BNG Service template file's parent links, checked against these
   // Post-Intervention rows (BMD-1083); none for any other upload.

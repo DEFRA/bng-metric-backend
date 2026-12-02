@@ -688,13 +688,28 @@ the code, and does not show this sentence.
   post-intervention upload holds the watercourse to its `Proposed River Type`,
   and to its `Baseline River Type` if that is missing or blank. The stage
   reaches the worker as `variant`, alongside the file path.
+- **A legacy post-intervention file answers for both documents.** It is checked
+  once and saved twice: as the post-intervention document, and as the baseline
+  derived from the same rows, with the same lines. So each watercourse is held
+  to the type of every document it is saved to, by the rules that save it
+  (`isBaselineRow` and the Lost filter). A Lost row is in the baseline alone and
+  gets its baseline type's distance, whatever it is proposed as. A Retained or
+  Enhanced row is in both and gets the shorter of the two. A Created row is in
+  the post-intervention document alone. Without this, a Lost ditch proposed as a
+  canal passed at 8 m and was saved as a baseline ditch. A BNG Service template
+  file does not need it: its baseline tables are checked as a baseline in their
+  own right. The worker knows a legacy file by its having no template read
+  source.
 - **A watercourse with no type is given the widest distance.** The type is not
   required on upload: a watercourse without one is saved Incomplete, for the
   user to finish in the service. The file cannot say which distance applies, so
   it is given a canal's, 10 m, rather than refused as a culvert would be. "No
-  type" means blank, null or only spaces, in the column the stage reads; at
-  post-intervention that is both columns, as a blank proposed type falls back to
-  the baseline one. Setting the type later in the service is not rechecked
+  type" means blank, null or only spaces, or one of the placeholders a legacy
+  file writes where nothing was chosen ("N/A", "(no selection)", "To be
+  created", "null"): the same values `baseline-rows.js` reads as no baseline
+  habitat, through the same function. It is judged in the column the stage
+  reads; at post-intervention that is both columns, as a proposed type that is
+  blank or a placeholder falls back to the baseline one. Setting the type later in the service is not rechecked
   against the redline, so a watercourse accepted this way can end up further
   outside than its type allows. The same is true of a canal accepted between
   5 m and 10 m outside and later changed to a ditch or a culvert, and of a ditch

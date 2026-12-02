@@ -35,6 +35,11 @@ import {
   WATERCOURSE_TOLERANCE_QUADRANT_SEGMENTS,
   WATERCOURSE_UNSPECIFIED_OUTSIDE_TOLERANCE_M
 } from '../geometry-constants.js'
+import {
+  hasNoBaselineType,
+  isBaselineRow
+} from '../../../services/upload/baseline-rows.js'
+import { isLostRetentionCategory } from '../../../utilities/enrichment/post-intervention/retention-category.js'
 import { EXTRACT_VARIANT, pickProp, PROP_KEYS } from '../properties.js'
 import { englandGeometry } from './england.js'
 import { candidatePairs } from './geometry.js'
@@ -395,10 +400,32 @@ function checkLinearOutside(context, emit, layerName, code) {
   }
 }
 
-/** A watercourse's type under `keys`, trimmed and in lower case; '' if none. */
+/** The raw layer key the baseline rows of a watercourse are filtered under. */
+const WATERCOURSES_LAYER = 'watercourses'
+
+/**
+ * A watercourse's type under `keys`, trimmed and in lower case; '' if it has
+ * none. A placeholder a legacy file writes where nothing was chosen, such as
+ * "(no selection)" or "To be created", is no type, as a blank is: the same
+ * values the baseline rows are filtered by.
+ */
 function riverTypeOf(properties, keys) {
   const value = pickProp(properties, keys)
-  return typeof value === 'string' ? value.trim().toLowerCase() : ''
+  if (typeof value !== 'string' || hasNoBaselineType(value)) {
+    return ''
+  }
+  return value.trim().toLowerCase()
+}
+
+/** How far outside the redline a watercourse of this type may lie. */
+function typeToleranceOf(type) {
+  if (type === '') {
+    return WATERCOURSE_UNSPECIFIED_OUTSIDE_TOLERANCE_M
+  }
+  return (
+    WATERCOURSE_OUTSIDE_TOLERANCE_M[type] ??
+    WATERCOURSE_DEFAULT_OUTSIDE_TOLERANCE_M
+  )
 }
 
 /**
@@ -412,20 +439,38 @@ function riverTypeOf(properties, keys) {
  * A watercourse left with no type at all is given the widest distance, as
  * the file cannot say which applies; a type the table does not list is given
  * none.
+ *
+ * A legacy post-intervention upload is saved twice: as the post-intervention
+ * document, and as the baseline derived from the same rows
+ * (`context.derivesBaseline`). One line is then drawn for both, so it is held
+ * to the type of each document it is saved to, by the rules that save it. A
+ * Lost row is in the baseline alone, and gets its baseline type's distance
+ * whatever it is proposed as. A Retained or Enhanced row is in both, and gets
+ * the shorter of the two. A Created row is in the post-intervention document
+ * alone.
  */
-function watercourseToleranceOf(feature, variant) {
-  const proposed =
-    variant === EXTRACT_VARIANT.POST_INTERVENTION
-      ? riverTypeOf(feature.properties, PROP_KEYS.proposedRiverType)
-      : ''
-  const type = proposed || riverTypeOf(feature.properties, PROP_KEYS.riverType)
-  if (type === '') {
-    return WATERCOURSE_UNSPECIFIED_OUTSIDE_TOLERANCE_M
+function watercourseToleranceOf(feature, context) {
+  const { properties } = feature
+  const baseline = typeToleranceOf(riverTypeOf(properties, PROP_KEYS.riverType))
+  if (context.variant !== EXTRACT_VARIANT.POST_INTERVENTION) {
+    return baseline
   }
-  return (
-    WATERCOURSE_OUTSIDE_TOLERANCE_M[type] ??
-    WATERCOURSE_DEFAULT_OUTSIDE_TOLERANCE_M
+  const proposedType = riverTypeOf(properties, PROP_KEYS.proposedRiverType)
+  const proposed =
+    proposedType === '' ? baseline : typeToleranceOf(proposedType)
+  if (!context.derivesBaseline) {
+    return proposed
+  }
+  const inBaseline = isBaselineRow(WATERCOURSES_LAYER, feature, {
+    strict: true
+  })
+  const inPostIntervention = !isLostRetentionCategory(
+    pickProp(properties ?? {}, PROP_KEYS.retentionCategory)
   )
+  if (inBaseline && inPostIntervention) {
+    return Math.min(baseline, proposed)
+  }
+  return inBaseline ? baseline : proposed
 }
 
 /**
@@ -474,7 +519,7 @@ function checkWatercoursesOutside(context, emit) {
   const grown = grownRedlines(context)
   try {
     const offenders = context.layers.watercourses.filter((feature) => {
-      const toleranceM = watercourseToleranceOf(feature, context.variant)
+      const toleranceM = watercourseToleranceOf(feature, context)
       if (toleranceM === 0) {
         return escapesRedline(context, feature)
       }
@@ -586,9 +631,18 @@ function runRedlineDependentChecks(context, emit) {
  * @param {import('./geos-runtime.js').GeosRuntime} runtime
  * @param {string} [variant] the stage the layers are read at, one of
  *   EXTRACT_VARIANT; defaults to baseline
+ * @param {object} [options]
+ * @param {boolean} [options.derivesBaseline] the upload's baseline is derived
+ *   from these same rows, as a legacy post-intervention file's is, so a
+ *   watercourse is held to the type of each document it is saved to
  * @returns {Map<string, object>} error code -> payload, for the codes that fired
  */
-export function runChecks(layers, runtime, variant) {
+export function runChecks(
+  layers,
+  runtime,
+  variant,
+  { derivesBaseline = false } = {}
+) {
   const payloads = new Map()
   const emit = (code, payload) => payloads.set(code, payload)
 
@@ -596,6 +650,7 @@ export function runChecks(layers, runtime, variant) {
     runtime,
     layers,
     variant,
+    derivesBaseline,
     redlineTotal: totalArea(layers.redline, runtime),
     habitatsTotal: totalArea(layers.areas, runtime),
     redlineUnion: null,

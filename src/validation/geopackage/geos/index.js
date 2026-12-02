@@ -66,6 +66,9 @@ const ERROR_ORDER = [
  * @param {string} [options.variant] the stage the layers are read at, one of
  *   EXTRACT_VARIANT; defaults to baseline. Decides which type a watercourse is
  *   held to (BMD-1109)
+ * @param {boolean} [options.derivesBaseline] the upload's baseline is derived
+ *   from these same rows, as a legacy post-intervention file's is: a
+ *   watercourse is then held to the type of each document it is saved to
  * @returns {Promise<{
  *   valid: boolean,
  *   errors: Array<{ code: string, message: string }>,
@@ -83,7 +86,9 @@ export async function validateGeoPackageLayersGeos(layers, options = {}) {
     for (const layerName of LAYER_NAMES) {
       loaded[layerName] = loadLayer(layers[layerName], runtime)
     }
-    payloads = runChecks(loaded, runtime, options.variant)
+    payloads = runChecks(loaded, runtime, options.variant, {
+      derivesBaseline: options.derivesBaseline
+    })
     if (options.includeSizes) {
       sizes = measureLayers(loaded)
     }
