@@ -32,7 +32,8 @@ import {
   WATERCOURSE_DEFAULT_OUTSIDE_TOLERANCE_M,
   WATERCOURSE_OUTSIDE_TOLERANCE_M,
   WATERCOURSE_TOLERANCE_ALLOWANCE_M,
-  WATERCOURSE_TOLERANCE_QUADRANT_SEGMENTS
+  WATERCOURSE_TOLERANCE_QUADRANT_SEGMENTS,
+  WATERCOURSE_UNSPECIFIED_OUTSIDE_TOLERANCE_M
 } from '../geometry-constants.js'
 import { EXTRACT_VARIANT, pickProp, PROP_KEYS } from '../properties.js'
 import { englandGeometry } from './england.js'
@@ -407,6 +408,10 @@ function riverTypeOf(properties, keys) {
  * proposed design in the same layer, and it says nothing about the site as it
  * stands. A post-intervention upload holds the watercourse to the type it is
  * proposed to be, and to its baseline type if that is missing or blank.
+ *
+ * A watercourse left with no type at all is given the widest distance, as
+ * the file cannot say which applies; a type the table does not list is given
+ * none.
  */
 function watercourseToleranceOf(feature, variant) {
   const proposed =
@@ -414,6 +419,9 @@ function watercourseToleranceOf(feature, variant) {
       ? riverTypeOf(feature.properties, PROP_KEYS.proposedRiverType)
       : ''
   const type = proposed || riverTypeOf(feature.properties, PROP_KEYS.riverType)
+  if (type === '') {
+    return WATERCOURSE_UNSPECIFIED_OUTSIDE_TOLERANCE_M
+  }
   return (
     WATERCOURSE_OUTSIDE_TOLERANCE_M[type] ??
     WATERCOURSE_DEFAULT_OUTSIDE_TOLERANCE_M
@@ -458,8 +466,9 @@ function grownRedlines(context) {
  * the redline or within that distance of it. One wholly outside the redline
  * passes if all of it is that close.
  *
- * A type with no tolerance — a culvert, and any type not listed — is held to
- * the rule the other linear layers follow, snapping allowance included.
+ * A type with no tolerance — a culvert, and any named type not listed — is
+ * held to the rule the other linear layers follow, snapping allowance
+ * included.
  */
 function checkWatercoursesOutside(context, emit) {
   const grown = grownRedlines(context)

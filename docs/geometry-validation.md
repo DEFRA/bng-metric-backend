@@ -661,12 +661,13 @@ measured from the bank top, so a channel beside the site is in scope although it
 lies partly or wholly outside the boundary (Statutory Biodiversity Metric User
 Guide, section 7). How far outside depends on its type:
 
-| Type                    | May lie outside the redline by |
-| ----------------------- | -----------------------------: |
-| Canals                  |                           10 m |
-| Ditches                 |                            5 m |
-| Culvert                 |                            0 m |
-| Any other type, or none |                            0 m |
+| Type           | May lie outside the redline by |
+| -------------- | -----------------------------: |
+| Canals         |                           10 m |
+| Ditches        |                            5 m |
+| Culvert        |                            0 m |
+| No type given  |                           10 m |
+| Any other type |                            0 m |
 
 Every part of the watercourse must be inside the redline or within that distance
 of it, measured to the nearest point of the redline, so off a corner it is the
@@ -680,6 +681,15 @@ its distance raises `WATERCOURSES_OUTSIDE_REDLINE`, which names it.
   post-intervention upload holds the watercourse to its `Proposed River Type`,
   and to its `Baseline River Type` if that is missing or blank. The stage
   reaches the worker as `variant`, alongside the file path.
+- **A watercourse with no type is given the widest distance.** The type is not
+  required on upload: a watercourse without one is saved Incomplete, for the
+  user to finish in the service. The file cannot say which distance applies, so
+  it is given a canal's, 10 m, rather than refused as a culvert would be. "No
+  type" means blank, null or only spaces, in the column the stage reads; at
+  post-intervention that is both columns, as a blank proposed type falls back to
+  the baseline one. Setting the type later in the service is not rechecked
+  against the redline, so a watercourse accepted this way can end up further
+  outside than its type allows. That is a known issue, accepted for now.
 - **A type with no distance keeps the old rule.** A culvert is flagged, as a
   hedgerow is, when more than 0.1 m of its length lies outside the redline, so
   one snapped to the boundary still passes. Natural rivers are held to this too;

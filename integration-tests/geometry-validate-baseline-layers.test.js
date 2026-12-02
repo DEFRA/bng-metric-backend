@@ -627,11 +627,15 @@ describe('baseline geometry validation — boundary-tolerance behaviour', () => 
     expect(codes).toContain('HEDGEROWS_OUTSIDE_REDLINE')
   })
 
-  it('flags a watercourse escaping the redline by 50 cm', async () => {
+  // A culvert, which has no allowance outside the redline: a watercourse of
+  // another type, or of none, may lie further out than this (BMD-1109).
+  it('flags a culvert escaping the redline by 50 cm', async () => {
     const codes = await runAndGetCodes(
       makeLayers({
         ...baseValidLayers,
-        watercourses: [line(HEDGE_ESCAPE_50CM)]
+        watercourses: [
+          line(HEDGE_ESCAPE_50CM, { 'Baseline River Type': 'Culvert' })
+        ]
       })
     )
     expect(codes).toContain('WATERCOURSES_OUTSIDE_REDLINE')
@@ -816,8 +820,9 @@ describe('baseline geometry validation — parcel overlaps at scale', () => {
 })
 
 // BMD-1109: a watercourse may lie outside the redline, up to a distance set by
-// its type — canals 10 m, ditches 5 m, culverts none. Each line is named for
-// how far beyond the east edge of SQUARE it reaches.
+// its type — canals 10 m, ditches 5 m, culverts none, and 10 m for one with no
+// type given. Each line is named for how far beyond the east edge of SQUARE it
+// reaches.
 describe('baseline geometry validation — watercourse tolerance outside the redline (BMD-1109)', () => {
   const baseValidLayers = {
     redline: [poly(SQUARE)],
@@ -831,6 +836,7 @@ describe('baseline geometry validation — watercourse tolerance outside the red
   const CANALS = { 'Baseline River Type': 'Canals' }
   const DITCHES = { 'Baseline River Type': 'Ditches' }
   const CULVERT = { 'Baseline River Type': 'Culvert' }
+  const NO_TYPE = { 'Baseline River Type': '' }
 
   /** A line from inside SQUARE to `metres` beyond its east edge. */
   const crossingTo = (metres) => [
@@ -875,7 +881,17 @@ describe('baseline geometry validation — watercourse tolerance outside the red
     ],
     ['AC4: a ditch at the canal distance', alongsideAt(10), DITCHES],
     ['AC7: a culvert reaching 50 cm outside', crossingTo(0.5), CULVERT],
-    ['AC7: a culvert wholly outside, 1 m away', alongsideAt(1), CULVERT]
+    ['AC7: a culvert wholly outside, 1 m away', alongsideAt(1), CULVERT],
+    [
+      'AC9: a watercourse with no type reaching beyond 10 m',
+      crossingTo(CANAL_TOLERANCE_M + JUST_OVER_M),
+      NO_TYPE
+    ],
+    [
+      'AC9: a watercourse with no type wholly outside, beyond 10 m',
+      alongsideAt(CANAL_TOLERANCE_M + JUST_OVER_M),
+      NO_TYPE
+    ]
   ])('drops out %s', async (_name, coordinates, properties) => {
     expect(await codesForWatercourse(coordinates, properties)).toContain(
       'WATERCOURSES_OUTSIDE_REDLINE'
@@ -910,7 +926,22 @@ describe('baseline geometry validation — watercourse tolerance outside the red
       DITCHES
     ],
     ['AC8: a culvert wholly inside', crossingTo(-10), CULVERT],
-    ['AC8: a culvert ending exactly on the redline', crossingTo(0), CULVERT]
+    ['AC8: a culvert ending exactly on the redline', crossingTo(0), CULVERT],
+    [
+      'AC10: a watercourse with no type wholly inside',
+      crossingTo(-10),
+      NO_TYPE
+    ],
+    [
+      'AC10: a watercourse with no type reaching exactly 10 m outside',
+      crossingTo(CANAL_TOLERANCE_M),
+      NO_TYPE
+    ],
+    [
+      'AC10: a watercourse with no type wholly outside, exactly 10 m away',
+      alongsideAt(CANAL_TOLERANCE_M),
+      NO_TYPE
+    ]
   ])('accepts %s', async (_name, coordinates, properties) => {
     expect(await codesForWatercourse(coordinates, properties)).not.toContain(
       'WATERCOURSES_OUTSIDE_REDLINE'

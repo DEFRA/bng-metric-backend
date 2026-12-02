@@ -385,12 +385,13 @@ describe('validateGeoPackageLayersGeos — non-area layers outside the redline',
   })
 
   // BMD-1212: a re-meandered channel is longer than its baseline, and may
-  // wander; the red line check holds it all the same.
-  it('detects a re-meandered watercourse whose bend runs 5 m outside the redline', async () => {
+  // wander; the red line check holds it all the same. A ditch may lie 5 m
+  // outside the redline (BMD-1109), so the bend runs further than that.
+  it('detects a re-meandered ditch whose bend runs 6 m outside the redline', async () => {
     const meander = [
       [X0 + 10, Y0 + 10],
       [X0 + 40, Y0 + 10],
-      [X0 + 50, Y0 - 5],
+      [X0 + 50, Y0 - 6],
       [X0 + 60, Y0 + 10],
       [X0 + 90, Y0 + 10]
     ]
@@ -401,6 +402,7 @@ describe('validateGeoPackageLayersGeos — non-area layers outside the redline',
         watercourses: [
           line(meander, {
             fid: 1,
+            'Baseline River Type': 'Ditches',
             'Retention Category': 'Enhanced',
             'Enhancement Type': 'Enhanced by Realignment'
           })
@@ -746,6 +748,69 @@ describe('validateGeoPackageLayersGeos — watercourse tolerance outside the red
     expect(await codesForWatercourse(coordinates, properties)).toContain(
       ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE
     )
+  })
+
+  // AC9 and AC10: the type is not required on upload, so a watercourse may
+  // arrive with none. It is given the widest distance, a canal's, as the file
+  // cannot say which applies.
+  describe('a watercourse with no type', () => {
+    const NO_TYPE = {}
+    const BLANK = { 'Baseline River Type': '  ' }
+    const NULL_TYPE = { 'Baseline River Type': null }
+    const BLANK_AT_BOTH_STAGES = {
+      'Baseline River Type': '',
+      'Proposed River Type': ' '
+    }
+
+    it.each([
+      ['crossing to exactly 10 m', crossingTo(CANAL_M), NO_TYPE],
+      ['wholly outside, exactly 10 m away', alongsideAt(CANAL_M), NO_TYPE],
+      ['with a type of only spaces', crossingTo(CANAL_M), BLANK],
+      ['with a null type', crossingTo(CANAL_M), NULL_TYPE]
+    ])('passes one %s', async (_name, coordinates, properties) => {
+      expect(await codesForWatercourse(coordinates, properties)).not.toContain(
+        ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE
+      )
+    })
+
+    it.each([
+      ['crossing beyond 10 m', crossingTo(CANAL_M + JUST_OVER_M), NO_TYPE],
+      [
+        'wholly outside, beyond 10 m',
+        alongsideAt(CANAL_M + JUST_OVER_M),
+        NO_TYPE
+      ],
+      ['with a type of only spaces', crossingTo(CANAL_M + JUST_OVER_M), BLANK]
+    ])('refuses one %s', async (_name, coordinates, properties) => {
+      expect(await codesForWatercourse(coordinates, properties)).toContain(
+        ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE
+      )
+    })
+
+    it('gives a post-intervention watercourse 10 m only when both its types are blank', async () => {
+      expect(
+        await codesForWatercourse(
+          crossingTo(CANAL_M),
+          BLANK_AT_BOTH_STAGES,
+          POST_INTERVENTION
+        )
+      ).not.toContain(ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE)
+      expect(
+        await codesForWatercourse(
+          crossingTo(CANAL_M),
+          { 'Baseline River Type': 'Ditches', 'Proposed River Type': ' ' },
+          POST_INTERVENTION
+        )
+      ).toContain(ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE)
+    })
+
+    it('does not give a named type it does not list the same 10 m', async () => {
+      expect(
+        await codesForWatercourse(crossingTo(1), {
+          'Baseline River Type': 'Other rivers and streams'
+        })
+      ).toContain(ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE)
+    })
   })
 
   describe('which type sets the distance', () => {

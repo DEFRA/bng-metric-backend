@@ -66,8 +66,9 @@ export const OUTSIDE_BOUNDARY_TOLERANCE_M = 0.1
  * watercourse must lie inside the redline or within this distance of it; one
  * lying exactly on the distance passes.
  *
- * Keyed on the type in lower case. A type not listed here, or a watercourse
- * with no type, gets {@link WATERCOURSE_DEFAULT_OUTSIDE_TOLERANCE_M}.
+ * Keyed on the type in lower case. A watercourse with no type gets
+ * {@link WATERCOURSE_UNSPECIFIED_OUTSIDE_TOLERANCE_M}, and a type not listed
+ * here {@link WATERCOURSE_DEFAULT_OUTSIDE_TOLERANCE_M}.
  */
 export const WATERCOURSE_OUTSIDE_TOLERANCE_M = Object.freeze({
   canals: 10,
@@ -75,7 +76,15 @@ export const WATERCOURSE_OUTSIDE_TOLERANCE_M = Object.freeze({
   culvert: 0
 })
 
-/** A watercourse of any other type, or none: entirely within the redline. */
+/**
+ * A watercourse whose type is blank: the most any type is allowed. The type is
+ * not required on upload, so the file cannot say which distance applies; held
+ * to none, a canal drawn without its type would be refused (BMD-1109, AC9 and
+ * AC10).
+ */
+export const WATERCOURSE_UNSPECIFIED_OUTSIDE_TOLERANCE_M = 10
+
+/** A watercourse of any other type: entirely within the redline. */
 export const WATERCOURSE_DEFAULT_OUTSIDE_TOLERANCE_M = 0
 
 /**
