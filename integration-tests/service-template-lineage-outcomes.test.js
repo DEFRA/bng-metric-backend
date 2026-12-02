@@ -5,6 +5,7 @@ import Database from 'better-sqlite3'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 
 import { describeServiceTemplate } from '../test/helpers/template-mode.js'
+import { baselineHabitatOutcomes } from '../src/utilities/enrichment/post-intervention/lineage-outcomes.js'
 import { HTTP_OK } from './helpers/http-status.js'
 import { fixturePath } from './helpers/upload-fixtures.js'
 import {
@@ -279,6 +280,47 @@ describeServiceTemplate(
           recreatedAs: [creation.featureId]
         })
       )
+    })
+
+    // BMD-1206: the edit's surgical update writes the refreshed outcomes to
+    // postIntervention.baselineOutcomes, replacing what was saved there.
+    it('replaces the saved baseline outcomes when a post-intervention edit is saved', async () => {
+      const { server, headers, dbClient } = getPersistenceTestContext()
+      const project = await createProject('Baseline outcomes after an edit')
+      await uploadCombined(project.id, EVERY_COLUMN)
+      const stored = await fetchProject(project.id)
+      const creation = byRef(stored.postIntervention.habitats, 'H014')
+      await dbClient.query(
+        `UPDATE bng.projects
+           SET project = jsonb_set(project, '{postIntervention,baselineOutcomes}', '[]'::jsonb)
+         WHERE id = $1`,
+        [project.id]
+      )
+      expect(
+        (await fetchProject(project.id)).postIntervention.baselineOutcomes
+      ).toEqual([])
+
+      const res = await server.inject({
+        method: 'PUT',
+        url: `/projects/${project.id}/post-intervention/habitats/${creation.featureId}`,
+        headers,
+        payload: {
+          ref: creation.ref,
+          broadType: 'Sparsely vegetated land',
+          habitatType: 'Tall forbs',
+          condition: 'Poor',
+          strategicSignificance: creation.proposed.strategicSignificance,
+          advanceYears: '30+',
+          delayYears: 0
+        }
+      })
+
+      expect(res.statusCode).toBe(HTTP_OK)
+      const saved = await fetchProject(project.id)
+      expect(saved.postIntervention.baselineOutcomes).toEqual(
+        baselineHabitatOutcomes(saved.postIntervention, saved.baseline)
+      )
+      expect(saved.postIntervention.baselineOutcomes.length).toBeGreaterThan(0)
     })
 
     it('carries a baseline edit to every row that names the edited feature as its parent, whatever their refs (BMD-1086)', async () => {

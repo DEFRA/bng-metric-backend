@@ -783,14 +783,26 @@ describe('setProjectFeature — baseline outcomes (BMD-1206)', () => {
     ...overrides
   })
 
-  test('writes the baseline outcomes when they are supplied', async () => {
+  test('writes the baseline outcomes when they are supplied, at postIntervention.baselineOutcomes', async () => {
     const db = makeDb()
     await setProjectFeature(db, PROJECT_ID, edit({ baselineOutcomes }))
 
     expect(db._update).toHaveBeenCalledTimes(1)
     const [{ project }] = db._set.mock.calls[0]
-    expect(new PgDialect().sqlToQuery(project).params).toContain(
-      JSON.stringify(baselineOutcomes)
+    const { params } = new PgDialect().sqlToQuery(project)
+    const value = params.indexOf(JSON.stringify(baselineOutcomes))
+    // jsonb_set(target, path, value): the path is the parameter before it.
+    expect(value).toBeGreaterThan(0)
+    expect(params[value - 1]).toBe('{postIntervention,baselineOutcomes}')
+  })
+
+  test('leaves the baseline outcomes alone when they are not supplied', async () => {
+    const db = makeDb()
+    await setProjectFeature(db, PROJECT_ID, edit({}))
+
+    const [{ project }] = db._set.mock.calls[0]
+    expect(new PgDialect().sqlToQuery(project).params).not.toContain(
+      '{postIntervention,baselineOutcomes}'
     )
   })
 

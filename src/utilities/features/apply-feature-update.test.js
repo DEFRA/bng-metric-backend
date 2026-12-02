@@ -3364,6 +3364,80 @@ describe('applyFeatureUpdate — a tree’s size class (BMD-1172)', () => {
     })
   }
 
+  // BMD-1206: a baseline edit re-derives the post-intervention document, and
+  // with it what each baseline habitat retains, enhances and loses, replacing
+  // the figures saved before.
+  describe('the baseline outcomes it replaces', () => {
+    const STALE = {
+      layer: 'trees',
+      featureId: PARENT_ID,
+      retained: { sizeSquareMetres: 1, units: 1 },
+      enhanced: { sizeSquareMetres: 1, units: 1 },
+      lost: { sizeSquareMetres: 1, units: 1 }
+    }
+    const withStaleOutcomes = () => {
+      const project = templateProject()
+      project.postIntervention.baselineOutcomes = [STALE]
+      return project
+    }
+    const outcomeOf = (result) =>
+      result.postIntervention.baselineOutcomes.find(
+        (outcome) => outcome.featureId === PARENT_ID
+      )
+
+    test('gives a baseline tree resized to Large its new area and units, all retained', () => {
+      const result = editBaselineTree(
+        { treeSize: 'Large' },
+        withStaleOutcomes()
+      )
+
+      const outcome = outcomeOf(result)
+      expect(outcome.retained.sizeSquareMetres).toBe(366)
+      // 0.0366 ha x Medium distinctiveness 4 x Moderate condition 2.
+      expect(outcome.retained.units).toBeCloseTo(0.2928, 10)
+      expect(outcome.enhanced).toEqual({ sizeSquareMetres: 0, units: 0 })
+      expect(outcome.lost).toEqual({ sizeSquareMetres: 0, units: 0 })
+      expect(result.project.postIntervention.baselineOutcomes).toEqual(
+        result.postIntervention.baselineOutcomes
+      )
+    })
+
+    test('gives a baseline tree whose condition changes its new units, all retained', () => {
+      const result = editBaselineTree(
+        { condition: 'Good' },
+        withStaleOutcomes()
+      )
+
+      const outcome = outcomeOf(result)
+      expect(outcome.retained.sizeSquareMetres).toBe(163)
+      expect(outcome.retained.units).toBeCloseTo(result.feature.units, 10)
+      // 0.0163 ha x Medium distinctiveness 4 x Good condition 3.
+      expect(outcome.retained.units).toBeCloseTo(0.1956, 10)
+    })
+
+    test('refreshes them on a post-intervention tree edit, for the surgical write', () => {
+      const result = editPostInterventionTree(
+        PLANTED_ID,
+        { treeSize: 'Medium' },
+        withStaleOutcomes()
+      )
+
+      expect(result.status).toBe(APPLY_RESULT.OK)
+      // The stale tree's figures are replaced.
+      expect(
+        result.baselineOutcomes.find(
+          (outcome) => outcome.featureId === PARENT_ID
+        )
+      ).toEqual({
+        layer: 'trees',
+        featureId: PARENT_ID,
+        retained: { sizeSquareMetres: 163, units: 0.1304 },
+        enhanced: { sizeSquareMetres: 0, units: 0 },
+        lost: { sizeSquareMetres: 0, units: 0 }
+      })
+    })
+  })
+
   test('prices a baseline tree at its new size class’s area', () => {
     const result = editBaselineTree({ treeSize: 'Large' })
 
