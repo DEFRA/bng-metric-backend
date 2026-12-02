@@ -696,7 +696,13 @@ the code, and does not show this sentence.
   post-intervention that is both columns, as a blank proposed type falls back to
   the baseline one. Setting the type later in the service is not rechecked
   against the redline, so a watercourse accepted this way can end up further
-  outside than its type allows. That is a known issue, accepted for now.
+  outside than its type allows. The same is true of a canal accepted between
+  5 m and 10 m outside and later changed to a ditch or a culvert, and of a ditch
+  changed to a culvert. That is a known issue, which the product owner accepted
+  on 2 December 2026 rather than have the edit refused or rechecked later. It is
+  recorded in the product decision log, under BMD-1109, to be looked at again if
+  it proves a problem in production; the BMD-1109 ticket links to the entry. No
+  follow-up ticket was raised.
 - **A type with no distance keeps the old rule.** A culvert is flagged, as a
   hedgerow is, when more than 0.1 m of its length lies outside the redline, so
   one snapped to the boundary still passes. Natural rivers are held to this too;
