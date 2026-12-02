@@ -5,10 +5,12 @@ import Database from 'better-sqlite3'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 
 import { describeServiceTemplate } from '../test/helpers/template-mode.js'
+import { baselineHabitatOutcomes } from '../src/utilities/enrichment/post-intervention/lineage-outcomes.js'
 import { HTTP_OK } from './helpers/http-status.js'
 import { fixturePath } from './helpers/upload-fixtures.js'
 import {
   callPostInterventionValidate,
+  callValidate,
   createProject,
   fetchProject,
   getPersistenceTestContext,
@@ -83,6 +85,94 @@ describeServiceTemplate(
       expect(
         lost.some((e) => e.outcome === 'removed' && e.layer === 'habitats')
       ).toBe(false)
+    })
+
+    // BMD-1206: what the baseline summary pages show for each baseline
+    // habitat, in its Retained, Enhanced and Lost columns.
+    it('records what is retained, enhanced and lost of every baseline habitat, and clears it with a baseline-only upload', async () => {
+      const project = await createProject('Baseline outcomes')
+
+      const res = await uploadCombined(project.id, EVERY_COLUMN)
+
+      expect(res.result).toEqual({ valid: true, errors: [] })
+      const { baseline, postIntervention } = await fetchProject(project.id)
+      const outcomes = postIntervention.baselineOutcomes
+      const layers = [
+        'habitats',
+        'verticalHabitats',
+        'trees',
+        'hedgerows',
+        'watercourses'
+      ]
+      // One for each baseline habitat.
+      expect(
+        outcomes.map(({ layer, featureId }) => `${layer}:${featureId}`).sort()
+      ).toEqual(
+        layers
+          .flatMap((layer) =>
+            (baseline[layer] ?? []).map((f) => `${layer}:${f.featureId}`)
+          )
+          .sort()
+      )
+      const lostByFeature = new Map(
+        postIntervention.lostHabitats.map((entry) => [entry.featureId, entry])
+      )
+      for (const outcome of outcomes) {
+        const parent = baseline[outcome.layer].find(
+          (f) => f.featureId === outcome.featureId
+        )
+        const sizeField =
+          'sizeMetres' in outcome.lost ? 'sizeMetres' : 'sizeSquareMetres'
+        const lost = lostByFeature.get(outcome.featureId)
+        // Lost as the lost habitats record it, and nothing when not there.
+        expect(outcome.lost[sizeField], parent.ref).toBe(
+          lost?.lostSizeMetres ?? lost?.lostSizeSquareMetres ?? 0
+        )
+        // The three add up to the parent, as on the Metric's baseline sheet.
+        expect(
+          outcome.retained.units + outcome.enhanced.units + outcome.lost.units,
+          parent.ref
+        ).toBeCloseTo(parent.units)
+        // Each share carries the parent's units in proportion to its size.
+        for (const share of [
+          outcome.retained,
+          outcome.enhanced,
+          outcome.lost
+        ]) {
+          expect(share.units, parent.ref).toBeCloseTo(
+            (parent.units * share[sizeField]) / parent[sizeField]
+          )
+        }
+      }
+      // R002, a ditch with no post-intervention habitat, is lost in full.
+      const ditch = byRef(baseline.watercourses, 'R002')
+      expect(
+        outcomes.find((outcome) => outcome.featureId === ditch.featureId)
+      ).toEqual({
+        layer: 'watercourses',
+        featureId: ditch.featureId,
+        retained: { sizeMetres: 0, units: 0 },
+        enhanced: { sizeMetres: 0, units: 0 },
+        lost: { sizeMetres: ditch.sizeMetres, units: ditch.units }
+      })
+      // The file keeps some habitats: not everything is lost.
+      expect(
+        outcomes.some(
+          (outcome) => outcome.retained.units > 0 || outcome.enhanced.units > 0
+        )
+      ).toBe(true)
+
+      // A baseline-only upload replaces the baseline and drops the
+      // post-intervention document, its outcomes with it.
+      const baselineOnly = await callValidate(
+        await uploadFixture(EVERY_COLUMN),
+        { projectId: project.id }
+      )
+
+      expect(baselineOnly.result).toEqual({ valid: true, errors: [] })
+      const afterBaselineOnly = await fetchProject(project.id)
+      expect(afterBaselineOnly.baseline.habitats.length).toBeGreaterThan(0)
+      expect(afterBaselineOnly).not.toHaveProperty('postIntervention')
     })
 
     it('saves a watercourse that gets worse other than by encroachment, 10 years in advance, Incomplete with no advance', async () => {
@@ -190,6 +280,47 @@ describeServiceTemplate(
           recreatedAs: [creation.featureId]
         })
       )
+    })
+
+    // BMD-1206: the edit's surgical update writes the refreshed outcomes to
+    // postIntervention.baselineOutcomes, replacing what was saved there.
+    it('replaces the saved baseline outcomes when a post-intervention edit is saved', async () => {
+      const { server, headers, dbClient } = getPersistenceTestContext()
+      const project = await createProject('Baseline outcomes after an edit')
+      await uploadCombined(project.id, EVERY_COLUMN)
+      const stored = await fetchProject(project.id)
+      const creation = byRef(stored.postIntervention.habitats, 'H014')
+      await dbClient.query(
+        `UPDATE bng.projects
+           SET project = jsonb_set(project, '{postIntervention,baselineOutcomes}', '[]'::jsonb)
+         WHERE id = $1`,
+        [project.id]
+      )
+      expect(
+        (await fetchProject(project.id)).postIntervention.baselineOutcomes
+      ).toEqual([])
+
+      const res = await server.inject({
+        method: 'PUT',
+        url: `/projects/${project.id}/post-intervention/habitats/${creation.featureId}`,
+        headers,
+        payload: {
+          ref: creation.ref,
+          broadType: 'Sparsely vegetated land',
+          habitatType: 'Tall forbs',
+          condition: 'Poor',
+          strategicSignificance: creation.proposed.strategicSignificance,
+          advanceYears: '30+',
+          delayYears: 0
+        }
+      })
+
+      expect(res.statusCode).toBe(HTTP_OK)
+      const saved = await fetchProject(project.id)
+      expect(saved.postIntervention.baselineOutcomes).toEqual(
+        baselineHabitatOutcomes(saved.postIntervention, saved.baseline)
+      )
+      expect(saved.postIntervention.baselineOutcomes.length).toBeGreaterThan(0)
     })
 
     it('carries a baseline edit to every row that names the edited feature as its parent, whatever their refs (BMD-1086)', async () => {

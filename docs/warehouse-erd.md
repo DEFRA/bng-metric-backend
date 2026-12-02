@@ -12,7 +12,7 @@ and what those keys guarantee.
 
 Column-level detail — descriptions, constraints, nullability — lives in the [`data dictionary`](https://github.com/DEFRA/bng-metric-backend/blob/main/data-dictionary/data-dictionary.md). This page covers structure and identity.
 
-**25 tables**, mapping 492 schema fields.
+**26 tables**, mapping 503 schema fields.
 
 ## Diagram
 
@@ -30,6 +30,7 @@ erDiagram
     feature_set_trading_rules ||--o{ feature_set_trading_rules_watercourse_habitats : "contains"
     feature_set_trading_rules ||--o{ feature_set_trading_rules_hedgerow_habitat_types : "contains"
     feature_set ||--o{ feature_set_lost_habitats : "contains"
+    feature_set ||--o{ feature_set_baseline_outcomes : "contains"
     feature_set ||--o| baseline_red_line : "has"
     feature_set ||--o{ baseline_habitats : "contains"
     feature_set ||--o{ baseline_trees : "contains"
@@ -130,6 +131,13 @@ erDiagram
         uuid feature_id
         text outcome
         uuid[] recreated_as
+    }
+    feature_set_baseline_outcomes {
+        text baseline_outcome_id PK "{projectId}:postIntervention:baselineOutcomes:{featureId}"
+        text feature_set_id FK "→ feature_set.feature_set_id"
+        text layer
+        uuid feature_id
+        numeric lost_units
     }
     baseline_red_line {
         uuid feature_id PK "the feature's own featureId — also the PK of the matching PostGIS geometry row"
@@ -249,6 +257,7 @@ ids above. Nothing is stored for these; compose them on read.
 | `feature_set_trading_rules_watercourse_habitats`   | `trading_rules_watercourse_habitat_id`   | `{projectId}:postIntervention:tradingRules:watercourses:{habitatType}`           |
 | `feature_set_trading_rules_hedgerow_habitat_types` | `trading_rules_hedgerow_habitat_type_id` | `{projectId}:postIntervention:tradingRules:hedgerows:{habitatType}`              |
 | `feature_set_lost_habitats`                        | `lost_habitat_id`                        | `{projectId}:postIntervention:lostHabitats:{featureId}`                          |
+| `feature_set_baseline_outcomes`                    | `baseline_outcome_id`                    | `{projectId}:postIntervention:baselineOutcomes:{featureId}`                      |
 | `baseline_red_line`                                | `feature_id`                             | the feature's own `featureId` — also the PK of the matching PostGIS geometry row |
 | `baseline_habitats`                                | `feature_id`                             | the feature's own `featureId` — also the PK of the matching PostGIS geometry row |
 | `baseline_trees`                                   | `feature_id`                             | the feature's own `featureId` — also the PK of the matching PostGIS geometry row |
@@ -517,6 +526,26 @@ The baseline habitats a BNG Service template upload loses, in full or in part (B
 | `lost_tree_count`         | `integer` |     | BNG Service | `postIntervention.lostHabitats[].lostTreeCount`        |                                                         |
 | `lost_size_metres`        | `numeric` |     | BNG Service | `postIntervention.lostHabitats[].lostSizeMetres`       |                                                         |
 | `recreated_as`            | `uuid[]`  |     | BNG Service | `postIntervention.lostHabitats[].recreatedAs[]`        |                                                         |
+
+### `feature_set_baseline_outcomes`
+
+What a BNG Service template upload does to each of its baseline habitats: the size and baseline units retained, enhanced and lost (BMD-1206). One row per baseline feature; `feature_id` is that baseline feature. None for a legacy upload. 11 column(s) mapped from the JSON document. Only a BNG Service template upload fills it.
+
+| Column                        | Type      | Key | Template    | JSON path                                                       | Notes                                                       |
+| ----------------------------- | --------- | --- | ----------- | --------------------------------------------------------------- | ----------------------------------------------------------- |
+| `baseline_outcome_id`         | `text`    | PK  | —           | —                                                               | `{projectId}:postIntervention:baselineOutcomes:{featureId}` |
+| `feature_set_id`              | `text`    | FK  | —           | —                                                               | → feature_set.feature_set_id                                |
+| `layer`                       | `text`    |     | BNG Service | `postIntervention.baselineOutcomes[].layer`                     |                                                             |
+| `feature_id`                  | `uuid`    |     | BNG Service | `postIntervention.baselineOutcomes[].featureId`                 |                                                             |
+| `retained_size_square_metres` | `numeric` |     | BNG Service | `postIntervention.baselineOutcomes[].retained.sizeSquareMetres` |                                                             |
+| `retained_size_metres`        | `numeric` |     | BNG Service | `postIntervention.baselineOutcomes[].retained.sizeMetres`       |                                                             |
+| `retained_units`              | `numeric` |     | BNG Service | `postIntervention.baselineOutcomes[].retained.units`            |                                                             |
+| `enhanced_size_square_metres` | `numeric` |     | BNG Service | `postIntervention.baselineOutcomes[].enhanced.sizeSquareMetres` |                                                             |
+| `enhanced_size_metres`        | `numeric` |     | BNG Service | `postIntervention.baselineOutcomes[].enhanced.sizeMetres`       |                                                             |
+| `enhanced_units`              | `numeric` |     | BNG Service | `postIntervention.baselineOutcomes[].enhanced.units`            |                                                             |
+| `lost_size_square_metres`     | `numeric` |     | BNG Service | `postIntervention.baselineOutcomes[].lost.sizeSquareMetres`     |                                                             |
+| `lost_size_metres`            | `numeric` |     | BNG Service | `postIntervention.baselineOutcomes[].lost.sizeMetres`           |                                                             |
+| `lost_units`                  | `numeric` |     | BNG Service | `postIntervention.baselineOutcomes[].lost.units`                |                                                             |
 
 ### `baseline_red_line`
 

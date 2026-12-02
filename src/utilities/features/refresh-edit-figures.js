@@ -1,4 +1,5 @@
 import {
+  baselineHabitatOutcomes,
   isTemplateUpload,
   lostBaselineHabitats
 } from '../enrichment/post-intervention/lineage-outcomes.js'
@@ -14,6 +15,7 @@ import {
 function refreshPostInterventionFigures(featureSet, baseline, logger) {
   if (isTemplateUpload(featureSet)) {
     featureSet.lostHabitats = lostBaselineHabitats(featureSet, baseline)
+    featureSet.baselineOutcomes = baselineHabitatOutcomes(featureSet, baseline)
   }
   addPostInterventionNetUnitChanges(featureSet, baseline?.units)
   enrichPostInterventionAreaTradingRules(featureSet, baseline, logger)

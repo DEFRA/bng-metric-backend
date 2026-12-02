@@ -253,6 +253,7 @@ const WAREHOUSE_TABLES = [
   'feature_set_trading_rules_watercourse_habitats',
   'feature_set_trading_rules_hedgerow_habitat_types',
   'feature_set_lost_habitats',
+  'feature_set_baseline_outcomes',
   'baseline_red_line',
   'baseline_habitats',
   'baseline_trees',
@@ -391,6 +392,29 @@ describe('#buildWarehouseModel — lost habitats (BMD-1083)', () => {
         'outcome',
         'lost_size_square_metres',
         'lost_size_metres'
+      ])
+    )
+  })
+})
+
+describe('#buildWarehouseModel — baseline outcomes (BMD-1206)', () => {
+  it('gives the baseline outcomes a table of their own, one row each, off feature_set', () => {
+    expect(
+      columnNames('feature_set').some((name) =>
+        name.includes('baseline_outcomes')
+      )
+    ).toBe(false)
+    const table = tableByName.get('feature_set_baseline_outcomes')
+    expect(table.many).toBe(true)
+    expect(table.parent.table).toBe('feature_set')
+    expect(columnNames('feature_set_baseline_outcomes')).toEqual(
+      expect.arrayContaining([
+        'layer',
+        'feature_id',
+        'retained_units',
+        'enhanced_size_square_metres',
+        'lost_size_metres',
+        'lost_units'
       ])
     )
   })

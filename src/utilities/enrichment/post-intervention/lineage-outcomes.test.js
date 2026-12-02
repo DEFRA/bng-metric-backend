@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   LOST_OUTCOME,
   applyLineageOutcomes,
+  baselineHabitatOutcomes,
   lostBaselineHabitats,
   nullDisallowedWatercourseAdvance
 } from './lineage-outcomes.js'
@@ -546,5 +547,191 @@ describe('applyLineageOutcomes', () => {
       ['L001', LOST_OUTCOME.lostAndRecreated],
       ['R002', LOST_OUTCOME.removed]
     ])
+    expect(
+      document.baselineOutcomes.map((entry) => entry.lost.sizeMetres)
+    ).toEqual([100, 50])
+  })
+})
+
+describe('baselineHabitatOutcomes', () => {
+  /** A baseline parcel priced at 8 units. */
+  const priced = (n, size = 1000, units = 8) => ({
+    ...parcel(n, size),
+    units
+  })
+
+  it('shares a parent’s size and units between what is retained, enhanced and lost', () => {
+    const area = priced(1)
+
+    expect(
+      baselineHabitatOutcomes(
+        {
+          habitats: [
+            child(1, area, 'Retained', 500),
+            child(2, area, 'Enhanced', 200),
+            child(3, area, 'Created', 300, { type: 'Mixed scrub' })
+          ]
+        },
+        { habitats: [area] }
+      )
+    ).toEqual([
+      {
+        layer: 'habitats',
+        featureId: area.featureId,
+        retained: { sizeSquareMetres: 500, units: 4 },
+        enhanced: { sizeSquareMetres: 200, units: 1.6 },
+        lost: { sizeSquareMetres: 300, units: 2.4 }
+      }
+    ])
+  })
+
+  it('gives every baseline habitat an entry, one kept whole with nothing lost', () => {
+    const area = priced(1)
+    const hedge = { ...line(2, 100), units: 2 }
+    const ditch = { ...line(3, 50, DITCH), units: 1 }
+
+    const outcomes = baselineHabitatOutcomes(
+      {
+        habitats: [child(1, area, 'Retained', 1000)],
+        hedgerows: [child(2, hedge, 'Enhanced', 100)]
+      },
+      { habitats: [area], hedgerows: [hedge], watercourses: [ditch] }
+    )
+
+    expect(outcomes).toEqual([
+      expect.objectContaining({
+        layer: 'habitats',
+        retained: { sizeSquareMetres: 1000, units: 8 },
+        enhanced: { sizeSquareMetres: 0, units: 0 },
+        lost: { sizeSquareMetres: 0, units: 0 }
+      }),
+      expect.objectContaining({
+        layer: 'hedgerows',
+        retained: { sizeMetres: 0, units: 0 },
+        enhanced: { sizeMetres: 100, units: 2 },
+        lost: { sizeMetres: 0, units: 0 }
+      }),
+      expect.objectContaining({
+        layer: 'watercourses',
+        featureId: ditch.featureId,
+        retained: { sizeMetres: 0, units: 0 },
+        enhanced: { sizeMetres: 0, units: 0 },
+        lost: { sizeMetres: 50, units: 1 }
+      })
+    ])
+  })
+
+  it('loses nothing to a sliver, as the lost habitats record it, and shares it all between what is kept', () => {
+    const area = priced(1)
+
+    const [outcome] = baselineHabitatOutcomes(
+      {
+        habitats: [
+          child(1, area, 'Retained', 749.5),
+          child(2, area, 'Enhanced', 250)
+        ]
+      },
+      { habitats: [area] }
+    )
+
+    expect(outcome.lost).toEqual({ sizeSquareMetres: 0, units: 0 })
+    expect(outcome.retained.sizeSquareMetres).toBeCloseTo(
+      (1000 * 749.5) / 999.5
+    )
+    expect(outcome.enhanced.sizeSquareMetres).toBeCloseTo((1000 * 250) / 999.5)
+    // The three add up to the parcel, as on the Metric's baseline sheet.
+    expect(outcome.retained.units + outcome.enhanced.units).toBeCloseTo(8)
+  })
+
+  it('enhances no more than the whole of a watercourse its Enhanced child is longer than', () => {
+    const ditch = { ...line(1, 100, DITCH), units: 3 }
+
+    const [outcome] = baselineHabitatOutcomes(
+      { watercourses: [child(1, ditch, 'Enhanced', 120)] },
+      { watercourses: [ditch] }
+    )
+
+    expect(outcome.enhanced).toEqual({ sizeMetres: 100, units: 3 })
+    expect(outcome.retained).toEqual({ sizeMetres: 0, units: 0 })
+    expect(outcome.lost).toEqual({ sizeMetres: 0, units: 0 })
+  })
+
+  it('shares a watercourse re-meandered in part between its Retained and Enhanced parts, longer together than it', () => {
+    const ditch = { ...line(1, 100, DITCH), units: 3 }
+
+    const [outcome] = baselineHabitatOutcomes(
+      {
+        watercourses: [
+          child(1, ditch, 'Retained', 40),
+          child(2, ditch, 'Enhanced', 80)
+        ]
+      },
+      { watercourses: [ditch] }
+    )
+
+    expect(outcome.retained.sizeMetres).toBeCloseTo(100 / 3)
+    expect(outcome.retained.units).toBeCloseTo(1)
+    expect(outcome.enhanced.sizeMetres).toBeCloseTo(200 / 3)
+    expect(outcome.enhanced.units).toBeCloseTo(2)
+    expect(outcome.lost).toEqual({ sizeMetres: 0, units: 0 })
+  })
+
+  it('keeps a tree whole by a point with no size, as the lost habitats do', () => {
+    const tree = {
+      featureId: id(1),
+      ref: 'T001',
+      type: 'Urban tree',
+      sizeSquareMetres: 163,
+      units: 0.5
+    }
+
+    const [outcome] = baselineHabitatOutcomes(
+      { trees: [child(1, tree, 'Enhanced', 0)] },
+      { trees: [tree] }
+    )
+
+    expect(outcome.enhanced).toEqual({ sizeSquareMetres: 163, units: 0.5 })
+    expect(outcome.lost).toEqual({ sizeSquareMetres: 0, units: 0 })
+  })
+
+  it('counts a tree kept by its point as kept whole, and a felled tree as lost', () => {
+    const tree = (n) => ({
+      featureId: id(n),
+      ref: `T00${n}`,
+      type: 'Urban tree',
+      treeSize: 'Medium',
+      sizeSquareMetres: 163,
+      units: 0.5
+    })
+    const kept = tree(1)
+    const felled = tree(2)
+
+    expect(
+      baselineHabitatOutcomes(
+        { trees: [child(1, kept, 'Retained', 163)] },
+        { trees: [kept, felled] }
+      ).map(({ retained, lost }) => [retained.units, lost.units])
+    ).toEqual([
+      [0.5, 0],
+      [0, 0.5]
+    ])
+  })
+
+  it('gives no units for a parent with none, or no size to share them by', () => {
+    const unpriced = { ...parcel(1), units: null }
+    const sizeless = { ...parcel(2, 0), units: 4 }
+
+    expect(
+      baselineHabitatOutcomes({}, { habitats: [unpriced, sizeless] }).map(
+        (outcome) => outcome.lost
+      )
+    ).toEqual([
+      { sizeSquareMetres: 1000, units: null },
+      { sizeSquareMetres: 0, units: null }
+    ])
+  })
+
+  it('records nothing for a project with no baseline', () => {
+    expect(baselineHabitatOutcomes({ habitats: [] }, undefined)).toEqual([])
   })
 })

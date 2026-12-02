@@ -313,6 +313,7 @@ async function persistFeatureEdit(
     unitsTotals: result.unitsTotals,
     tradingRules: result.tradingRules,
     lostHabitats: result.lostHabitats,
+    baselineOutcomes: result.baselineOutcomes,
     habitatSizes: result.habitatSizes,
     postIntervention: result.postIntervention,
     actorId
