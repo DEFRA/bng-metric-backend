@@ -77,12 +77,15 @@ export const WATERCOURSE_OUTSIDE_TOLERANCE_M = Object.freeze({
 })
 
 /**
- * A watercourse whose type is blank: the most any type is allowed. The type is
- * not required on upload, so the file cannot say which distance applies; held
- * to none, a canal drawn without its type would be refused (BMD-1109, AC9 and
- * AC10).
+ * A watercourse whose type is blank: the most any type is allowed, 10 m. The
+ * type is not required on upload, so the file cannot say which distance
+ * applies; held to none, a canal drawn without its type would be refused
+ * (BMD-1109, AC9 and AC10). Taken from the table above, so it follows the
+ * widest distance there if that changes.
  */
-export const WATERCOURSE_UNSPECIFIED_OUTSIDE_TOLERANCE_M = 10
+export const WATERCOURSE_UNSPECIFIED_OUTSIDE_TOLERANCE_M = Math.max(
+  ...Object.values(WATERCOURSE_OUTSIDE_TOLERANCE_M)
+)
 
 /** A watercourse of any other type: entirely within the redline. */
 export const WATERCOURSE_DEFAULT_OUTSIDE_TOLERANCE_M = 0

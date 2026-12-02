@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import { ERROR_CODES } from '../errors.js'
+import {
+  WATERCOURSE_OUTSIDE_TOLERANCE_M,
+  WATERCOURSE_UNSPECIFIED_OUTSIDE_TOLERANCE_M
+} from '../geometry-constants.js'
 import { validateGeoPackageLayersGeos } from './index.js'
 import {
   EDGE,
@@ -785,6 +789,15 @@ describe('validateGeoPackageLayersGeos — watercourse tolerance outside the red
       expect(await codesForWatercourse(coordinates, properties)).toContain(
         ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE
       )
+    })
+
+    // AC9 and AC10 name 10 m, and the docs call it the widest distance any
+    // type has. If the table changes, this says the two no longer agree.
+    it('is allowed the widest distance any type has, which the ticket sets at 10 m', () => {
+      expect(WATERCOURSE_UNSPECIFIED_OUTSIDE_TOLERANCE_M).toBe(
+        Math.max(...Object.values(WATERCOURSE_OUTSIDE_TOLERANCE_M))
+      )
+      expect(WATERCOURSE_UNSPECIFIED_OUTSIDE_TOLERANCE_M).toBe(CANAL_M)
     })
 
     it('gives a post-intervention watercourse 10 m only when both its types are blank', async () => {
