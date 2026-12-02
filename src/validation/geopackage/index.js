@@ -138,6 +138,10 @@ export async function validateBaselineFile(filePath, variant) {
  * @param {import('./service-template/template-tables.js').TemplateReadSource} [options.lineageSource]
  *   the Baseline tables the `source` rows are linked to, whose parent links
  *   the worker checks too (BMD-1083); omitted when there is no baseline stage
+ * @param {boolean} [options.derivesBaseline] the upload's baseline will be
+ *   derived from this file's own rows, with the same lines, so a watercourse
+ *   is held to the type of each document it is saved to (BMD-1109). The
+ *   caller decides it by the save path's rule; see checkUploadLayers
  * @param {boolean} [options.inThread] run the geometry checks on this thread
  *   rather than in the worker pool, for a caller with no pool and no event
  *   loop to keep free: importUploadFile, which the metric comparison in
@@ -154,6 +158,7 @@ export async function validateGeoPackageLayers(
     includeSizes = false,
     source,
     lineageSource,
+    derivesBaseline = false,
     inThread = false
   } = options
   if (!filePath) {
@@ -174,7 +179,7 @@ export async function validateGeoPackageLayers(
 
   const { valid, errors, sizes, poolTelemetry } = await runGeometryChecks(
     filePath,
-    { includeSizes, source, lineageSource, variant },
+    { includeSizes, source, lineageSource, variant, derivesBaseline },
     inThread
   )
 

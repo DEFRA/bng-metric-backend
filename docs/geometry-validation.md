@@ -696,10 +696,16 @@ the code, and does not show this sentence.
   gets its baseline type's distance, whatever it is proposed as. A Retained or
   Enhanced row is in both and gets the shorter of the two. A Created row is in
   the post-intervention document alone. Without this, a Lost ditch proposed as a
-  canal passed at 8 m and was saved as a baseline ditch. A BNG Service template
+  canal passed at 8 m and was saved as a baseline ditch. One row is saved to
+  neither document: a Lost row with no baseline type. It is still checked,
+  against its proposed type, and the file is refused if it is too far out. That
+  is deliberate, and as it was before: every line drawn in the file is checked,
+  so a watercourse well outside the site is reported, not dropped unseen. A BNG Service template
   file does not need it: its baseline tables are checked as a baseline in their
-  own right. The worker knows a legacy file by its having no template read
-  source.
+  own right. Whether a baseline will be derived is decided once, in
+  `checkUploadLayers`, by the rule the save path uses (a post-intervention
+  upload with no Baseline tables of its own), and reaches the worker as
+  `derivesBaseline`, alongside `variant`.
 - **A watercourse with no type is given the widest distance.** The type is not
   required on upload: a watercourse without one is saved Incomplete, for the
   user to finish in the service. The file cannot say which distance applies, so

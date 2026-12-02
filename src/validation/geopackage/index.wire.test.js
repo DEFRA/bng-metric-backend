@@ -68,7 +68,10 @@ describe('validateBaselineFile wired to the worker pool', () => {
         filePath,
         FEATURE_READ_MODE.properties
       )
-      expect(run).toHaveBeenCalledWith(filePath, { includeSizes: false })
+      expect(run).toHaveBeenCalledWith(filePath, {
+        includeSizes: false,
+        derivesBaseline: false
+      })
       expect(out).toMatchObject({
         valid: false,
         errors: [{ code: 'X', message: 'y' }]
@@ -111,7 +114,8 @@ describe('validateGeoPackageLayers wired to the worker pool', () => {
     expect(readGeoPackage).not.toHaveBeenCalled()
     expect(run).toHaveBeenCalledWith(FILE, {
       includeSizes: false,
-      variant: 'baseline'
+      variant: 'baseline',
+      derivesBaseline: false
     })
     expect(out).toMatchObject({ valid: true, errors: [] })
   })
@@ -130,7 +134,28 @@ describe('validateGeoPackageLayers wired to the worker pool', () => {
 
     expect(run).toHaveBeenCalledWith(FILE, {
       includeSizes: false,
-      variant: 'postIntervention'
+      variant: 'postIntervention',
+      derivesBaseline: false
+    })
+  })
+
+  // BMD-1109: a legacy post-intervention file's baseline is derived from the
+  // rows being checked, so the worker must hold a watercourse to both types.
+  it('tells the worker when the baseline will be derived from the same rows', async () => {
+    const run = poolRuns(getGeosWorkerPool, async () => ({
+      valid: true,
+      errors: []
+    }))
+
+    await validateGeoPackageLayers({ areas: [] }, 'postIntervention', {
+      filePath: FILE,
+      derivesBaseline: true
+    })
+
+    expect(run).toHaveBeenCalledWith(FILE, {
+      includeSizes: false,
+      variant: 'postIntervention',
+      derivesBaseline: true
     })
   })
 
@@ -148,7 +173,8 @@ describe('validateGeoPackageLayers wired to the worker pool', () => {
 
     expect(run).toHaveBeenCalledWith(FILE, {
       includeSizes: true,
-      variant: 'baseline'
+      variant: 'baseline',
+      derivesBaseline: false
     })
     expect(out.sizes).toEqual({ areas: [{ idx: 0, value: 10 }] })
   })
@@ -228,7 +254,8 @@ describe('validateGeoPackageLayers wired to the worker pool', () => {
     expect(run).toHaveBeenCalledWith('/tmp/upload.gpkg', {
       includeSizes: true,
       source,
-      variant: 'baseline'
+      variant: 'baseline',
+      derivesBaseline: false
     })
   })
 })

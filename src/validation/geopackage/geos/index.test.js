@@ -754,6 +754,23 @@ describe('validateGeoPackageLayersGeos — watercourse tolerance outside the red
     )
   })
 
+  // Nothing covers an empty geometry, so a covers-test alone would call an
+  // empty line outside the redline. It has no length outside it, and passed
+  // before watercourses had distances of their own.
+  it.each([
+    ['a canal', CANALS],
+    ['a ditch', DITCHES],
+    ['a culvert', CULVERT],
+    ['a watercourse with no type', {}]
+  ])(
+    'does not call %s with an empty line outside the redline',
+    async (_name, properties) => {
+      expect(await codesForWatercourse([], properties)).not.toContain(
+        ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE
+      )
+    }
+  )
+
   // AC9 and AC10: the type is not required on upload, so a watercourse may
   // arrive with none. It is given the widest distance, a canal's, as the file
   // cannot say which applies.
@@ -879,6 +896,24 @@ describe('validateGeoPackageLayersGeos — watercourse tolerance outside the red
         )
       ).toContain(ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE)
     })
+
+    // The type comes from the uploaded file, and the distances are looked up
+    // by it, in lower case. A name every object inherits must find nothing, as
+    // any other unlisted type does, and be held inside the redline. These are
+    // the two such names that are already lower case.
+    it.each(['constructor', '__proto__'])(
+      'holds a watercourse whose type is "%s" inside the redline, as any unlisted type',
+      async (type) => {
+        const properties = { 'Baseline River Type': type }
+
+        expect(await codesForWatercourse(crossingTo(1), properties)).toContain(
+          ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE
+        )
+        expect(
+          await codesForWatercourse(crossingTo(-10), properties)
+        ).not.toContain(ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE)
+      }
+    )
 
     it('does not give a named type it does not list the same 10 m', async () => {
       expect(
@@ -1021,11 +1056,33 @@ describe('validateGeoPackageLayersGeos — watercourse tolerance outside the red
         'a Created canal 8 m out, with a placeholder for its baseline type',
         row('Created', 'To be created', 'Canals'),
         EIGHT_M
+      ],
+      // Its baseline columns are saved nowhere, so a ditch's 5 m there must
+      // not shorten the canal's 10 m.
+      [
+        'a Created canal 8 m out, though its baseline columns say ditch',
+        row('Created', 'Ditches', 'Canals'),
+        EIGHT_M
       ]
     ])('passes %s', async (_name, properties, metres) => {
       expect(await refused(metres, properties, LEGACY_POST_INTERVENTION)).toBe(
         false
       )
+    })
+
+    // A Lost row with no baseline type is saved to neither document. It is
+    // still checked, against its proposed type: every line in the file is,
+    // so one drawn well outside the site is reported rather than dropped.
+    it('still checks a Lost row that no document saves, against its proposed type', async () => {
+      const unsaved = (proposedType) =>
+        row('Lost', 'To be created', proposedType)
+
+      expect(
+        await refused(1, unsaved('Culvert'), LEGACY_POST_INTERVENTION)
+      ).toBe(true)
+      expect(
+        await refused(EIGHT_M, unsaved('Canals'), LEGACY_POST_INTERVENTION)
+      ).toBe(false)
     })
 
     // A BNG Service template file's baseline is in tables of its own, checked

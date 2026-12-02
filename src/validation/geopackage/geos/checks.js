@@ -422,10 +422,11 @@ function typeToleranceOf(type) {
   if (type === '') {
     return WATERCOURSE_UNSPECIFIED_OUTSIDE_TOLERANCE_M
   }
-  return (
-    WATERCOURSE_OUTSIDE_TOLERANCE_M[type] ??
-    WATERCOURSE_DEFAULT_OUTSIDE_TOLERANCE_M
-  )
+  // The type is whatever the uploaded file holds, so only the table's own
+  // keys count: "constructor" must not find the one every object inherits.
+  return Object.hasOwn(WATERCOURSE_OUTSIDE_TOLERANCE_M, type)
+    ? WATERCOURSE_OUTSIDE_TOLERANCE_M[type]
+    : WATERCOURSE_DEFAULT_OUTSIDE_TOLERANCE_M
 }
 
 /**
@@ -448,6 +449,12 @@ function typeToleranceOf(type) {
  * whatever it is proposed as. A Retained or Enhanced row is in both, and gets
  * the shorter of the two. A Created row is in the post-intervention document
  * alone.
+ *
+ * One row is saved to neither: a Lost row with no baseline type. It is still
+ * checked, against its proposed type, and the file refused if it is too far
+ * out. That is deliberate: every line drawn in the file is checked, as it
+ * always was, so a watercourse well outside the site is reported to the
+ * surveyor rather than dropped without a word.
  */
 function watercourseToleranceOf(feature, context) {
   const { properties } = feature
@@ -470,6 +477,8 @@ function watercourseToleranceOf(feature, context) {
   if (inBaseline && inPostIntervention) {
     return Math.min(baseline, proposed)
   }
+  // In the baseline alone, or in the post-intervention document alone, or,
+  // for a Lost row with no baseline type, in neither: see above.
   return inBaseline ? baseline : proposed
 }
 
@@ -506,6 +515,15 @@ function grownRedlines(context) {
 }
 
 /**
+ * Whether a geometry has no points. Nothing covers an empty geometry, so a
+ * covers-test would call an empty line outside the redline; it has no length
+ * outside it, and the rule the other linear layers follow passes it.
+ */
+function isEmptyGeometry(context, geom) {
+  return context.runtime.geos.GEOSisEmpty(geom) === 1
+}
+
+/**
  * WATERCOURSES_OUTSIDE_REDLINE — a watercourse may lie outside the redline, up
  * to a distance set by its type (BMD-1109): every part of it must be inside
  * the redline or within that distance of it. One wholly outside the redline
@@ -524,6 +542,7 @@ function checkWatercoursesOutside(context, emit) {
         return escapesRedline(context, feature)
       }
       return (
+        !isEmptyGeometry(context, feature.geom) &&
         !coveredByRedline(context, feature.geom) &&
         context.runtime.geos.GEOSPreparedCovers(
           grown.prepared(toleranceM),
