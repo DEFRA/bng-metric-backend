@@ -94,7 +94,7 @@
     "@maplibre/vt-pbf": "4.3.3",
     "@types/node": "26.6.11",
     "@vitest/coverage-v8": "5.1.2",
-    "better-npm-audit": "4.2.1",
+    "better-npm-audit": "4.2.2",
     "cross-env": "10.1.0",
     "eslint": "9.39.2",
     "husky": "9.1.7",
