@@ -328,18 +328,21 @@ function runGpkgGate(db, mode, maxFeatureCount) {
  * @param {string} filePath
  * @param {number} [maxFeatureCount] rows allowed across the counted layers;
  *   defaults to VALIDATION_MAX_FEATURE_COUNT, and zero turns the check off
+ * @param {{ interventionCheckedOnImport?: boolean }} [textValueOptions] see
+ *   checkTextValues (text-values-gate.js)
  * @returns {{ valid: boolean, errors: Array<{ code: string, message: string }> }}
  */
 function validateGpkgFile(
   filePath,
-  maxFeatureCount = configuredMaxFeatureCount()
+  maxFeatureCount = configuredMaxFeatureCount(),
+  textValueOptions = {}
 ) {
   return withGpkgFileDatabase(filePath, (db) => {
     const gate = runGpkgGate(db, FEATURE_READ_MODE.classify, maxFeatureCount)
     // A file that passes then has every table's text values checked, before
     // anything else reads one (BMD-1175).
     const errors = gate.valid
-      ? checkTextValues(db, isLegacyReadTable)
+      ? checkTextValues(db, isLegacyReadTable, textValueOptions)
       : gate.errors
     const valid = errors.length === 0
     // Deliberately returns the verdict ONLY. Handing back the tables would

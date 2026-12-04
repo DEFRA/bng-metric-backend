@@ -285,6 +285,80 @@ describe('importUploadFile, a legacy file', () => {
     IMPORT_TIMEOUT_MS
   )
 
+  it(
+    'BMD-847 refuses a row with no intervention type, naming it, before the baseline is derived',
+    async () => {
+      const result = await importUploadFile(
+        editedPostIntervention(
+          'blank-intervention',
+          `UPDATE Habitats SET "Retention Category" = NULL WHERE "Parcel Ref" = 'H002'`
+        ),
+        await importBaseline(),
+        POST_INTERVENTION
+      )
+
+      expect(result.accepted).toBe(false)
+      expect(result.project).toBeUndefined()
+      expect(result.errors).toEqual([
+        expect.objectContaining({
+          code: ERROR_CODES.INTERVENTION_TYPE_INVALID,
+          details: {
+            count: 1,
+            sample: [{ layer: 'habitats', idx: 1, fid: 2, feature_ref: 'H002' }]
+          }
+        })
+      ])
+      expectDeclaredDetails(result.errors[0])
+    },
+    IMPORT_TIMEOUT_MS
+  )
+
+  it(
+    'BMD-847 refuses an intervention type in no drop-down list as invalid, not as a value not in its list',
+    async () => {
+      const result = await importUploadFile(
+        editedPostIntervention(
+          'unlisted-intervention',
+          `UPDATE Habitats SET "Retention Category" = 'Removed' WHERE "Parcel Ref" = 'H002'`
+        ),
+        await importBaseline(),
+        POST_INTERVENTION
+      )
+
+      expect(result.accepted).toBe(false)
+      expect(result.errors).toEqual([
+        expect.objectContaining({
+          code: ERROR_CODES.INTERVENTION_TYPE_INVALID,
+          details: {
+            count: 1,
+            sample: [{ layer: 'habitats', idx: 1, fid: 2, feature_ref: 'H002' }]
+          }
+        })
+      ])
+    },
+    IMPORT_TIMEOUT_MS
+  )
+
+  it(
+    'BMD-847 still refuses an intervention type in no list at the baseline endpoint, which does not run the intervention check',
+    async () => {
+      const result = await importUploadFile(
+        editedPostIntervention(
+          'unlisted-intervention-baseline',
+          `UPDATE Habitats SET "Retention Category" = 'Removed' WHERE "Parcel Ref" = 'H002'`
+        ),
+        {},
+        BASELINE
+      )
+
+      expect(result.accepted).toBe(false)
+      expect(result.errors.map((e) => e.code)).toEqual([
+        ERROR_CODES.VALUE_NOT_ALLOWED
+      ])
+    },
+    IMPORT_TIMEOUT_MS
+  )
+
   describe('BMD-1195 a baseline habitat the file leaves incomplete', () => {
     it.each([
       [
@@ -603,6 +677,54 @@ describe('importUploadFile, a BNG Service template file', () => {
         expect(incompleteBaselineRefs(baselineOnly.project.baseline)).toEqual([
           'H001'
         ])
+      } finally {
+        rmSync(scratch, { recursive: true, force: true })
+      }
+    },
+    IMPORT_TIMEOUT_MS
+  )
+
+  it(
+    'BMD-847 refuses rows whose intervention type is blank, the list\'s "(no selection)" or in no list, naming each',
+    async () => {
+      const scratch = mkdtempSync(path.join(tmpdir(), 'invalid-intervention-'))
+      try {
+        const copy = path.join(scratch, 'invalid-intervention.gpkg')
+        copyFileSync(SITE, copy)
+        const db = new Database(copy)
+        try {
+          db.exec(
+            `UPDATE "Watercourses Post-Intervention" SET "Retention Category" = NULL WHERE "Habitat Ref" = 'R001';
+             UPDATE "Hedgerows Post-Intervention" SET "Retention Category" = 'Removed' WHERE "Habitat Ref" = 'HG001';
+             UPDATE "Individual Trees Post-Intervention" SET "Retention Category" = '(no selection)' WHERE "Habitat Ref" = 'T005';`
+          )
+        } finally {
+          db.close()
+        }
+
+        const result = await importUploadFile(copy, {}, POST_INTERVENTION)
+
+        expect(result.accepted).toBe(false)
+        expect(result.errors).toEqual([
+          expect.objectContaining({
+            code: ERROR_CODES.INTERVENTION_TYPE_INVALID,
+            details: {
+              count: 3,
+              sample: [
+                expect.objectContaining({
+                  layer: 'hedgerows',
+                  feature_ref: 'HG001'
+                }),
+                expect.objectContaining({
+                  layer: 'watercourses',
+                  feature_ref: 'R001'
+                }),
+                expect.objectContaining({ layer: 'trees', feature_ref: 'T005' })
+              ]
+            }
+          })
+        ])
+        expectDeclaredDetails(result.errors[0])
       } finally {
         rmSync(scratch, { recursive: true, force: true })
       }
