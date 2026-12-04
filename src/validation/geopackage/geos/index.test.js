@@ -1085,6 +1085,32 @@ describe('validateGeoPackageLayersGeos — watercourse tolerance outside the red
       ).toBe(false)
     })
 
+    // A Created row has no baseline habitat: its baseline columns are saved
+    // nowhere, whatever they hold. With no proposed type it is saved as a
+    // watercourse with no type, so that is the distance it gets.
+    it('gives a Created row with no proposed type 10 m, though its baseline columns say ditch', async () => {
+      const created = row('Created', 'Ditches', '')
+
+      expect(await refused(EIGHT_M, created, LEGACY_POST_INTERVENTION)).toBe(
+        false
+      )
+      expect(
+        await refused(CANAL_M + JUST_OVER_M, created, LEGACY_POST_INTERVENTION)
+      ).toBe(true)
+      // The same at a post-intervention stage whose baseline is not derived.
+      expect(await refused(EIGHT_M, created, POST_INTERVENTION)).toBe(false)
+    })
+
+    it('still holds an Enhanced row with no proposed type to its baseline type', async () => {
+      const enhanced = row('Enhanced', 'Ditches', '')
+
+      expect(await refused(EIGHT_M, enhanced, LEGACY_POST_INTERVENTION)).toBe(
+        true
+      )
+      expect(await refused(EIGHT_M, enhanced, POST_INTERVENTION)).toBe(true)
+      expect(await refused(DITCH_M, enhanced, POST_INTERVENTION)).toBe(false)
+    })
+
     // A BNG Service template file's baseline is in tables of its own, checked
     // as a baseline, so its post-intervention rows answer for themselves.
     it('does not hold a row to its baseline type when the baseline is not derived from it', async () => {

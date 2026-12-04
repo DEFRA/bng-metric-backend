@@ -128,7 +128,10 @@ export async function validateBaselineFile(filePath, variant) {
  *
  * @param {object} layers Output of readGeoPackage
  * @param {string} [variant] one of EXTRACT_VARIANT; selects Baseline* vs
- *   Proposed* columns for the distinctiveness scope check. Defaults to baseline.
+ *   Proposed* columns for the distinctiveness scope check, and is sent to the
+ *   worker, which reads it to choose the river type column a watercourse's
+ *   distance outside the redline is set by (WATERCOURSES_OUTSIDE_REDLINE,
+ *   BMD-1109). Defaults to baseline.
  * @param {object} [options]
  * @param {string} options.filePath the same GeoPackage, on local disk
  * @param {boolean} [options.includeSizes] also return per-feature areas and

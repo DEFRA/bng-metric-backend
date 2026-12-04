@@ -430,12 +430,29 @@ function typeToleranceOf(type) {
 }
 
 /**
+ * The distance for a post-intervention watercourse with no proposed type.
+ *
+ * A row that continues a baseline habitat is held to that habitat's type. A
+ * Created row has no baseline habitat: its baseline columns are saved
+ * nowhere, whatever they hold, and nothing copies a type onto it. It is saved
+ * as a watercourse with no type, so it gets the distance one is given.
+ * `isBaselineRow` is the save path's own test for a row having a baseline
+ * habitat.
+ */
+function unproposedToleranceOf(feature, baseline) {
+  return isBaselineRow(WATERCOURSES_LAYER, feature)
+    ? baseline
+    : WATERCOURSE_UNSPECIFIED_OUTSIDE_TOLERANCE_M
+}
+
+/**
  * How far outside the redline this watercourse may lie, in metres (BMD-1109).
  *
  * A baseline upload reads the baseline type alone: a legacy file carries the
  * proposed design in the same layer, and it says nothing about the site as it
  * stands. A post-intervention upload holds the watercourse to the type it is
- * proposed to be, and to its baseline type if that is missing or blank.
+ * proposed to be, and to its baseline type if that is missing or blank and
+ * the row has a baseline habitat (see {@link unproposedToleranceOf}).
  *
  * A watercourse left with no type at all is given the widest distance, as
  * the file cannot say which applies; a type the table does not list is given
@@ -464,7 +481,9 @@ function watercourseToleranceOf(feature, context) {
   }
   const proposedType = riverTypeOf(properties, PROP_KEYS.proposedRiverType)
   const proposed =
-    proposedType === '' ? baseline : typeToleranceOf(proposedType)
+    proposedType === ''
+      ? unproposedToleranceOf(feature, baseline)
+      : typeToleranceOf(proposedType)
   if (!context.derivesBaseline) {
     return proposed
   }

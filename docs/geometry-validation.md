@@ -686,7 +686,11 @@ the code, and does not show this sentence.
   `Baseline River Type` alone: a legacy file carries the proposed design in the
   same layer, and that says nothing about the site as it stands. A
   post-intervention upload holds the watercourse to its `Proposed River Type`,
-  and to its `Baseline River Type` if that is missing or blank. The stage
+  and to its `Baseline River Type` if that is missing or blank and the row
+  continues a baseline watercourse. A Created row has no baseline habitat, and
+  nothing copies a type onto it: with no proposed type it is saved as a
+  watercourse with no type, so it gets 10 m, whatever its baseline columns
+  hold. The stage
   reaches the worker as `variant`, alongside the file path.
 - **A legacy post-intervention file answers for both documents.** It is checked
   once and saved twice: as the post-intervention document, and as the baseline

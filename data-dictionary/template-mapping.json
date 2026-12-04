@@ -28,7 +28,7 @@
         "bng.baseline_red_line.geom",
         "bng.post_intervention_red_line.geom"
       ],
-      "note": "The site’s boundary. Stored in the layer’s PostGIS table, keyed by featureId, and shown on the map. Every feature is checked to lie inside it; the file is refused when it has none, more than one, or one that cannot be read, lies outside England or is too large."
+      "note": "The site’s boundary. Stored in the layer’s PostGIS table, keyed by featureId, and shown on the map. Every feature is checked to lie inside it, bar a watercourse, which may lie outside it by a distance its River Type sets; the file is refused when it has none, more than one, or one that cannot be read, lies outside England or is too large."
     },
     {
       "table": "Red Line Boundary",
@@ -1342,7 +1342,7 @@
       "use": "used",
       "usedBy": ["calculation", "validation", "display"],
       "storedFields": ["bng.baseline_watercourses.geom"],
-      "note": "Stored in the layer’s PostGIS table, keyed by featureId, and shown on the map. The length the units are priced on is measured from it. The geometry checks refuse a file on it: its type, whether it can be read, and whether it lies inside the Red Line Boundary."
+      "note": "Stored in the layer’s PostGIS table, keyed by featureId, and shown on the map. The length the units are priced on is measured from it. The geometry checks refuse a file on it: its type, whether it can be read, and whether any part of it lies further outside the Red Line Boundary than its River Type allows (10 m for a canal, 5 m for a ditch, none for a culvert or any other type, and 10 m for a watercourse with no type)."
     },
     {
       "table": "Watercourses Baseline",
@@ -1368,7 +1368,7 @@
         "baseline.watercourses[].type",
         "baseline.watercourses[].properties[\"Baseline River Type\"]"
       ],
-      "note": ""
+      "note": "It also sets how far outside the Red Line Boundary the watercourse may lie: 10 m for a canal, 5 m for a ditch, none for a culvert or any other type, and 10 m for a watercourse with no type. A baseline upload is held to this type."
     },
     {
       "table": "Watercourses Baseline",
@@ -1485,7 +1485,7 @@
       "use": "used",
       "usedBy": ["calculation", "validation", "display"],
       "storedFields": ["bng.post_intervention_watercourses.geom"],
-      "note": "Stored in the layer’s PostGIS table, keyed by featureId, and shown on the map. The length the units are priced on is measured from it. The geometry checks refuse a file on it: its type, whether it can be read, and whether it lies inside the Red Line Boundary."
+      "note": "Stored in the layer’s PostGIS table, keyed by featureId, and shown on the map. The length the units are priced on is measured from it. The geometry checks refuse a file on it: its type, whether it can be read, and whether any part of it lies further outside the Red Line Boundary than its River Type allows (10 m for a canal, 5 m for a ditch, none for a culvert or any other type, and 10 m for a watercourse with no type)."
     },
     {
       "table": "Watercourses Post-Intervention",
@@ -1523,7 +1523,7 @@
         "postIntervention.watercourses[].baseline.type",
         "postIntervention.watercourses[].properties[\"Baseline River Type\"]"
       ],
-      "note": ""
+      "note": "It also sets how far outside the Red Line Boundary the watercourse may lie: 10 m for a canal, 5 m for a ditch, none for a culvert or any other type, and 10 m for a watercourse with no type. A baseline upload is held to this type."
     },
     {
       "table": "Watercourses Post-Intervention",
@@ -1620,7 +1620,7 @@
         "postIntervention.watercourses[].proposed.type",
         "postIntervention.watercourses[].properties[\"Proposed River Type\"]"
       ],
-      "note": ""
+      "note": "It also sets how far outside the Red Line Boundary the watercourse may lie: 10 m for a canal, 5 m for a ditch, none for a culvert or any other type, and 10 m for a watercourse with no type. A post-intervention upload is held to this type, or to the Baseline River Type where this is blank and the row continues a baseline watercourse."
     },
     {
       "table": "Watercourses Post-Intervention",
