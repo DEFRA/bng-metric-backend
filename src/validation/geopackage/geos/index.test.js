@@ -754,6 +754,41 @@ describe('validateGeoPackageLayersGeos — watercourse tolerance outside the red
     )
   })
 
+  // A type with no distance of its own keeps the rule the other linear layers
+  // follow: it is refused when more than 10 cm of its length lies outside the
+  // redline (OUTSIDE_BOUNDARY_TOLERANCE_M), so a line QGIS has snapped to the
+  // boundary still passes. Strict containment in its place would refuse the
+  // 5 cm cases here.
+  describe('a type with no distance keeps the 10 cm snapping allowance', () => {
+    const UNLISTED = { 'Baseline River Type': 'Other rivers and streams' }
+    const UNDER_ALLOWANCE_M = 0.05
+    const OVER_ALLOWANCE_M = 0.11
+
+    it.each([
+      ['a culvert', CULVERT],
+      ['a type the table does not list', UNLISTED]
+    ])(
+      'passes %s with 5 cm of its length outside the redline',
+      async (_name, properties) => {
+        expect(
+          await codesForWatercourse(crossingTo(UNDER_ALLOWANCE_M), properties)
+        ).not.toContain(ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE)
+      }
+    )
+
+    it.each([
+      ['a culvert', CULVERT],
+      ['a type the table does not list', UNLISTED]
+    ])(
+      'refuses %s with 11 cm of its length outside the redline',
+      async (_name, properties) => {
+        expect(
+          await codesForWatercourse(crossingTo(OVER_ALLOWANCE_M), properties)
+        ).toContain(ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE)
+      }
+    )
+  })
+
   // Nothing covers an empty geometry, so a covers-test alone would call an
   // empty line outside the redline. It has no length outside it, and passed
   // before watercourses had distances of their own.
