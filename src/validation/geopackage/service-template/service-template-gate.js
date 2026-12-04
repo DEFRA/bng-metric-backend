@@ -217,7 +217,7 @@ function checkStructure(db, schema) {
  *   values are checked once the structure passes
  * @returns {{ valid: boolean, errors: Array<{ code: string, message: string, details?: object }>, template: { name: string, version: string } | null }}
  */
-function runServiceTemplateGate(db, includeTable) {
+function runServiceTemplateGate(db, includeTable, textValueOptions) {
   const refused = (errors) => ({ valid: false, errors, template: null })
 
   const identityErrors = checkGeoPackageIdentity(db)
@@ -244,7 +244,7 @@ function runServiceTemplateGate(db, includeTable) {
       ? structureErrors
       : [
           ...redLineBoundaryCountErrors(db),
-          ...checkTextValues(db, includeTable)
+          ...checkTextValues(db, includeTable, textValueOptions)
         ]
   return {
     valid: gateErrors.length === 0,
@@ -262,16 +262,19 @@ function runServiceTemplateGate(db, includeTable) {
  * @param {(table: string) => boolean} [includeTable] the tables the upload
  *   reads, whose text values are checked (text-values-gate.js); every table
  *   unless given
+ * @param {{ interventionCheckedOnImport?: boolean }} [textValueOptions] see
+ *   checkTextValues (text-values-gate.js)
  * @returns {{ valid: boolean, errors: Array<{ code: string, message: string, details?: object }>, template: { name: string, version: string } | null }}
  *   `template` names the template and version the file was checked against,
  *   once its version record has been read and is supported
  */
 export function validateServiceTemplateGpkgFile(
   filePath,
-  includeTable = () => true
+  includeTable = () => true,
+  textValueOptions = {}
 ) {
   const result = withGpkgFileDatabase(filePath, (db) =>
-    runServiceTemplateGate(db, includeTable)
+    runServiceTemplateGate(db, includeTable, textValueOptions)
   )
   logger.info(
     `validateServiceTemplateGpkg: valid=${result.valid}, errors=${JSON.stringify(result.errors)}`

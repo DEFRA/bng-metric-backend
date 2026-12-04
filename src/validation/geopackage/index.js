@@ -3,6 +3,8 @@ import { checkHabitatDistinctiveness } from './distinctiveness-check.js'
 import { readGeoPackage } from './geopackage.js'
 import { checkHabitatRefs } from './habitat-ref-check.js'
 import { checkIrreplaceableHabitats } from './irreplaceable-habitat-check.js'
+import { refuseInvalidInterventions } from './post-intervention/refuse-invalid-interventions.js'
+import { EXTRACT_VARIANT } from './properties.js'
 import { FEATURE_READ_MODE } from './read-feature-tables.js'
 import { checkTreeCountIsWhole } from './tree-count-check.js'
 import { checkVerticalHabitatAreas } from './vertical-area-check.js'
@@ -51,7 +53,12 @@ export function runDataQualityChecks(layers, variant) {
     ...checkHabitatComments(layers),
     checkTreeCountIsWhole(layers),
     checkIrreplaceableHabitats(layers),
-    checkVerticalHabitatAreas(layers)
+    checkVerticalHabitatAreas(layers),
+    // The post-intervention rows' intervention types (BMD-847). Here, not at
+    // the save, so a check with no project to save against refuses them too.
+    variant === EXTRACT_VARIANT.POST_INTERVENTION
+      ? refuseInvalidInterventions(layers)
+      : null
   ].filter(Boolean)
 }
 

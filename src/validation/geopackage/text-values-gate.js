@@ -6,6 +6,7 @@ import {
 } from 'bng-library/bng-service'
 
 import { ERROR_CODES, makeError } from './errors.js'
+import { PROP_KEYS } from './properties.js'
 import { GPKG_CONTENTS_FEATURES_DATA_TYPE } from './geopackage-constants.js'
 import { quoteSqliteIdent } from './geopackage-internals-sqlite.js'
 import { SAMPLE_CAP } from './offenders.js'
@@ -43,6 +44,16 @@ import {
  */
 
 const RED_LINE_KEY = columnKey(RED_LINE_BOUNDARY)
+
+// On a post-intervention upload the intervention type column is held to its
+// list by the import instead (refuse-invalid-interventions.js, BMD-847): a
+// value it does not accept, listed or not, is refused there as
+// INTERVENTION_TYPE_INVALID, naming each habitat, rather than here as
+// VALUE_NOT_ALLOWED. A baseline upload does not run that check, so its list
+// is still checked here. Its length is checked here on every upload.
+const LIST_CHECKED_ON_IMPORT = new Set(
+  PROP_KEYS.retentionCategory.map(columnKey)
+)
 
 // The GeoJSON types a table's shape may take in parent_geom: its own, or the
 // multi form of it.
@@ -367,14 +378,17 @@ function hasColumn(table, name) {
   return table.columns.some((column) => columnKey(column) === columnKey(name))
 }
 
-function contentErrors(db, tables) {
+function contentErrors(db, tables, interventionCheckedOnImport) {
   return tables.flatMap((table) => {
     const isRedLine = columnKey(table.name) === RED_LINE_KEY
     const allowed = isRedLine
       ? []
       : table.columns.flatMap((column) => {
           const values = allowedValuesOf(column)
-          return values === null
+          const checkedOnImport =
+            interventionCheckedOnImport &&
+            LIST_CHECKED_ON_IMPORT.has(columnKey(column))
+          return values === null || checkedOnImport
             ? []
             : notAllowedErrors(db, table, column, values)
         })
@@ -439,14 +453,22 @@ function collatedByCode(offenders) {
  * @param {import('better-sqlite3').Database} db
  * @param {(table: string) => boolean} includeTable which feature tables this
  *   upload reads
+ * @param {object} [options]
+ * @param {boolean} [options.interventionCheckedOnImport] true for a
+ *   post-intervention upload, whose import holds the Retention Category to
+ *   its list (BMD-847), so it is not checked against it here
  * @returns {Array<{ code: string, message: string, details?: object }>} empty
  *   when every value passes
  */
-export function checkTextValues(db, includeTable) {
+export function checkTextValues(
+  db,
+  includeTable,
+  { interventionCheckedOnImport = false } = {}
+) {
   const tables = featureTables(db, includeTable)
   const tooLong = lengthErrors(db, tables)
   if (tooLong.length > 0) {
     return collatedByCode(tooLong)
   }
-  return collatedByCode(contentErrors(db, tables))
+  return collatedByCode(contentErrors(db, tables, interventionCheckedOnImport))
 }

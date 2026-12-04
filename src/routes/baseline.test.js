@@ -77,10 +77,11 @@ vi.mock(
     const { validateGpkgFile } =
       await import('../validation/geopackage/geopackage.js')
     return {
-      // The file alone: the template gate also takes the tables whose text
-      // values it checks, which the legacy gate does not.
-      validateServiceTemplateGpkgFile: vi.fn((filePath) =>
-        validateGpkgFile(filePath)
+      // The file and the text value options: the template gate also takes the
+      // tables whose text values it checks, which the legacy gate does not.
+      validateServiceTemplateGpkgFile: vi.fn(
+        (filePath, _includeTable, textValueOptions) =>
+          validateGpkgFile(filePath, undefined, textValueOptions)
       )
     }
   }
@@ -149,6 +150,10 @@ const {
   S3TimeoutError,
   S3ConnectionError
 } = await import('../services/s3/download-file.js')
+// A baseline upload keeps the Retention Category list check, as only a
+// post-intervention import checks that column itself (BMD-847).
+const BASELINE_TEXT_VALUE_OPTIONS = { interventionCheckedOnImport: false }
+
 const { validateGpkgFile, readGeoPackage } =
   await import('../validation/geopackage/geopackage.js')
 const { validateServiceTemplateGpkgFile } =
@@ -368,7 +373,11 @@ describe('validateBaseline handler — pipeline calls', () => {
       makeBaselineRequest({ drizzle: drizzleHarness.drizzle }),
       h
     )
-    expect(validateGpkgFile).toHaveBeenCalledWith(MOCK_DOWNLOAD_PATH)
+    expect(validateGpkgFile).toHaveBeenCalledWith(
+      MOCK_DOWNLOAD_PATH,
+      undefined,
+      BASELINE_TEXT_VALUE_OPTIONS
+    )
   })
 
   describe('the gate the service-template flag selects', () => {
@@ -388,7 +397,8 @@ describe('validateBaseline handler — pipeline calls', () => {
 
       expect(validateServiceTemplateGpkgFile).toHaveBeenCalledWith(
         MOCK_DOWNLOAD_PATH,
-        expect.any(Function)
+        expect.any(Function),
+        BASELINE_TEXT_VALUE_OPTIONS
       )
     })
 
@@ -400,7 +410,11 @@ describe('validateBaseline handler — pipeline calls', () => {
         h
       )
 
-      expect(validateGpkgFile).toHaveBeenCalledWith(MOCK_DOWNLOAD_PATH)
+      expect(validateGpkgFile).toHaveBeenCalledWith(
+        MOCK_DOWNLOAD_PATH,
+        undefined,
+        BASELINE_TEXT_VALUE_OPTIONS
+      )
       expect(validateServiceTemplateGpkgFile).not.toHaveBeenCalled()
     })
   })
