@@ -611,7 +611,9 @@ export class GeosWorkerPool {
       filePath: job.filePath,
       includeSizes: job.includeSizes,
       source: job.source,
-      lineageSource: job.lineageSource
+      lineageSource: job.lineageSource,
+      variant: job.variant,
+      derivesBaseline: job.derivesBaseline
     })
   }
 
@@ -643,14 +645,26 @@ export class GeosWorkerPool {
    * Validate a GeoPackage on a worker thread.
    *
    * @param {string} filePath the uploaded file, already on local disk
-   * @param {{ includeSizes?: boolean, source?: import('../service-template/template-tables.js').TemplateReadSource, lineageSource?: import('../service-template/template-tables.js').TemplateReadSource }} [options]
+   * @param {{ includeSizes?: boolean, source?: import('../service-template/template-tables.js').TemplateReadSource, lineageSource?: import('../service-template/template-tables.js').TemplateReadSource, variant?: string, derivesBaseline?: boolean }} [options]
    *   `source` is how the worker reads a BNG Service template file; omitted
    *   for a legacy file. `lineageSource` is how it reads the Baseline tables
    *   the rows `source` names are linked to, for their parent links to be
-   *   checked (BMD-1083); omitted when there is no baseline stage
+   *   checked (BMD-1083); omitted when there is no baseline stage. `variant`
+   *   is the stage the file is read at, one of EXTRACT_VARIANT (BMD-1109).
+   *   `derivesBaseline` says the upload's baseline will be derived from this
+   *   file's own rows, so a watercourse answers for both documents
    * @returns {Promise<object>} the verdict from validateGeoPackageLayersGeos
    */
-  run(filePath, { includeSizes = false, source, lineageSource } = {}) {
+  run(
+    filePath,
+    {
+      includeSizes = false,
+      source,
+      lineageSource,
+      variant,
+      derivesBaseline = false
+    } = {}
+  ) {
     if (this.broken) {
       return Promise.reject(this.broken)
     }
@@ -672,6 +686,8 @@ export class GeosWorkerPool {
         includeSizes,
         source,
         lineageSource,
+        variant,
+        derivesBaseline,
         enqueuedAt: Date.now(),
         settled: false,
         resolve: (value) => {

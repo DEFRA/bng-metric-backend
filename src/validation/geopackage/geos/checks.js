@@ -28,8 +28,19 @@ import {
   OVERLAP_TOLERANCE_SQ_M,
   OVERLAY_GRID_SIZE_M,
   PARCEL_OUTSIDE_TOLERANCE_SQ_M,
-  REDLINE_OUTSIDE_ENGLAND_TOLERANCE_SQ_M
+  REDLINE_OUTSIDE_ENGLAND_TOLERANCE_SQ_M,
+  WATERCOURSE_DEFAULT_OUTSIDE_TOLERANCE_M,
+  WATERCOURSE_OUTSIDE_TOLERANCE_M,
+  WATERCOURSE_TOLERANCE_ALLOWANCE_M,
+  WATERCOURSE_TOLERANCE_QUADRANT_SEGMENTS,
+  WATERCOURSE_UNSPECIFIED_OUTSIDE_TOLERANCE_M
 } from '../geometry-constants.js'
+import {
+  hasNoBaselineType,
+  isBaselineRow
+} from '../../../services/upload/baseline-rows.js'
+import { isLostRetentionCategory } from '../../../utilities/enrichment/post-intervention/retention-category.js'
+import { EXTRACT_VARIANT, pickProp, PROP_KEYS } from '../properties.js'
 import { englandGeometry } from './england.js'
 import { candidatePairs } from './geometry.js'
 import {
@@ -364,19 +375,208 @@ function checkSliversOutside(context, emit, allParcelsCovered) {
 }
 
 /**
- * The linear layers — hedgerows, watercourses and the lines along the base of
- * vertical area habitats — flagged on the LENGTH of the part outside the
- * redline. Runs on the geometry as supplied, matching the SQL.
+ * True when more of a line lies outside the redline than a feature snapped to
+ * its edge could account for. Runs on the geometry as supplied, matching the
+ * SQL.
+ */
+function escapesRedline(context, feature) {
+  return (
+    !coveredByRedline(context, feature.geom) &&
+    escapeLength(feature.geom, context.redlineUnion, context.runtime) >
+      OUTSIDE_BOUNDARY_TOLERANCE_M
+  )
+}
+
+/**
+ * Hedgerows and the lines along the base of vertical area habitats — flagged
+ * on the LENGTH of the part outside the redline.
  */
 function checkLinearOutside(context, emit, layerName, code) {
-  const offenders = context.layers[layerName].filter(
-    (feature) =>
-      !coveredByRedline(context, feature.geom) &&
-      escapeLength(feature.geom, context.redlineUnion, context.runtime) >
-        OUTSIDE_BOUNDARY_TOLERANCE_M
+  const offenders = context.layers[layerName].filter((feature) =>
+    escapesRedline(context, feature)
   )
   if (offenders.length > 0) {
     emit(code, featureListPayload(offenders))
+  }
+}
+
+/** The raw layer key the baseline rows of a watercourse are filtered under. */
+const WATERCOURSES_LAYER = 'watercourses'
+
+/**
+ * A watercourse's type under `keys`, trimmed and in lower case; '' if it has
+ * none. A placeholder a legacy file writes where nothing was chosen, such as
+ * "(no selection)" or "To be created", is no type, as a blank is: the same
+ * values the baseline rows are filtered by.
+ */
+function riverTypeOf(properties, keys) {
+  const value = pickProp(properties, keys)
+  if (typeof value !== 'string' || hasNoBaselineType(value)) {
+    return ''
+  }
+  return value.trim().toLowerCase()
+}
+
+/** How far outside the redline a watercourse of this type may lie. */
+function typeToleranceOf(type) {
+  if (type === '') {
+    return WATERCOURSE_UNSPECIFIED_OUTSIDE_TOLERANCE_M
+  }
+  // The type is whatever the uploaded file holds, so only the table's own
+  // keys count: "constructor" must not find the one every object inherits.
+  return Object.hasOwn(WATERCOURSE_OUTSIDE_TOLERANCE_M, type)
+    ? WATERCOURSE_OUTSIDE_TOLERANCE_M[type]
+    : WATERCOURSE_DEFAULT_OUTSIDE_TOLERANCE_M
+}
+
+/**
+ * The distance for a post-intervention watercourse with no proposed type.
+ *
+ * A row that continues a baseline habitat is held to that habitat's type. A
+ * Created row has no baseline habitat: its baseline columns are saved
+ * nowhere, whatever they hold, and nothing copies a type onto it. It is saved
+ * as a watercourse with no type, so it gets the distance one is given.
+ * `isBaselineRow` is the save path's own test for a row having a baseline
+ * habitat.
+ */
+function unproposedToleranceOf(feature, baseline) {
+  return isBaselineRow(WATERCOURSES_LAYER, feature)
+    ? baseline
+    : WATERCOURSE_UNSPECIFIED_OUTSIDE_TOLERANCE_M
+}
+
+/**
+ * How far outside the redline this watercourse may lie, in metres (BMD-1109).
+ *
+ * A baseline upload reads the baseline type alone: a legacy file carries the
+ * proposed design in the same layer, and it says nothing about the site as it
+ * stands. A post-intervention upload holds the watercourse to the type it is
+ * proposed to be, and to its baseline type if that is missing or blank and
+ * the row has a baseline habitat (see {@link unproposedToleranceOf}).
+ *
+ * A watercourse left with no type at all is given the widest distance, as
+ * the file cannot say which applies; a type the table does not list is given
+ * none.
+ *
+ * A legacy post-intervention upload is saved twice: as the post-intervention
+ * document, and as the baseline derived from the same rows
+ * (`context.derivesBaseline`). One line is then drawn for both, so it is held
+ * to the type of each document it is saved to, by the rules that save it. A
+ * Lost row is in the baseline alone, and gets its baseline type's distance
+ * whatever it is proposed as. A Retained or Enhanced row is in both, and gets
+ * the shorter of the two. A Created row is in the post-intervention document
+ * alone.
+ *
+ * One row is saved to neither: a Lost row with no baseline type. It is still
+ * checked, against its proposed type, and the file refused if it is too far
+ * out. That is deliberate: every line drawn in the file is checked, as it
+ * always was, so a watercourse well outside the site is reported to the
+ * surveyor rather than dropped without a word.
+ */
+function watercourseToleranceOf(feature, context) {
+  const { properties } = feature
+  const baseline = typeToleranceOf(riverTypeOf(properties, PROP_KEYS.riverType))
+  if (context.variant !== EXTRACT_VARIANT.POST_INTERVENTION) {
+    return baseline
+  }
+  const proposedType = riverTypeOf(properties, PROP_KEYS.proposedRiverType)
+  const proposed =
+    proposedType === ''
+      ? unproposedToleranceOf(feature, baseline)
+      : typeToleranceOf(proposedType)
+  if (!context.derivesBaseline) {
+    return proposed
+  }
+  const inBaseline = isBaselineRow(WATERCOURSES_LAYER, feature, {
+    strict: true
+  })
+  const inPostIntervention = !isLostRetentionCategory(
+    pickProp(properties ?? {}, PROP_KEYS.retentionCategory)
+  )
+  if (inBaseline && inPostIntervention) {
+    return Math.min(baseline, proposed)
+  }
+  // In the baseline alone, or in the post-intervention document alone, or,
+  // for a Lost row with no baseline type, in neither: see above.
+  return inBaseline ? baseline : proposed
+}
+
+/**
+ * The redline grown by each tolerance asked for, prepared for repeated
+ * covers-tests. Built on first use — most files keep every watercourse inside
+ * the redline and never need one — and released by `free`.
+ */
+function grownRedlines(context) {
+  const { runtime } = context
+  const grown = new Map()
+  return {
+    prepared(toleranceM) {
+      if (!grown.has(toleranceM)) {
+        const geom = runtime.geos.GEOSBuffer(
+          context.redlineUnion,
+          toleranceM + WATERCOURSE_TOLERANCE_ALLOWANCE_M,
+          WATERCOURSE_TOLERANCE_QUADRANT_SEGMENTS
+        )
+        grown.set(toleranceM, {
+          geom,
+          prepared: runtime.geos.GEOSPrepare(geom)
+        })
+      }
+      return grown.get(toleranceM).prepared
+    },
+    free() {
+      for (const { geom, prepared } of grown.values()) {
+        runtime.geos.GEOSPreparedGeom_destroy(prepared)
+        runtime.free(geom)
+      }
+    }
+  }
+}
+
+/**
+ * Whether a geometry has no points. Nothing covers an empty geometry, so a
+ * covers-test would call an empty line outside the redline; it has no length
+ * outside it, and the rule the other linear layers follow passes it.
+ */
+function isEmptyGeometry(context, geom) {
+  return context.runtime.geos.GEOSisEmpty(geom) === 1
+}
+
+/**
+ * WATERCOURSES_OUTSIDE_REDLINE — a watercourse may lie outside the redline, up
+ * to a distance set by its type (BMD-1109): every part of it must be inside
+ * the redline or within that distance of it. One wholly outside the redline
+ * passes if all of it is that close.
+ *
+ * A type with no tolerance — a culvert, and any named type not listed — is
+ * held to the rule the other linear layers follow, snapping allowance
+ * included.
+ */
+function checkWatercoursesOutside(context, emit) {
+  const grown = grownRedlines(context)
+  try {
+    const offenders = context.layers.watercourses.filter((feature) => {
+      const toleranceM = watercourseToleranceOf(feature, context)
+      if (toleranceM === 0) {
+        return escapesRedline(context, feature)
+      }
+      return (
+        !isEmptyGeometry(context, feature.geom) &&
+        !coveredByRedline(context, feature.geom) &&
+        context.runtime.geos.GEOSPreparedCovers(
+          grown.prepared(toleranceM),
+          feature.geom
+        ) !== 1
+      )
+    })
+    if (offenders.length > 0) {
+      emit(
+        ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE,
+        featureListPayload(offenders)
+      )
+    }
+  } finally {
+    grown.free()
   }
 }
 
@@ -451,12 +651,7 @@ function runRedlineDependentChecks(context, emit) {
     'hedgerows',
     ERROR_CODES.HEDGEROWS_OUTSIDE_REDLINE
   )
-  checkLinearOutside(
-    context,
-    emit,
-    'watercourses',
-    ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE
-  )
+  checkWatercoursesOutside(context, emit)
   checkIggisOutside(context, emit)
   checkTreesOutside(context, emit)
   checkLinearOutside(
@@ -472,15 +667,28 @@ function runRedlineDependentChecks(context, emit) {
  *
  * @param {Record<string, import('./geometry.js').LoadedFeature[]>} layers
  * @param {import('./geos-runtime.js').GeosRuntime} runtime
+ * @param {string} [variant] the stage the layers are read at, one of
+ *   EXTRACT_VARIANT; defaults to baseline
+ * @param {object} [options]
+ * @param {boolean} [options.derivesBaseline] the upload's baseline is derived
+ *   from these same rows, as a legacy post-intervention file's is, so a
+ *   watercourse is held to the type of each document it is saved to
  * @returns {Map<string, object>} error code -> payload, for the codes that fired
  */
-export function runChecks(layers, runtime) {
+export function runChecks(
+  layers,
+  runtime,
+  variant,
+  { derivesBaseline = false } = {}
+) {
   const payloads = new Map()
   const emit = (code, payload) => payloads.set(code, payload)
 
   const context = {
     runtime,
     layers,
+    variant,
+    derivesBaseline,
     redlineTotal: totalArea(layers.redline, runtime),
     habitatsTotal: totalArea(layers.areas, runtime),
     redlineUnion: null,

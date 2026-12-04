@@ -128,7 +128,10 @@ export async function validateBaselineFile(filePath, variant) {
  *
  * @param {object} layers Output of readGeoPackage
  * @param {string} [variant] one of EXTRACT_VARIANT; selects Baseline* vs
- *   Proposed* columns for the distinctiveness scope check. Defaults to baseline.
+ *   Proposed* columns for the distinctiveness scope check, and is sent to the
+ *   worker, which reads it to choose the river type column a watercourse's
+ *   distance outside the redline is set by (WATERCOURSES_OUTSIDE_REDLINE,
+ *   BMD-1109). Defaults to baseline.
  * @param {object} [options]
  * @param {string} options.filePath the same GeoPackage, on local disk
  * @param {boolean} [options.includeSizes] also return per-feature areas and
@@ -138,6 +141,10 @@ export async function validateBaselineFile(filePath, variant) {
  * @param {import('./service-template/template-tables.js').TemplateReadSource} [options.lineageSource]
  *   the Baseline tables the `source` rows are linked to, whose parent links
  *   the worker checks too (BMD-1083); omitted when there is no baseline stage
+ * @param {boolean} [options.derivesBaseline] the upload's baseline will be
+ *   derived from this file's own rows, with the same lines, so a watercourse
+ *   is held to the type of each document it is saved to (BMD-1109). The
+ *   caller decides it by the save path's rule; see checkUploadLayers
  * @param {boolean} [options.inThread] run the geometry checks on this thread
  *   rather than in the worker pool, for a caller with no pool and no event
  *   loop to keep free: importUploadFile, which the metric comparison in
@@ -154,6 +161,7 @@ export async function validateGeoPackageLayers(
     includeSizes = false,
     source,
     lineageSource,
+    derivesBaseline = false,
     inThread = false
   } = options
   if (!filePath) {
@@ -174,7 +182,7 @@ export async function validateGeoPackageLayers(
 
   const { valid, errors, sizes, poolTelemetry } = await runGeometryChecks(
     filePath,
-    { includeSizes, source, lineageSource },
+    { includeSizes, source, lineageSource, variant, derivesBaseline },
     inThread
   )
 

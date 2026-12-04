@@ -25,6 +25,8 @@ import { toBritishNationalGrid } from './reproject.js'
  *   the features that survived the geometry filter
  * @property {string|null} fid the SQLite primary key, as a string
  * @property {string|null} featureRef Parcel Ref / Tree Ref / Baseline Parcel Ref
+ * @property {object|undefined} properties the feature's attributes, as read
+ *   from the file — a reference, not a copy
  * @property {number} geom GEOS pointer to the geometry as supplied
  * @property {number} valid GEOS pointer to the MakeValid-repaired geometry
  * @property {object} projected the geometry as supplied, as GeoJSON in
@@ -186,6 +188,7 @@ export function loadLayer(features, runtime) {
       idx,
       fid: fidOf(feature.properties),
       featureRef: featureRefOf(feature.properties),
+      properties: feature.properties,
       geom,
       valid: runtime.makeValid(geom),
       projected,

@@ -2,9 +2,11 @@
 
 Uploaded GeoPackages are checked against sixteen geometry rules — the redline
 must be valid, inside England and under 100 km²; parcels must not overlap, must
-not escape the redline, must not be under a square metre; hedgerows,
-watercourses, IGGIs, trees and the lines of vertical area habitats must sit
-inside the boundary; the parcels must sum to the redline. Vertical area
+not escape the redline, must not be under a square metre; hedgerows, IGGIs,
+trees and the lines of vertical area habitats must sit inside the boundary;
+watercourses must sit inside it or within a set distance of it (see
+[Watercourses outside the redline](#watercourses-outside-the-redline)); the
+parcels must sum to the redline. Vertical area
 habitats play no part in that sum: the Metric leaves them out of the site area.
 
 All sixteen run **in this process**, on a worker thread, with GEOS compiled to
@@ -58,6 +60,10 @@ The PostGIS statement is gone. Its **answers** are not.
   reads — is untouched from when the SQL produced those payloads. Keeping the
   payload shape is what keeps the wording identical, and it is why `payloads.js`
   documents field names, ordering and the 50-row cap as a contract.
+  One sentence has changed since: `WATERCOURSES_OUTSIDE_REDLINE` no longer says
+  the watercourses are "not entirely within the redline boundary", as a
+  watercourse may now lie outside it (BMD-1109). The one recorded verdict that
+  carries that sentence was edited to match; its verdict and payload were not.
 
 The one known difference is cosmetic: the two libraries can start an identical
 ring at a different vertex, so a WKT string in the tail of a message may read
@@ -651,6 +657,94 @@ If a feature that should have been measured was not, sizing throws and the uploa
 fails with `SIZING_FAILED`. That is deliberately fatal rather than partial:
 recording some habitats with a size and others without would corrupt the project
 document in a way nobody would notice until the units came out wrong.
+
+## Watercourses outside the redline
+
+A watercourse may lie outside the redline (BMD-1109). The riparian zone is
+measured from the bank top, so a channel beside the site is in scope although it
+lies partly or wholly outside the boundary (Statutory Biodiversity Metric User
+Guide, section 7). How far outside depends on its type:
+
+| Type           | May lie outside the redline by |
+| -------------- | -----------------------------: |
+| Canals         |                           10 m |
+| Ditches        |                            5 m |
+| Culvert        |                            0 m |
+| No type given  |                           10 m |
+| Any other type |                            0 m |
+
+Every part of the watercourse must be inside the redline or within that distance
+of it, measured to the nearest point of the redline, so off a corner it is the
+diagonal that counts. One wholly outside the redline passes if all of it is that
+close, and one lying exactly on the distance passes. A single watercourse beyond
+its distance raises `WATERCOURSES_OUTSIDE_REDLINE`, which names it. Its message
+says the watercourses "extend further beyond the redline boundary than is
+allowed for their watercourse type"; the frontend words what the user reads from
+the code, and does not show this sentence.
+
+- **The stage decides which type is read.** A baseline upload reads
+  `Baseline River Type` alone: a legacy file carries the proposed design in the
+  same layer, and that says nothing about the site as it stands. A
+  post-intervention upload holds the watercourse to its `Proposed River Type`,
+  and to its `Baseline River Type` if that is missing or blank and the row
+  continues a baseline watercourse. A Created row has no baseline habitat, and
+  nothing copies a type onto it: with no proposed type it is saved as a
+  watercourse with no type, so it gets 10 m, whatever its baseline columns
+  hold. The stage
+  reaches the worker as `variant`, alongside the file path.
+- **A legacy post-intervention file answers for both documents.** It is checked
+  once and saved twice: as the post-intervention document, and as the baseline
+  derived from the same rows, with the same lines. So each watercourse is held
+  to the type of every document it is saved to, by the rules that save it
+  (`isBaselineRow` and the Lost filter). A Lost row is in the baseline alone and
+  gets its baseline type's distance, whatever it is proposed as. A Retained or
+  Enhanced row is in both and gets the shorter of the two. A Created row is in
+  the post-intervention document alone. Without this, a Lost ditch proposed as a
+  canal passed at 8 m and was saved as a baseline ditch. One row is saved to
+  neither document: a Lost row with no baseline type. It is still checked,
+  against its proposed type, and the file is refused if it is too far out. That
+  is deliberate, and as it was before: every line drawn in the file is checked,
+  so a watercourse well outside the site is reported, not dropped unseen. A BNG Service template
+  file does not need it: its baseline tables are checked as a baseline in their
+  own right. Whether a baseline will be derived is decided once, in
+  `checkUploadLayers`, by the rule the save path uses (a post-intervention
+  upload with no Baseline tables of its own), and reaches the worker as
+  `derivesBaseline`, alongside `variant`.
+- **A watercourse with no type is given the widest distance.** The type is not
+  required on upload: a watercourse without one is saved Incomplete, for the
+  user to finish in the service. The file cannot say which distance applies, so
+  it is given a canal's, 10 m, rather than refused as a culvert would be. "No
+  type" means blank, null or only spaces, or one of the placeholders a legacy
+  file writes where nothing was chosen ("N/A", "(no selection)", "To be
+  created", "null"): the same values `baseline-rows.js` reads as no baseline
+  habitat, through the same function. It is judged in the column the stage
+  reads; at post-intervention that is both columns, as a proposed type that is
+  blank or a placeholder falls back to the baseline one. Setting the type later in the service is not rechecked
+  against the redline, so a watercourse accepted this way can end up further
+  outside than its type allows. The same is true of a canal accepted between
+  5 m and 10 m outside and later changed to a ditch or a culvert, and of a ditch
+  changed to a culvert. That is a known issue, which the product owner accepted
+  on 2 December 2026 rather than have the edit refused or rechecked later. It is
+  recorded in the product decision log, under BMD-1109, to be looked at again if
+  it proves a problem in production; the BMD-1109 ticket links to the entry. No
+  follow-up ticket was raised.
+- **A type with no distance keeps the old rule.** A culvert is flagged, as a
+  hedgerow is, when more than 0.1 m of its length lies outside the redline, so
+  one snapped to the boundary still passes. Natural rivers are held to this too;
+  they are out of the service's scope and refused on distinctiveness anyway.
+- **The test is a covers-test against the redline grown by the distance.** The
+  redline is buffered by the distance plus a millimetre, so a vertex drawn
+  exactly on the distance passes whichever side floating point puts it. GEOS
+  rounds a buffer's corners with chords, which fall inside the true arc; at 64
+  segments to the quarter circle they fall short by 0.75 mm at 10 m, inside that
+  millimetre. So a watercourse within its distance is never refused, and one up
+  to a millimetre beyond it is accepted.
+- **The grown redline is built on first use.** Most files keep every watercourse
+  inside the redline, and for those no buffer is made.
+
+The distances and the two buffer settings are in
+`validation/geopackage/geometry-constants.js`; the rule is
+`checkWatercoursesOutside` in `geos/checks.js`.
 
 ## Coordinate systems
 

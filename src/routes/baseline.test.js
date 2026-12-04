@@ -425,6 +425,7 @@ describe('validateBaseline handler — pipeline calls', () => {
         includeSizes: false,
         source: undefined,
         lineageSource: undefined,
+        derivesBaseline: false,
         inThread: false
       }
     )

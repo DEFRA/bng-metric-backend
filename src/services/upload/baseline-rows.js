@@ -69,7 +69,15 @@ function baselineTypeOf(layerName, feature) {
   )
 }
 
-function hasNoBaselineType(value) {
+/**
+ * Whether a type column holds no type: blank, or one of the placeholders a
+ * legacy file writes where nothing was chosen. The one definition of "no
+ * type", shared with the watercourse red line check (BMD-1109).
+ *
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+export function hasNoBaselineType(value) {
   return isBlank(value) || isPlaceholder(value)
 }
 

@@ -59,6 +59,54 @@ export const OVERLAY_GRID_SIZE_M = 0.001
 export const OUTSIDE_BOUNDARY_TOLERANCE_M = 0.1
 
 /**
+ * How far outside the redline a watercourse may lie, by its type (BMD-1109).
+ * The riparian zone is measured from the bank top, so a channel beside the
+ * site is in scope although it lies partly or wholly outside the boundary
+ * (Statutory Biodiversity Metric User Guide, section 7). Every part of the
+ * watercourse must lie inside the redline or within this distance of it; one
+ * lying exactly on the distance passes.
+ *
+ * Keyed on the type in lower case. A watercourse with no type gets
+ * {@link WATERCOURSE_UNSPECIFIED_OUTSIDE_TOLERANCE_M}, and a type not listed
+ * here {@link WATERCOURSE_DEFAULT_OUTSIDE_TOLERANCE_M}.
+ */
+export const WATERCOURSE_OUTSIDE_TOLERANCE_M = Object.freeze({
+  canals: 10,
+  ditches: 5,
+  culvert: 0
+})
+
+/**
+ * A watercourse whose type is blank: the most any type is allowed, 10 m. The
+ * type is not required on upload, so the file cannot say which distance
+ * applies; held to none, a canal drawn without its type would be refused
+ * (BMD-1109, AC9 and AC10). Taken from the table above, so it follows the
+ * widest distance there if that changes.
+ */
+export const WATERCOURSE_UNSPECIFIED_OUTSIDE_TOLERANCE_M = Math.max(
+  ...Object.values(WATERCOURSE_OUTSIDE_TOLERANCE_M)
+)
+
+/** A watercourse of any other type: entirely within the redline. */
+export const WATERCOURSE_DEFAULT_OUTSIDE_TOLERANCE_M = 0
+
+/**
+ * Added to a watercourse's tolerance before the redline is grown by it, so a
+ * watercourse drawn exactly on the tolerance distance passes whichever side of
+ * it floating point puts a vertex. A millimetre, the same as the overlay grid.
+ */
+export const WATERCOURSE_TOLERANCE_ALLOWANCE_M = 0.001
+
+/**
+ * Segments per quarter circle where the grown redline rounds a corner. GEOS
+ * draws that arc as chords, which lie inside the true arc by up to
+ * `radius x (1 - cos(pi / (4 x segments)))`: 0.75 mm at 10 m with 64 segments,
+ * inside the allowance above. So the grown redline never falls short of the
+ * tolerance distance, and a watercourse within it is never refused.
+ */
+export const WATERCOURSE_TOLERANCE_QUADRANT_SEGMENTS = 64
+
+/**
  * Tolerance for "redline outside England". The reference England polygon's
  * coastline isn't perfectly aligned with any digitised redline, so a strict
  * within-test trips on sub-mm numerical noise; same area-difference pattern as

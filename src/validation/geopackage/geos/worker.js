@@ -39,12 +39,22 @@ parentPort.on('message', async (message) => {
   if (message?.type !== VALIDATE) {
     return
   }
-  const { jobId, filePath, includeSizes, source, lineageSource } = message
+  const {
+    jobId,
+    filePath,
+    includeSizes,
+    source,
+    lineageSource,
+    variant,
+    derivesBaseline
+  } = message
   try {
     const result = await validateGeoPackageFileGeos(filePath, {
       includeSizes,
       source,
-      lineageSource
+      lineageSource,
+      variant,
+      derivesBaseline
     })
     parentPort.postMessage({ jobId, result })
   } catch (error) {

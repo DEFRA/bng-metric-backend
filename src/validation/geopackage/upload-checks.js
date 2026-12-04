@@ -11,6 +11,7 @@
 
 import { readGeoPackage } from './geopackage.js'
 import { validateGeoPackageLayers } from './index.js'
+import { EXTRACT_VARIANT } from './properties.js'
 import { FEATURE_READ_MODE } from './read-feature-tables.js'
 import {
   mergeStageVerdicts,
@@ -33,6 +34,29 @@ import {
  * @property {boolean} [inThread] check the geometry on this thread, not in a
  *   worker; never the route (see validateGeoPackageLayers)
  */
+
+/**
+ * Whether the upload's baseline will be derived from the rows being checked,
+ * with the same lines: the rule `combinedBaselineLayers` saves by
+ * (save-upload-for-project.js). A post-intervention upload with no Baseline
+ * tables of its own, which is a legacy file, has its baseline derived from
+ * its post-intervention rows; one with them has those tables checked and
+ * saved as the baseline instead.
+ *
+ * The geometry check needs to know, as a derived baseline row keeps the line
+ * it was checked with: a watercourse must then be within the distance of
+ * each type it is saved as (BMD-1109).
+ *
+ * @param {UploadToCheck} upload
+ * @param {string} projectDocumentKey the route's project document key
+ * @returns {boolean}
+ */
+export function derivesBaseline(upload, projectDocumentKey) {
+  return (
+    projectDocumentKey === EXTRACT_VARIANT.POST_INTERVENTION &&
+    !upload.baselineReadSource
+  )
+}
 
 /**
  * The geometry and data-quality checks: a template file's Baseline tables
@@ -59,6 +83,7 @@ export async function checkUploadLayers(upload, projectDocumentKey) {
       includeSizes: Boolean(upload.includeSizes),
       source: upload.readSource,
       lineageSource: upload.baselineReadSource,
+      derivesBaseline: derivesBaseline(upload, projectDocumentKey),
       inThread: Boolean(upload.inThread)
     }
   )

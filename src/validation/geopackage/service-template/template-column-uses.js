@@ -6,6 +6,11 @@ import {
   PARENT_UUID
 } from 'bng-library/bng-service'
 
+import {
+  WATERCOURSE_DEFAULT_OUTSIDE_TOLERANCE_M,
+  WATERCOURSE_OUTSIDE_TOLERANCE_M,
+  WATERCOURSE_UNSPECIFIED_OUTSIDE_TOLERANCE_M
+} from '../geometry-constants.js'
 import { PRIMARY_KEY } from './template-mapping.js'
 
 /**
@@ -115,10 +120,27 @@ const STORED_SHAPE =
 const SHAPE_CHECKED =
   'The geometry checks refuse a file on it: its type, whether it can be read, and whether it lies inside the Red Line Boundary.'
 
-/** A feature's shape, which its size is measured from: a `measure` of it. */
-const measuredShape = (measure) =>
+// A watercourse may lie outside the Red Line Boundary (BMD-1109). The
+// distances are read from the constants the check uses, so these notes, and
+// the template mapping generated from them, cannot state another.
+const distance = (metres) => (metres === 0 ? 'none' : `${metres} m`)
+const WATERCOURSE_DISTANCES = [
+  `${distance(WATERCOURSE_OUTSIDE_TOLERANCE_M.canals)} for a canal`,
+  `${distance(WATERCOURSE_OUTSIDE_TOLERANCE_M.ditches)} for a ditch`,
+  `${distance(WATERCOURSE_OUTSIDE_TOLERANCE_M.culvert)} for a culvert`,
+  `${distance(WATERCOURSE_DEFAULT_OUTSIDE_TOLERANCE_M)} for any other type`,
+  `and ${distance(WATERCOURSE_UNSPECIFIED_OUTSIDE_TOLERANCE_M)} for a watercourse with no type`
+].join(', ')
+const WATERCOURSE_SHAPE_CHECKED = `The geometry checks refuse a file on it: its type, whether it can be read, and whether any part of it lies further outside the Red Line Boundary than its River Type allows (${WATERCOURSE_DISTANCES}).`
+const RIVER_TYPE_SETS_DISTANCE = `It also sets how far outside the Red Line Boundary the watercourse may lie: ${WATERCOURSE_DISTANCES}.`
+
+/**
+ * A feature's shape, which its size is measured from: a `measure` of it.
+ * `checked` says what the geometry checks refuse it for.
+ */
+const measuredShape = (measure, checked = SHAPE_CHECKED) =>
   used([CALCULATION, VALIDATION, DISPLAY], {
-    note: `${STORED_SHAPE} The ${measure} the units are priced on is measured from it. ${SHAPE_CHECKED}`
+    note: `${STORED_SHAPE} The ${measure} the units are priced on is measured from it. ${checked}`
   })
 
 /** A feature's shape, whose size a column gives instead. */
@@ -240,7 +262,7 @@ export const TEMPLATE_COLUMN_USES_1_0 = Object.freeze({
       'Kept in `properties`: the Red Line Boundary holds one boundary, so nothing names it by its row.'
     ),
     [GEOMETRY_COLUMN]: used([VALIDATION, DISPLAY], {
-      note: `The site’s boundary. ${STORED_SHAPE} Every feature is checked to lie inside it; the file is refused when it has none, more than one, or one that cannot be read, lies outside England or is too large.`
+      note: `The site’s boundary. ${STORED_SHAPE} Every feature is checked to lie inside it, bar a watercourse, which may lie outside it by a distance its River Type sets; the file is refused when it has none, more than one, or one that cannot be read, lies outside England or is too large.`
     }),
     ...Object.fromEntries(
       [
@@ -289,14 +311,14 @@ export const TEMPLATE_COLUMN_USES_1_0 = Object.freeze({
   }),
   watercourses: Object.freeze({
     ...HABITAT_USES,
-    'Baseline River Type': used(
-      [CALCULATION, VALIDATION, DISPLAY],
-      baselineValue('type')
-    ),
-    'Proposed River Type': used(
-      [CALCULATION, VALIDATION, DISPLAY],
-      proposedValue('type')
-    ),
+    'Baseline River Type': used([CALCULATION, VALIDATION, DISPLAY], {
+      ...baselineValue('type'),
+      note: `${RIVER_TYPE_SETS_DISTANCE} A baseline upload is held to this type, and a post-intervention upload is held to it where Proposed River Type is blank and the row continues a baseline watercourse.`
+    }),
+    'Proposed River Type': used([CALCULATION, VALIDATION, DISPLAY], {
+      ...proposedValue('type'),
+      note: `${RIVER_TYPE_SETS_DISTANCE} A post-intervention upload is held to this type, or to the Baseline River Type where this is blank and the row continues a baseline watercourse.`
+    }),
     'Baseline Encroachment into Watercourse': used(
       [CALCULATION, DISPLAY],
       baselineValue('watercourseEncroachment')
@@ -316,7 +338,7 @@ export const TEMPLATE_COLUMN_USES_1_0 = Object.freeze({
     'Enhancement Type': ignored(
       'Kept in `properties`; nothing reads it from a BNG Service template file yet.'
     ),
-    [GEOMETRY_COLUMN]: measuredShape('length'),
+    [GEOMETRY_COLUMN]: measuredShape('length', WATERCOURSE_SHAPE_CHECKED),
     Length: ignored(MEASURED),
     'Baseline Length': ignored(MEASURED)
   }),

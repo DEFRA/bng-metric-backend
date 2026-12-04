@@ -215,8 +215,10 @@ export const ERROR_BUILDERS = {
   [ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE]: (p) =>
     makeError(
       ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE,
+      // A watercourse may lie outside the redline by a distance set by its
+      // type (BMD-1109), so "not entirely within" would no longer be true.
       formatList(
-        'One or more watercourse habitats are not entirely within the redline boundary',
+        'One or more watercourses extend further beyond the redline boundary than is allowed for their watercourse type',
         p
       ),
       p
