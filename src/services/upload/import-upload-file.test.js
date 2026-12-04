@@ -713,13 +713,19 @@ describe('importUploadFile, a BNG Service template file', () => {
               sample: [
                 expect.objectContaining({
                   layer: 'hedgerows',
+                  table: 'Hedgerows Post-Intervention',
                   feature_ref: 'HG001'
                 }),
                 expect.objectContaining({
                   layer: 'watercourses',
+                  table: 'Watercourses Post-Intervention',
                   feature_ref: 'R001'
                 }),
-                expect.objectContaining({ layer: 'trees', feature_ref: 'T005' })
+                expect.objectContaining({
+                  layer: 'trees',
+                  table: 'Individual Trees Post-Intervention',
+                  feature_ref: 'T005'
+                })
               ]
             }
           })

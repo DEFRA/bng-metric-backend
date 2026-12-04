@@ -70,6 +70,9 @@ function label(offending) {
  *   one error naming every offending habitat, or null when there are none
  */
 export function refuseInvalidInterventions(layers) {
+  // A BNG Service template file names its tables; a legacy file does not, and
+  // its offenders are named by their layer (offenders.js).
+  const tables = layers?.layerTables
   const offenders = LAYERS.flatMap(([readAs, layer]) =>
     (layers?.[readAs] ?? []).flatMap((feature, idx) => {
       const props = feature?.properties ?? {}
@@ -77,7 +80,7 @@ export function refuseInvalidInterventions(layers) {
         ? []
         : [
             {
-              ...describeOffender(layer, feature, idx),
+              ...describeOffender(layer, feature, idx, tables?.[readAs]),
               feature_ref: refOf(layer, props) ?? null
             }
           ]

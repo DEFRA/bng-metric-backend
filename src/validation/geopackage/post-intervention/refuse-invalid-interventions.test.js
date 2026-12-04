@@ -86,6 +86,34 @@ describe('refuseInvalidInterventions', () => {
     expect(error.message).toContain('watercourses fid 12')
   })
 
+  it('names the table of a BNG Service template file, as the other checks do', () => {
+    const error = refuseInvalidInterventions({
+      areas: [row('H1', null)],
+      watercourses: [row(null, null, { fid: 3 })],
+      layerTables: {
+        areas: 'Habitats Post-Intervention',
+        watercourses: 'Watercourses Post-Intervention'
+      }
+    })
+
+    expect(error.details.sample).toEqual([
+      {
+        layer: 'habitats',
+        table: 'Habitats Post-Intervention',
+        idx: 0,
+        feature_ref: 'H1'
+      },
+      {
+        layer: 'watercourses',
+        table: 'Watercourses Post-Intervention',
+        idx: 0,
+        fid: 3,
+        feature_ref: null
+      }
+    ])
+    expect(error.message).toContain('Watercourses Post-Intervention fid 3')
+  })
+
   it('caps the sample and says how many more there are', () => {
     const areas = Array.from({ length: SAMPLE_CAP + 2 }, (_, index) =>
       row(`H${index + 1}`, null)
