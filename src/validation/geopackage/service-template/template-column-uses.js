@@ -302,7 +302,7 @@ export const TEMPLATE_COLUMN_USES_1_0 = Object.freeze({
     ...HABITAT_USES,
     'Baseline River Type': used([CALCULATION, VALIDATION, DISPLAY], {
       ...baselineValue('type'),
-      note: `${RIVER_TYPE_SETS_DISTANCE} A baseline upload is held to this type.`
+      note: `${RIVER_TYPE_SETS_DISTANCE} A baseline upload is held to this type, and a post-intervention upload is held to it where Proposed River Type is blank and the row continues a baseline watercourse.`
     }),
     'Proposed River Type': used([CALCULATION, VALIDATION, DISPLAY], {
       ...proposedValue('type'),
