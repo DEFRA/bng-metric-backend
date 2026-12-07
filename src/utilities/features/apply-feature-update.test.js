@@ -3231,6 +3231,188 @@ describe('applyFeatureUpdate — orange flags (BMD-822)', () => {
   })
 })
 
+describe('applyFeatureUpdate — a baseline save re-evaluates its habitat’s orange flags (BMD-1209)', () => {
+  const NEIGHBOUR_ID = 'aa0e8400-e29b-41d4-a716-446655440011'
+  const GRASSLAND_EDIT = {
+    broadType: 'Grassland',
+    habitatType: 'Modified grassland'
+  }
+  const FOOTPRINT_EDIT = {
+    broadType: 'Watercourse footprint',
+    habitatType: 'Watercourse footprint'
+  }
+
+  /**
+   * A baseline-only project: the parcel under edit, a neighbour already
+   * flagged for its "Fairly Good" condition, a hedgerow and a ditch.
+   */
+  function baselineOnlyProject() {
+    const project = projectFixture()
+    project.baseline.habitats.push({
+      featureId: NEIGHBOUR_ID,
+      ref: 'A2',
+      type: 'Other neutral grassland',
+      broadType: 'Grassland',
+      condition: 'Fairly Good',
+      sizeSquareMetres: 10_000,
+      units: 8,
+      orangeFlags: ['FLAG7']
+    })
+    project.baseline.watercourses.push({
+      featureId: WATERCOURSE_ID,
+      ref: 'W1',
+      type: 'Ditches',
+      condition: 'Poor',
+      sizeMetres: 500,
+      orangeFlags: []
+    })
+    return project
+  }
+
+  function save(project, featureId, edits) {
+    const result = applyFeatureUpdate(project, { featureId, edits })
+    expect(result.status).toBe(APPLY_RESULT.OK)
+    return result
+  }
+
+  test.each(['Fairly Good', 'Fairly Poor'])(
+    'saves FLAG7 on an area habitat saved in %s condition (AC2)',
+    (condition) => {
+      const result = save(baselineOnlyProject(), HABITAT_ID, {
+        ...GRASSLAND_EDIT,
+        condition
+      })
+
+      expect(result.feature.orangeFlags).toEqual(['FLAG7'])
+    }
+  )
+
+  test.each(['Fairly Good', 'Fairly Poor'])(
+    'saves FLAG7 on a ditch saved in %s condition (AC2)',
+    (condition) => {
+      const result = save(baselineOnlyProject(), WATERCOURSE_ID, {
+        habitatType: 'Ditches',
+        condition
+      })
+
+      expect(result.layer).toBe('watercourses')
+      expect(result.feature.orangeFlags).toEqual(['FLAG7'])
+    }
+  )
+
+  test('saves FLAG10 on an area habitat saved as a watercourse footprint (AC3)', () => {
+    const result = save(baselineOnlyProject(), HABITAT_ID, {
+      ...FOOTPRINT_EDIT,
+      condition: 'N/A - Other'
+    })
+
+    expect(result.feature).toMatchObject({
+      type: 'Watercourse footprint',
+      status: 'Complete',
+      orangeFlags: ['FLAG10']
+    })
+  })
+
+  test('saves every flag that applies, in code order (AC1)', () => {
+    const result = save(baselineOnlyProject(), HABITAT_ID, {
+      ...FOOTPRINT_EDIT,
+      condition: 'Fairly Good'
+    })
+
+    expect(result.feature.orangeFlags).toEqual(['FLAG7', 'FLAG10'])
+  })
+
+  test('removes the flags held before the save when none applies (AC4)', () => {
+    const project = baselineOnlyProject()
+    project.baseline.habitats[0].orangeFlags = ['FLAG7', 'FLAG10']
+
+    const result = save(project, HABITAT_ID, {
+      ...GRASSLAND_EDIT,
+      condition: 'Good'
+    })
+
+    expect(result.feature.orangeFlags).toEqual([])
+  })
+
+  test('re-evaluates on a save that changes no value', () => {
+    // Stored flags that the stored values do not raise, as on a habitat whose
+    // flags were never worked out: the save puts them right.
+    const project = baselineOnlyProject()
+    project.baseline.habitats[1].orangeFlags = []
+
+    const result = save(project, NEIGHBOUR_ID, {
+      broadType: 'Grassland',
+      habitatType: 'Other neutral grassland',
+      condition: 'Fairly Good'
+    })
+
+    expect(result.feature.orangeFlags).toEqual(['FLAG7'])
+  })
+
+  test('re-evaluates on a save that changes the reference only', () => {
+    const project = baselineOnlyProject()
+    delete project.baseline.habitats[1].orangeFlags
+
+    const result = save(project, NEIGHBOUR_ID, {
+      ref: 'A2 renamed',
+      broadType: 'Grassland',
+      habitatType: 'Other neutral grassland',
+      condition: 'Fairly Good'
+    })
+
+    expect(result.feature).toMatchObject({
+      ref: 'A2 renamed',
+      orangeFlags: ['FLAG7']
+    })
+  })
+
+  test('never flags a baseline hedgerow', () => {
+    const result = save(baselineOnlyProject(), HEDGEROW_ID, {
+      habitatType: 'Native hedgerow',
+      condition: 'Good'
+    })
+
+    expect(result.layer).toBe('hedgerows')
+    expect(result.feature.orangeFlags).toEqual([])
+  })
+
+  test('leaves every other habitat’s flags as they were (AC1)', () => {
+    const project = baselineOnlyProject()
+    const neighbour = structuredClone(project.baseline.habitats[1])
+    const ditch = structuredClone(project.baseline.watercourses[0])
+    const hedgerow = structuredClone(project.baseline.hedgerows[0])
+
+    const result = save(project, HABITAT_ID, {
+      ...GRASSLAND_EDIT,
+      condition: 'Fairly Poor'
+    })
+
+    expect(result.project.baseline.habitats[1]).toEqual(neighbour)
+    expect(result.project.baseline.watercourses[0]).toEqual(ditch)
+    // A hedgerow stored without the field is not given it by another
+    // habitat's save.
+    expect(result.project.baseline.hedgerows[0]).toEqual(hedgerow)
+    expect(result.project.baseline.hedgerows[0]).not.toHaveProperty(
+      'orangeFlags'
+    )
+  })
+
+  test('does not let a flag change the units the save calculates (AC1)', () => {
+    const flagged = save(baselineOnlyProject(), HABITAT_ID, {
+      ...GRASSLAND_EDIT,
+      condition: 'Fairly Good'
+    })
+
+    // 1 ha x Low distinctiveness (2) x Fairly Good (2.5) x 1 = 5, whatever
+    // the flags say.
+    expect(flagged.feature).toMatchObject({
+      units: 5,
+      status: 'Complete',
+      orangeFlags: ['FLAG7']
+    })
+  })
+})
+
 describe('applyFeatureUpdate — a tree’s size class (BMD-1172)', () => {
   const PARENT_ID = 'ee0e8400-e29b-41d4-a716-446655440010'
   const KEPT_ID = 'ee0e8400-e29b-41d4-a716-446655440011'
