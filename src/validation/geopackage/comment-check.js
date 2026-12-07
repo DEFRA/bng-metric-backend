@@ -1,14 +1,12 @@
+import {
+  RETENTION_CREATED,
+  RETENTION_ENHANCED,
+  normaliseRetentionCategory
+} from '../../utilities/enrichment/shared/retention-labels.js'
 import { ERROR_CODES } from './errors.js'
 import { collated, describeOffender, hasInvalidUtf8Text } from './offenders.js'
 import { PROP_KEYS, pickProp } from './properties.js'
 import { LONG_TEXT_LIMIT } from './text-limits.js'
-
-// The same labels deriveRetentionCategory persists. This module lives in the
-// shared validation root, which must not import a flow's enrichment folder, so
-// the two labels and the "N. " prefix strip are repeated here rather than
-// imported from retention-category.js.
-const RETENTION_CREATED = 'Created'
-const RETENTION_ENHANCED = 'Enhanced'
 
 /**
  * Comment rules shared with the feature edit route (BMD-1112), which takes a
@@ -246,52 +244,11 @@ export function commentLength(text) {
  * @returns {boolean}
  */
 function commentBelongsToPostIntervention(props) {
-  // In any case, as the text values gate accepts it and the import reads it.
-  const category = retentionLabel(
+  // Read as the import reads it: "Lost" stays "Lost" here, as an area Lost
+  // row is stored as Created later, but that mapping does not decide where
+  // its comment goes.
+  const category = normaliseRetentionCategory(
     pickProp(props ?? {}, PROP_KEYS.retentionCategory)
-  )?.toLowerCase()
-  return (
-    category === RETENTION_ENHANCED.toLowerCase() ||
-    category === RETENTION_CREATED.toLowerCase()
   )
-}
-
-/**
- * The Retention Category cell, without a leading "N. " list prefix. "Lost"
- * stays "Lost": an area Lost row is stored as Created later, but that mapping
- * does not decide where its comment goes.
- *
- * @param {unknown} value
- * @returns {string | null}
- */
-function retentionLabel(value) {
-  if (typeof value !== 'string') {
-    return null
-  }
-  const trimmed = value.trim()
-  const prefixEnd = indexAfterLeadingDigits(trimmed)
-  if (prefixEnd > 0 && trimmed[prefixEnd] === '.') {
-    return trimmed.slice(prefixEnd + 1).trim()
-  }
-  return trimmed
-}
-
-/**
- * @param {string} text
- * @returns {number}
- */
-function indexAfterLeadingDigits(text) {
-  let index = 0
-  while (index < text.length && isAsciiDigit(text[index])) {
-    index += 1
-  }
-  return index
-}
-
-/**
- * @param {string} char
- * @returns {boolean}
- */
-function isAsciiDigit(char) {
-  return char >= '0' && char <= '9'
+  return category === RETENTION_ENHANCED || category === RETENTION_CREATED
 }
