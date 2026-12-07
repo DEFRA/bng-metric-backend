@@ -104,6 +104,16 @@ describe('comment placement', () => {
     expect(commentForPostIntervention(created)).toBe('created')
   })
 
+  it('reads the retention category in any case, as the text values gate accepts it', () => {
+    const enhanced = { 'Retention Category': '1. enhanced', Comment: 'e' }
+    const created = { 'Retention Category': 'CREATED', Comment: 'c' }
+    const combined = { sharesRowWithPostIntervention: true }
+
+    expect(commentForBaseline(enhanced, combined)).toBeNull()
+    expect(commentForPostIntervention(enhanced)).toBe('e')
+    expect(commentForPostIntervention(created)).toBe('c')
+  })
+
   it('keeps an Enhanced comment on a baseline-only upload', () => {
     const enhanced = {
       'Retention Category': 'Enhanced',

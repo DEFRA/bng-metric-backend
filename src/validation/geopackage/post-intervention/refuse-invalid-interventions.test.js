@@ -31,6 +31,16 @@ describe('refuseInvalidInterventions', () => {
     ).toBeNull()
   })
 
+  it('passes a listed intervention type in another case, as the text values gate does', () => {
+    expect(
+      refuseInvalidInterventions({
+        areas: [row('H1', 'created'), row('H2', '2. RETAINED')],
+        hedgerows: [row('HG1', 'lost')],
+        trees: [tree('T1', 'Enhanced ')]
+      })
+    ).toBeNull()
+  })
+
   it('passes a file with no feature layers', () => {
     expect(refuseInvalidInterventions({})).toBeNull()
     expect(refuseInvalidInterventions(undefined)).toBeNull()

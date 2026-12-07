@@ -314,6 +314,32 @@ describe('importUploadFile, a legacy file', () => {
   )
 
   it(
+    'BMD-847 accepts a listed intervention type in another case, and stores it in the template case',
+    async () => {
+      const result = await importUploadFile(
+        editedPostIntervention(
+          'lower-case-intervention',
+          `UPDATE Habitats SET "Retention Category" = lower("Retention Category")`
+        ),
+        await importBaseline(),
+        POST_INTERVENTION
+      )
+
+      expect(result.accepted).toBe(true)
+      const categories = result.project.postIntervention.habitats.map(
+        (habitat) => habitat.retentionCategory
+      )
+      expect(categories.length).toBeGreaterThan(0)
+      expect(
+        categories.every((category) =>
+          ['Retained', 'Created', 'Enhanced'].includes(category)
+        )
+      ).toBe(true)
+    },
+    IMPORT_TIMEOUT_MS
+  )
+
+  it(
     'BMD-847 refuses an intervention type in no drop-down list as invalid, not as a value not in its list',
     async () => {
       const result = await importUploadFile(

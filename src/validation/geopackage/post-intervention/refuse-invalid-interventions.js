@@ -1,8 +1,9 @@
 // Refuse a post-intervention file in which a habitat has no intervention type,
 // or one the service does not accept (BMD-847).
 //
-// Each row's Retention Category must be Retained, Created or Enhanced, with
-// or without a numbered list prefix ("1. Created"). Lost is accepted too
+// Each row's Retention Category must be Retained, Created or Enhanced, in any
+// case and with or without a numbered list prefix ("1. created"), as the text
+// values gate accepts a list value. Lost is accepted too
 // (BMD-534): an area habitat recorded as Lost is read as Created, and a Lost
 // hedgerow, watercourse, tree or vertical area habitat is left out. Any
 // other value is refused here: a blank, a list's "(no selection)", or a value

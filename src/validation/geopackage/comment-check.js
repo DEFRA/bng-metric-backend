@@ -246,10 +246,14 @@ export function commentLength(text) {
  * @returns {boolean}
  */
 function commentBelongsToPostIntervention(props) {
+  // In any case, as the text values gate accepts it and the import reads it.
   const category = retentionLabel(
     pickProp(props ?? {}, PROP_KEYS.retentionCategory)
+  )?.toLowerCase()
+  return (
+    category === RETENTION_ENHANCED.toLowerCase() ||
+    category === RETENTION_CREATED.toLowerCase()
   )
-  return category === RETENTION_ENHANCED || category === RETENTION_CREATED
 }
 
 /**

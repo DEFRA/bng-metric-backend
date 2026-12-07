@@ -75,9 +75,33 @@ function hasNumericListPrefix(text, digitEnd) {
   return text[digitEnd] === '.'
 }
 
+/** Each Retention Category the template lists, by its lower-case form. */
+const CANONICAL_LABELS = new Map(
+  [...RETENTION_CATEGORY_VALUES, GPKG_RETENTION_LOST].map((label) => [
+    label.toLowerCase(),
+    label
+  ])
+)
+
 /**
- * Strip a leading "N. " numeric list prefix from a retention category string
- * (e.g. "1. Created" → "Created"). Uses linear string parsing to avoid ReDoS.
+ * @param {string} text
+ * @returns {string}
+ */
+function withoutListPrefix(text) {
+  const digitEnd = indexAfterLeadingDigits(text)
+  if (hasNumericListPrefix(text, digitEnd)) {
+    return text.slice(indexAfterLeadingWhitespace(text, digitEnd + 1))
+  }
+  return text
+}
+
+/**
+ * A retention category string without a leading "N. " numeric list prefix,
+ * and in the template's own case when it is one of its labels (e.g.
+ * "1. Created" and "created" → "Created"). The text values gate accepts a
+ * list value in any case, so every reader of the column does too. Any other
+ * text is returned trimmed, as it was. Uses linear string parsing to avoid
+ * ReDoS.
  *
  * @param {unknown} value
  * @returns {string | null}
@@ -86,13 +110,8 @@ export function normaliseRetentionCategory(value) {
   if (typeof value !== 'string') {
     return null
   }
-  const trimmed = value.trim()
-  const digitEnd = indexAfterLeadingDigits(trimmed)
-  if (hasNumericListPrefix(trimmed, digitEnd)) {
-    const contentStart = indexAfterLeadingWhitespace(trimmed, digitEnd + 1)
-    return trimmed.slice(contentStart)
-  }
-  return trimmed
+  const label = withoutListPrefix(value.trim())
+  return CANONICAL_LABELS.get(label.toLowerCase()) ?? label
 }
 
 /**
