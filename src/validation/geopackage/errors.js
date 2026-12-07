@@ -226,6 +226,18 @@ export const ERROR_CODES = Object.freeze({
   BASELINE_TYPE_MISSING: 'BASELINE_TYPE_MISSING',
 
   /**
+   * One or more post-intervention habitats, hedgerows, watercourses, trees or
+   * vertical area habitats have no intervention type, or one that is not
+   * Retained, Created, Enhanced or Lost, whether or not the value is in a
+   * drop-down list (BMD-847). The file is refused before it is priced, with
+   * one error for them all; `details.sample` lists each one's layer, position,
+   * fid and Habitat Ref. Without it the schema refused the file as
+   * INVALID_FILE_METADATA, which names no habitat. The frontend sends the
+   * user to the drop-out page.
+   */
+  INTERVENTION_TYPE_INVALID: 'INTERVENTION_TYPE_INVALID',
+
+  /**
    * One or more area habitats, hedgerows or watercourses in the baseline a
    * post-intervention file is saved with are Incomplete: an attribute their
    * units need is missing, or their units cannot be calculated (BMD-1195).
