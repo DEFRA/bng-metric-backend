@@ -7,12 +7,12 @@ import { truncateTestData } from './helpers/db-cleanup.js'
 import {
   HTTP_OK,
   HTTP_BAD_REQUEST,
-  HTTP_NOT_FOUND
+  HTTP_NOT_FOUND,
+  HTTP_UNPROCESSABLE
 } from './helpers/http-status.js'
 import { mintToken, authHeaders } from './helpers/auth-tokens.js'
 
 const HTTP_UNAUTHORIZED = 401
-const HTTP_UNPROCESSABLE = 422
 
 let server
 let dbClient

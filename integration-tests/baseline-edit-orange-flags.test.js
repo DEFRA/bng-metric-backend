@@ -8,10 +8,13 @@ import { randomUUID } from 'node:crypto'
 import { startServer, stopServer } from './helpers/server.js'
 import { connect } from './helpers/db.js'
 import { truncateTestData } from './helpers/db-cleanup.js'
-import { HTTP_BAD_REQUEST, HTTP_OK } from './helpers/http-status.js'
+import {
+  HTTP_BAD_REQUEST,
+  HTTP_OK,
+  HTTP_UNPROCESSABLE
+} from './helpers/http-status.js'
 import { mintToken, authHeaders } from './helpers/auth-tokens.js'
 
-const HTTP_UNPROCESSABLE = 422
 const ONE_HECTARE_IN_SQUARE_METRES = 10_000
 const DITCH_LENGTH_METRES = 500
 const HEDGEROW_LENGTH_METRES = 1000

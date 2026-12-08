@@ -5,15 +5,17 @@ import { connect } from './helpers/db.js'
 import { truncateTestData } from './helpers/db-cleanup.js'
 import { mintToken, authHeaders } from './helpers/auth-tokens.js'
 import {
+  HTTP_BAD_REQUEST,
+  HTTP_NOT_FOUND,
+  HTTP_OK,
+  HTTP_UNPROCESSABLE
+} from './helpers/http-status.js'
+import {
   calculateCreatedWatercoursePostIntervention,
   roundToSigFigs
 } from 'bng-library/metric'
 
-const HTTP_OK = 200
-const HTTP_BAD_REQUEST = 400
 const HTTP_UNAUTHORIZED = 401
-const HTTP_NOT_FOUND = 404
-const HTTP_UNPROCESSABLE = 422
 const ONE_HECTARE_IN_SQUARE_METRES = 10_000
 
 let server
@@ -1247,7 +1249,7 @@ describe('BMD-1050 Created watercourse saves', () => {
       headers,
       payload: { ref: 'Renamed' }
     })
-    expect(response.statusCode).toBe(422)
+    expect(response.statusCode).toBe(HTTP_UNPROCESSABLE)
     expect(response.result.code).toBe('STORED_VALUE_NOT_ALLOWED')
     expect(response.result.message).toMatch(/proposed\.condition/)
   })
