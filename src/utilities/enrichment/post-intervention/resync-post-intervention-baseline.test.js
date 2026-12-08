@@ -1262,6 +1262,34 @@ describe('rederivePostInterventionFromBaseline — a BNG Service template upload
     expect(rederived.watercourses[0].proposed.advanceYears).toBeNull()
   })
 
+  // BMD-1207 saves a blank advance or delay as 0 on import and changes no
+  // project already stored, so a baseline edit leaves either as it finds it.
+  test.each([
+    ['null, as an upload before BMD-1207 saved it', null],
+    ['0, as an upload since BMD-1207 saves it', 0]
+  ])(
+    'keeps the timing of a row uploaded with blank timing at %s',
+    (_, years) => {
+      const blank = {
+        ...uploaded(null, ' '),
+        'Retention Category': 'Created'
+      }
+      const feature = encroached(blank)
+      feature.proposed.advanceYears = years
+      feature.proposed.delayYears = years
+
+      const rederived = rederivePostInterventionFromBaseline(
+        { watercourses: [feature], template: TEMPLATE, lostHabitats: [] },
+        { baseline: { watercourses: [ditch()] } }
+      )
+
+      expect(rederived.watercourses[0].proposed).toMatchObject({
+        advanceYears: years,
+        delayYears: years
+      })
+    }
+  )
+
   test('gives a template upload saved before lost habitats were recorded both outcomes on its next edit', () => {
     const rederived = rederivePostInterventionFromBaseline(
       { template: TEMPLATE, watercourses: [encroached()] },

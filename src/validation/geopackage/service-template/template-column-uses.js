@@ -200,11 +200,11 @@ const CONDITION_AND_SIGNIFICANCE = {
 const timingUses = (advanceColumn, delayColumn) => ({
   [advanceColumn]: used([CALCULATION, VALIDATION, DISPLAY], {
     ...proposedValue('advanceYears'),
-    note: 'Years, with 30+ read as 30; read as 0 when blank while the delay is above 0. With both set, the habitat is saved Incomplete.'
+    note: 'Years, with 30+ read as 30; read as 0 when blank on a Created or Enhanced habitat. With both set, the habitat is saved Incomplete.'
   }),
   [delayColumn]: used([CALCULATION, VALIDATION, DISPLAY], {
     ...proposedValue('delayYears'),
-    note: 'Years, with 30+ read as 30; read as 0 when blank while the advance is above 0.'
+    note: 'Years, with 30+ read as 30; read as 0 when blank on a Created or Enhanced habitat.'
   })
 })
 

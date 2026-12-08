@@ -192,7 +192,9 @@ describeServiceTemplate(
       expect(encroached.proposed.advanceYears).toBe(10)
     })
 
-    it('saves an encroachment-only change with no years in advance Incomplete', async () => {
+    // BMD-1207 AC5, which supersedes BMD-1083 AC17: the blank is 0 years, so
+    // the row is no longer Incomplete for want of an advance.
+    it('saves an encroachment-only change with no years in advance as created 0 years in advance', async () => {
       const project = await createProject('Lineage encroachment no advance')
 
       const res = await uploadCombined(project.id, ENCROACHMENT_NO_ADVANCE)
@@ -200,8 +202,12 @@ describeServiceTemplate(
       expect(res.result).toEqual({ valid: true, errors: [] })
       const { watercourses } = (await fetchProject(project.id)).postIntervention
       const encroached = byRef(watercourses, 'R004')
-      expect(encroached.status).toBe(INCOMPLETE)
-      expect(encroached.proposed.advanceYears).toBeNull()
+      expect(encroached.status).toBe(COMPLETE)
+      expect(encroached.units).toBeGreaterThan(0)
+      expect(encroached.proposed).toMatchObject({
+        advanceYears: 0,
+        delayYears: 0
+      })
     })
 
     it('saves a habitat whose years in advance are text, from an older template copy, Incomplete with no advance', async () => {
