@@ -60,16 +60,18 @@ function findBaselineWatercourse(feature, index) {
 }
 
 /**
- * The baseline units for the length an Enhanced watercourse enhances: its
- * baseline watercourse's units × (length being enhanced ÷ baseline length).
- * The length being enhanced is the one it was priced against, so a drawn
- * length longer or shorter than that does not change it.
+ * The baseline units an Enhanced watercourse is compared with: its baseline
+ * watercourse's units × (the shorter of the length being enhanced and the
+ * drawn length ÷ baseline length). The length being enhanced is the share of
+ * the baseline it was priced against. A watercourse drawn longer (re-meandered)
+ * is capped at that share, so its extra length does not raise the figure; one
+ * drawn shorter counts only what is drawn, the rest being lost.
  *
  * @returns {number | null} null when the baseline cannot be found or priced
  */
 function baselineUnitsForLengthBeingEnhanced(feature, lengths, index) {
   const parent = findBaselineWatercourse(feature, index)
-  if (!Number.isFinite(parent?.units)) {
+  if (!Number.isFinite(parent?.units) || !hasPositiveSize(feature)) {
     return null
   }
   let enhancedKm
@@ -78,12 +80,31 @@ function baselineUnitsForLengthBeingEnhanced(feature, lengths, index) {
   } catch {
     return null
   }
-  return (parent.units * enhancedKm) / pricedLengthKm(parent.sizeMetres)
+  const comparedKm = Math.min(enhancedKm, pricedLengthKm(feature.sizeMetres))
+  return (parent.units * comparedKm) / pricedLengthKm(parent.sizeMetres)
 }
 
 /**
- * Only an Enhanced watercourse that passed the enhancement rules (BMD-820) and
- * was priced is checked. One that broke a rule had its proposed attributes
+ * The baseline units an Enhanced watercourse's units are compared with, for
+ * one watercourse: see baselineUnitsForLengthBeingEnhanced.
+ *
+ * @param {object} feature a post-intervention watercourse
+ * @param {Map<string, number> | undefined} lengths the baseline lengths it was
+ *   priced against, with the Enhanced shares (withEnhancedWatercourseShares)
+ * @param {object[] | undefined} baselineWatercourses the stored baseline's
+ * @returns {number | null} null when the baseline cannot be found or priced
+ */
+export function comparedBaselineUnits(feature, lengths, baselineWatercourses) {
+  return baselineUnitsForLengthBeingEnhanced(
+    feature,
+    lengths,
+    indexBaselineWatercourses(baselineWatercourses ?? [])
+  )
+}
+
+/**
+ * Only an Enhanced watercourse that passed the enhancement rules and was
+ * priced is checked. One that broke a rule had its proposed attributes
  * nulled; one missing an attribute its units need has none.
  */
 function isCheckable(feature) {
@@ -97,8 +118,7 @@ function isCheckable(feature) {
 
 /**
  * @param {object} feature a post-intervention watercourse
- * @param {Map<string, number>} lengths the baseline lengths the watercourses
- *   were priced against, with the Enhanced shares (withEnhancedWatercourseShares)
+ * @param {Map<string, number> | undefined} lengths
  * @param {ReturnType<typeof indexBaselineWatercourses>} index
  * @returns {boolean}
  */
@@ -119,9 +139,9 @@ function hasEnhancementUnitLoss(feature, lengths, index) {
 
 /**
  * Sets `enhancementUnitLoss` on every post-intervention watercourse: true on an
- * Enhanced one whose units are less than the baseline units for the length
- * being enhanced, false on every other. Runs after pricing, with the lengths
- * the watercourses were priced against. Changes no units or status.
+ * Enhanced one whose units are less than the baseline units it is compared
+ * with, false on every other. Runs after pricing, with the lengths the
+ * watercourses were priced against. Changes no units or status.
  *
  * @param {object[] | undefined} watercourses the post-intervention watercourses
  * @param {Map<string, number> | undefined} lengths

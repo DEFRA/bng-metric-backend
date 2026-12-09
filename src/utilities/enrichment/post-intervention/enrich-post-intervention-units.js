@@ -25,6 +25,41 @@ import { applyPostInterventionOrangeFlags } from './post-intervention-orange-fla
 import { applyWatercourseEnhancementUnitLoss } from './watercourse-enhancement-unit-loss.js'
 
 /**
+ * Prices every post-intervention watercourse, each Enhanced part of a split
+ * watercourse against its share of the parent, which depends on its siblings,
+ * then sets each one's enhancement unit loss against the same lengths.
+ *
+ * @param {object[] | undefined} watercourses
+ * @param {{ warn: (msg: string) => void }} logger
+ * @param {{ baselineLengthByRef?: Map<string, number>, baselineDocument?: object }} options
+ */
+function enrichPostInterventionWatercourses(
+  watercourses,
+  logger,
+  { baselineLengthByRef, baselineDocument }
+) {
+  if (!Array.isArray(watercourses) || watercourses.length === 0) {
+    return
+  }
+  const watercourseLengths = withEnhancedWatercourseShares(
+    baselineLengthByRef,
+    watercourses
+  )
+  for (const watercourse of watercourses) {
+    enrichPostInterventionWatercourseWithUnits(
+      watercourse,
+      logger,
+      watercourseLengths
+    )
+  }
+  applyWatercourseEnhancementUnitLoss(
+    watercourses,
+    watercourseLengths,
+    baselineDocument?.watercourses
+  )
+}
+
+/**
  * Mutates `postInterventionDocument`: for each feature, enriches the `proposed`
  * sub-object with units and scores from the appropriate post-intervention engine
  * function (selected by `retentionCategory`), and enriches the `baseline`
@@ -79,30 +114,11 @@ export function enrichPostInterventionDocumentWithUnits(
       )
     }
   }
-  if (
-    Array.isArray(postInterventionDocument?.watercourses) &&
-    postInterventionDocument.watercourses.length > 0
-  ) {
-    // Each Enhanced part of a split watercourse is priced against its share
-    // of the parent, which depends on its siblings (BMD-1212).
-    const watercourseLengths = withEnhancedWatercourseShares(
-      baselineLengthByRef,
-      postInterventionDocument.watercourses
-    )
-    for (const watercourse of postInterventionDocument.watercourses) {
-      enrichPostInterventionWatercourseWithUnits(
-        watercourse,
-        logger,
-        watercourseLengths
-      )
-    }
-    // Against the same lengths they were priced on.
-    applyWatercourseEnhancementUnitLoss(
-      postInterventionDocument.watercourses,
-      watercourseLengths,
-      baselineDocument?.watercourses
-    )
-  }
+  enrichPostInterventionWatercourses(
+    postInterventionDocument?.watercourses,
+    logger,
+    { baselineLengthByRef, baselineDocument }
+  )
 
   summarizeFeatureSetUnitsTotals(postInterventionDocument)
   applyPostInterventionOrangeFlags(postInterventionDocument)

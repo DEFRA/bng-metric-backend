@@ -7,7 +7,13 @@ import { calculateWatercourseBaseline } from 'bng-library/metric'
 
 import { rejectInvalidEnhancements } from '../../../validation/geopackage/post-intervention/reject-invalid-enhancements.js'
 import { enrichPostInterventionDocumentWithUnits } from './enrich-post-intervention-units.js'
+import {
+  buildBaselineLinearLengthByRef,
+  withEnhancedWatercourseShares
+} from './linear-baseline-length-by-ref.js'
 import { postInterventionEnrichOptions } from './post-intervention-enrich-options.js'
+import { rederivePostInterventionFromBaseline } from './resync-post-intervention-baseline.js'
+import { comparedBaselineUnits } from './watercourse-enhancement-unit-loss.js'
 
 const PARENT_ID = '11111111-1111-4111-8111-111111111111'
 const NO_ENCROACHMENT = {
@@ -24,8 +30,11 @@ const MAJOR_ENCROACHMENT = {
   riparianEncroachment: 'Major/Major'
 }
 
-/** The baseline "R001": 100 m of Ditches in Moderate condition, priced. */
-function baselineWatercourse() {
+/**
+ * The baseline "R001": 100 m of Ditches in Moderate condition, priced, with
+ * no encroachment unless given another.
+ */
+function baselineWatercourse(encroachment = NO_ENCROACHMENT) {
   return {
     featureId: PARENT_ID,
     ref: 'R001',
@@ -33,13 +42,13 @@ function baselineWatercourse() {
     condition: 'Moderate',
     strategicSignificance: LOW,
     sizeMetres: PARENT_METRES,
-    ...NO_ENCROACHMENT,
+    ...encroachment,
     units: calculateWatercourseBaseline(
       PARENT_METRES / METRES_PER_KM,
       'Ditches',
       'Moderate',
-      NO_ENCROACHMENT.watercourseEncroachment,
-      NO_ENCROACHMENT.riparianEncroachment
+      encroachment.watercourseEncroachment,
+      encroachment.riparianEncroachment
     ).units,
     status: 'Complete'
   }
@@ -80,8 +89,10 @@ function part(retentionCategory, sizeMetres, proposed = {}) {
 }
 
 /** Enrich, as an import does after the enhancement rules have run. */
-function importWatercourses(watercourses, parent = baselineWatercourse()) {
-  const baseline = { watercourses: [parent] }
+function importWatercourses(watercourses, ...parents) {
+  const baseline = {
+    watercourses: parents.length > 0 ? parents : [baselineWatercourse()]
+  }
   const doc = { habitats: [], hedgerows: [], watercourses }
   rejectInvalidEnhancements(doc)
   enrichPostInterventionDocumentWithUnits(
@@ -168,9 +179,9 @@ describe('the watercourse enhancement unit loss error', () => {
       expect(retained.enhancementUnitLoss).toBe(false)
     })
 
-    it('compares an Enhanced watercourse drawn shorter with the whole length it enhances', () => {
-      // Lost length is not deducted: 50 m drawn of a 100 m baseline is
-      // compared with the whole baseline's units.
+    it('compares an Enhanced watercourse drawn shorter with its drawn length, the rest being lost', () => {
+      // 50 m drawn of a 100 m baseline is compared with half the baseline's
+      // units, which its units exceed, though they fall short of the whole.
       const parent = baselineWatercourse()
       const enhanced = part('Enhanced', 50)
 
@@ -178,7 +189,164 @@ describe('the watercourse enhancement unit loss error', () => {
 
       expect(enhanced.status).toBe('Complete')
       expect(enhanced.units).toBeLessThan(parent.units)
+      expect(enhanced.units).toBeGreaterThan(parent.units * 0.5)
+      expect(enhanced.enhancementUnitLoss).toBe(false)
+    })
+
+    it('raises it on a watercourse drawn shorter whose units fall below its drawn length', () => {
+      const parent = baselineWatercourse()
+      const enhanced = part('Enhanced', 50, MAJOR_ENCROACHMENT)
+
+      importWatercourses([enhanced], parent)
+
+      expect(enhanced.units).toBeLessThan(parent.units * 0.5)
       expect(enhanced.enhancementUnitLoss).toBe(true)
+    })
+
+    it('checks each of unequal Enhanced siblings against its own share', () => {
+      // 30 m and 70 m share the 100 m by drawn length: 30% and 70% of the
+      // baseline's units. Only the encroached one falls below its share.
+      const parent = baselineWatercourse()
+      const clear = part('Enhanced', 30)
+      const encroached = part('Enhanced', 70, MAJOR_ENCROACHMENT)
+
+      importWatercourses([clear, encroached], parent)
+
+      expect(clear.units).toBeGreaterThan(parent.units * 0.3)
+      expect(clear.enhancementUnitLoss).toBe(false)
+      expect(encroached.units).toBeLessThan(parent.units * 0.7)
+      expect(encroached.units).toBeGreaterThan(parent.units * 0.3)
+      expect(encroached.enhancementUnitLoss).toBe(true)
+    })
+
+    it('finds a linked watercourse’s baseline by its parent, not its ref', () => {
+      // The child carries the other baseline's ref. Looked up by ref, each
+      // would be compared with the wrong baseline's units.
+      const OTHER_ID = '33333333-3333-4333-8333-333333333333'
+      const parent = baselineWatercourse()
+      const other = {
+        ...baselineWatercourse(),
+        featureId: OTHER_ID,
+        ref: 'R002',
+        units: parent.units * 10
+      }
+      const toParent = { ...part('Enhanced', PARENT_METRES), ref: 'R002' }
+      const toOther = {
+        ...part('Enhanced', PARENT_METRES),
+        parentFeatureId: OTHER_ID,
+        ref: 'R001'
+      }
+
+      importWatercourses([toParent, toOther], parent, other)
+
+      expect(toParent.enhancementUnitLoss).toBe(false)
+      expect(toOther.units).toBeLessThan(other.units)
+      expect(toOther.enhancementUnitLoss).toBe(true)
+    })
+
+    it('compares a legacy watercourse with no parent, beside a Retained one, with its whole baseline up to its drawn length', () => {
+      // A legacy upload has no shares: it matches by ref, and the Retained
+      // 40 m takes nothing from the 60 m Enhanced part's baseline figure.
+      const parent = baselineWatercourse()
+      const retained = part('Retained', 40)
+      const enhanced = part('Enhanced', 60, MAJOR_ENCROACHMENT)
+      delete retained.parentFeatureId
+      delete enhanced.parentFeatureId
+
+      importWatercourses([retained, enhanced], parent)
+
+      expect(enhanced.status).toBe('Complete')
+      expect(enhanced.units).toBeLessThan(parent.units * 0.6)
+      expect(enhanced.enhancementUnitLoss).toBe(true)
+      expect(retained.enhancementUnitLoss).toBe(false)
+    })
+  })
+
+  // The ticket's worked examples, for a 100 m baseline ditch worth 2.00 units.
+  describe('the baseline units compared with: the shorter of the share and the drawn length', () => {
+    const WORKED_UNITS = 2
+
+    function compared(...sizes) {
+      const parent = { ...baselineWatercourse(), units: WORKED_UNITS }
+      const parts = sizes.map(([category, metres]) => part(category, metres))
+      const lengths = withEnhancedWatercourseShares(
+        buildBaselineLinearLengthByRef([], [parent]),
+        parts
+      )
+      return parts
+        .filter((feature) => feature.retentionCategory === 'Enhanced')
+        .map((feature) => comparedBaselineUnits(feature, lengths, [parent]))
+    }
+
+    it.each([
+      ['one part drawn at 100 m', [['Enhanced', 100]], [2]],
+      ['one part re-meandered to 150 m', [['Enhanced', 150]], [2]],
+      ['one part drawn at 60 m', [['Enhanced', 60]], [1.2]],
+      [
+        'a Retained 40 m and an Enhanced part re-meandered to 80 m',
+        [
+          ['Retained', 40],
+          ['Enhanced', 80]
+        ],
+        [1.2]
+      ],
+      [
+        'two parts drawn at 30 m and 50 m',
+        [
+          ['Enhanced', 30],
+          ['Enhanced', 50]
+        ],
+        [0.6, 1]
+      ],
+      [
+        'a straight 30 m part and one re-meandered to 120 m',
+        [
+          ['Enhanced', 30],
+          ['Enhanced', 120]
+        ],
+        [0.4, 1.6]
+      ]
+    ])('%s', (_case, sizes, expected) => {
+      const units = compared(...sizes)
+      expect(units).toHaveLength(expected.length)
+      units.forEach((value, i) => expect(value).toBeCloseTo(expected[i], 10))
+    })
+  })
+
+  describe('after a baseline edit', () => {
+    it('is checked again against the edited baseline’s units', () => {
+      // Imported over a heavily encroached baseline, the enhancement gains;
+      // the baseline edited to no encroachment is worth more than it.
+      const encroachedParent = baselineWatercourse(MAJOR_ENCROACHMENT)
+      const enhanced = {
+        ...part('Enhanced', PARENT_METRES, MAJOR_ENCROACHMENT),
+        templateTable: 'Watercourses',
+        baseline: { ...part('Enhanced', 0).baseline, ...MAJOR_ENCROACHMENT }
+      }
+      const doc = {
+        template: 'bng-service',
+        habitats: [],
+        hedgerows: [],
+        watercourses: [enhanced]
+      }
+      const previousBaseline = { watercourses: [encroachedParent] }
+      enrichPostInterventionDocumentWithUnits(
+        doc,
+        undefined,
+        postInterventionEnrichOptions(previousBaseline)
+      )
+      expect(enhanced.enhancementUnitLoss).toBe(false)
+
+      const editedParent = baselineWatercourse()
+      const rederived = rederivePostInterventionFromBaseline(doc, {
+        baseline: { watercourses: [editedParent] },
+        previousBaseline
+      })
+
+      const [edited] = rederived.watercourses
+      expect(edited.status).toBe('Complete')
+      expect(edited.units).toBeLessThan(editedParent.units)
+      expect(edited.enhancementUnitLoss).toBe(true)
     })
   })
 

@@ -5,6 +5,7 @@ import { clearEngineDerivedProposedFields } from '../../../utilities/enrichment/
 import { NO_OP_LOGGER } from '../../../utilities/enrichment/shared/enrich-units-shared.js'
 import { HABITAT_STATUS } from '../../../services/upload/habitat-status.js'
 import { renamedParentFeatureId } from '../../../utilities/enrichment/post-intervention/resync-post-intervention-baseline.js'
+import { applyWatercourseEnhancementUnitLoss } from '../../../utilities/enrichment/post-intervention/watercourse-enhancement-unit-loss.js'
 
 export function recomputeCreatedWatercourseEdit(existing, edits) {
   const feature = withRootRetentionCategory(structuredClone(existing))
@@ -76,6 +77,14 @@ export function recomputeEnhancedWatercourseEdit(
     feature,
     NO_OP_LOGGER,
     baselineLengthByRef
+  )
+  // Checked against the baseline it was just priced on, before its ref takes
+  // the edit. A BNG Service template edit re-derives the whole document
+  // afterwards, which checks it again with its share of a split parent.
+  applyWatercourseEnhancementUnitLoss(
+    [feature],
+    baselineLengthByRef,
+    baselineWatercourses
   )
   feature.ref = ref
   if (feature.status === HABITAT_STATUS.INCOMPLETE) {
