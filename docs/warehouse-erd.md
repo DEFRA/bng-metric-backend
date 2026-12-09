@@ -12,7 +12,7 @@ and what those keys guarantee.
 
 Column-level detail — descriptions, constraints, nullability — lives in the [`data dictionary`](https://github.com/DEFRA/bng-metric-backend/blob/main/data-dictionary/data-dictionary.md). This page covers structure and identity.
 
-**26 tables**, mapping 503 schema fields.
+**26 tables**, mapping 504 schema fields.
 
 ## Diagram
 
@@ -975,7 +975,7 @@ hedgerows in the postIntervention document. 38 column(s) mapped from the JSON do
 
 ### `post_intervention_watercourses`
 
-watercourses in the postIntervention document. 47 column(s) mapped from the JSON document.
+watercourses in the postIntervention document. 48 column(s) mapped from the JSON document.
 
 | Column                                       | Type      | Key | Template    | JSON path                                                                 | Notes                                                                            |
 | -------------------------------------------- | --------- | --- | ----------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -994,6 +994,7 @@ watercourses in the postIntervention document. 47 column(s) mapped from the JSON
 | `orange_flags`                               | `text[]`  |     | Both        | `postIntervention.watercourses[].orangeFlags[]`                           |                                                                                  |
 | `status`                                     | `text`    |     | Both        | `postIntervention.watercourses[].status`                                  |                                                                                  |
 | `comment`                                    | `text`    |     | Both        | `postIntervention.watercourses[].comment`                                 |                                                                                  |
+| `enhancement_unit_loss`                      | `boolean` |     | Both        | `postIntervention.watercourses[].enhancementUnitLoss`                     |                                                                                  |
 | `baseline_type`                              | `text`    |     | Both        | `postIntervention.watercourses[].baseline.type`                           |                                                                                  |
 | `baseline_condition`                         | `text`    |     | Both        | `postIntervention.watercourses[].baseline.condition`                      |                                                                                  |
 | `baseline_condition_score`                   | `numeric` |     | Both        | `postIntervention.watercourses[].baseline.conditionScore`                 |                                                                                  |
