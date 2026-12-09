@@ -1,10 +1,15 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest'
-import { calculateEnhancedWatercoursePostIntervention } from 'bng-library/metric'
+import {
+  calculateEnhancedWatercoursePostIntervention,
+  calculateWatercourseBaseline
+} from 'bng-library/metric'
 import { validateCreatedWatercourseEdit } from './created-watercourse-edit.js'
 import { applyFeatureUpdate } from '../utilities/features/apply-feature-update.js'
 import { updatePostInterventionWatercourse } from './habitats.js'
 import { setProjectFeature } from '../db/persist-project.js'
 import { postInterventionWatercourseSchema } from '../validation/post-intervention/project-post-intervention-schema.js'
+import { enrichPostInterventionDocumentWithUnits } from '../utilities/enrichment/post-intervention/enrich-post-intervention-units.js'
+import { postInterventionEnrichOptions } from '../utilities/enrichment/post-intervention/post-intervention-enrich-options.js'
 
 vi.mock('../db/persist-project.js', () => ({ setProjectFeature: vi.fn() }))
 vi.mock('../db/feature-geometry-refs.js', () => ({ setGeometryRefs: vi.fn() }))
@@ -338,5 +343,137 @@ describe('BMD-1047 Enhanced watercourse edits', () => {
       status: 'Incomplete'
     })
     expect(result.feature).not.toHaveProperty('parentFeatureId')
+  })
+})
+
+describe('the watercourse enhancement unit loss error after an edit', () => {
+  const NO_ENCROACHMENT = {
+    watercourseEncroachment: 'No Encroachment',
+    riparianEncroachment: 'No Encroachment/No Encroachment'
+  }
+  const MAJOR_ENCROACHMENT = {
+    watercourseEncroachment: 'Major',
+    riparianEncroachment: 'Major/Major'
+  }
+  const PARENT_ID = '11111111-1111-4111-8111-111111111111'
+  const RETAINED_ID = '22222222-2222-4222-8222-000000000001'
+  const ENHANCED_ID = '22222222-2222-4222-8222-000000000002'
+  const PARENT_METRES = 100
+  const PARENT_KM = 0.1
+  const RETAINED_METRES = 40
+  const ENHANCED_METRES = 90
+  const ditches = {
+    type: 'Ditches',
+    condition: 'Moderate',
+    strategicSignificance: 'Low',
+    ...NO_ENCROACHMENT
+  }
+  const parent = {
+    featureId: PARENT_ID,
+    ref: 'R001',
+    sizeMetres: PARENT_METRES,
+    ...ditches,
+    units: calculateWatercourseBaseline(
+      PARENT_KM,
+      'Ditches',
+      'Moderate',
+      NO_ENCROACHMENT.watercourseEncroachment,
+      NO_ENCROACHMENT.riparianEncroachment
+    ).units,
+    status: 'Complete'
+  }
+
+  function part(id, retentionCategory, sizeMetres, proposed) {
+    return {
+      featureId: id,
+      parentFeatureId: PARENT_ID,
+      templateTable: 'Watercourses',
+      ref: 'R001',
+      retentionCategory,
+      properties: {},
+      sizeMetres,
+      units: null,
+      status: 'Incomplete',
+      baseline: { ...ditches },
+      proposed
+    }
+  }
+
+  /**
+   * A BNG Service template watercourse kept 40 m of its 100 m baseline and
+   * re-meandered the rest into 90 m, imported with the given encroachment.
+   */
+  function importSplit(encroachment) {
+    const baselineDocument = { watercourses: [parent] }
+    const postIntervention = {
+      template: 'bng-service',
+      habitats: [],
+      hedgerows: [],
+      watercourses: [
+        part(RETAINED_ID, 'Retained', RETAINED_METRES, { ...ditches }),
+        part(ENHANCED_ID, 'Enhanced', ENHANCED_METRES, {
+          ...ditches,
+          condition: 'Good',
+          advanceYears: 0,
+          delayYears: 0,
+          ...encroachment
+        })
+      ]
+    }
+    enrichPostInterventionDocumentWithUnits(
+      postIntervention,
+      undefined,
+      postInterventionEnrichOptions(baselineDocument)
+    )
+    return { baselineDocument, postIntervention }
+  }
+
+  function editEncroachment(imported, encroachment) {
+    const { baselineDocument, postIntervention } = imported
+    const stored = postIntervention.watercourses[1]
+    return applyFeatureUpdate(
+      { baseline: baselineDocument, postIntervention },
+      {
+        featureId: ENHANCED_ID,
+        edits: validateCreatedWatercourseEdit(stored, {
+          ref: 'R001',
+          habitatType: 'Ditches',
+          condition: 'Good',
+          strategicSignificance: 'Low',
+          advanceYears: 0,
+          delayYears: 0,
+          ...encroachment
+        }),
+        documentKey: 'postIntervention',
+        expectedType: 'watercourse',
+        baseline: baselineDocument
+      }
+    )
+  }
+
+  test('an edit that lifts the units above the baseline clears it', () => {
+    const imported = importSplit(MAJOR_ENCROACHMENT)
+    expect(imported.postIntervention.watercourses[1].enhancementUnitLoss).toBe(
+      true
+    )
+
+    const result = editEncroachment(imported, NO_ENCROACHMENT)
+
+    expect(result.status).toBe('ok')
+    expect(result.feature.status).toBe('Complete')
+    expect(result.feature.enhancementUnitLoss).toBe(false)
+  })
+
+  test('an edit that takes the units below the baseline raises it', () => {
+    const imported = importSplit(NO_ENCROACHMENT)
+    expect(imported.postIntervention.watercourses[1].enhancementUnitLoss).toBe(
+      false
+    )
+
+    const result = editEncroachment(imported, MAJOR_ENCROACHMENT)
+
+    expect(result.status).toBe('ok')
+    expect(result.feature.status).toBe('Complete')
+    expect(result.feature.enhancementUnitLoss).toBe(true)
   })
 })
