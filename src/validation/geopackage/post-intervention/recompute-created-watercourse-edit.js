@@ -80,7 +80,10 @@ export function recomputeEnhancedWatercourseEdit(
   )
   // Checked against the baseline it was just priced on, before its ref takes
   // the edit. A BNG Service template edit re-derives the whole document
-  // afterwards, which checks it again with its share of a split parent.
+  // afterwards, which checks it again with its share of a split parent. The
+  // rule an import found broken no longer applies: the edit replaced the
+  // values that broke it, and was checked against the rules itself.
+  delete feature.invalidEnhancement
   applyWatercourseEnhancementUnitLoss(
     [feature],
     baselineLengthByRef,

@@ -536,6 +536,24 @@ describe('the watercourse enhancement unit loss error after an edit', () => {
       expect(result.feature.enhancementUnitLoss).toBe(true)
     })
 
+    test('an edit that makes a rejected enhancement valid, with a loss, raises it', () => {
+      const imported = importLegacy(MAJOR_ENCROACHMENT)
+      const [stored] = imported.postIntervention.watercourses
+      // As an import leaves an enhancement that broke a rule.
+      stored.invalidEnhancement = 'medium-watercourse'
+      stored.status = 'Incomplete'
+      stored.units = null
+      stored.enhancementUnitLoss = false
+
+      const result = editEncroachment(imported, MAJOR_ENCROACHMENT)
+
+      expect(result.status).toBe('ok')
+      expect(result.feature).not.toHaveProperty('invalidEnhancement')
+      expect(result.feature.status).toBe('Complete')
+      expect(result.feature.units).toBeLessThan(parent.units)
+      expect(result.feature.enhancementUnitLoss).toBe(true)
+    })
+
     test('an edit that leaves the units uncalculated clears it', () => {
       const imported = importLegacy(MAJOR_ENCROACHMENT)
 
