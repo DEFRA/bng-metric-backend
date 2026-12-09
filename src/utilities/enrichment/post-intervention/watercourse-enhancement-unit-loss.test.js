@@ -219,6 +219,33 @@ describe('the watercourse enhancement unit loss error', () => {
       expect(encroached.enhancementUnitLoss).toBe(true)
     })
 
+    it.each([
+      ['breaks the enhancement rules', { condition: 'Poor' }],
+      ['is missing an attribute its units need', { riparianEncroachment: null }]
+    ])(
+      'keeps an ineligible sibling’s share when one %s',
+      (_case, ineligibleProposed) => {
+        // 30 m and 140 m share the 100 m by drawn length, so the re-meandered
+        // 140 m part is compared with 140/170 of the baseline's units (0.66),
+        // which its 0.77 exceeds. Leaving out the ineligible 30 m would give
+        // it the whole baseline's 0.80, and an error.
+        const parent = baselineWatercourse()
+        const ineligible = part('Enhanced', 30, ineligibleProposed)
+        const remeandered = part('Enhanced', 140, {
+          watercourseEncroachment: 'Major'
+        })
+
+        importWatercourses([ineligible, remeandered], parent)
+
+        expect(ineligible.status).toBe('Incomplete')
+        expect(ineligible.enhancementUnitLoss).toBe(false)
+        expect(remeandered.status).toBe('Complete')
+        expect(remeandered.units).toBeGreaterThan((parent.units * 140) / 170)
+        expect(remeandered.units).toBeLessThan(parent.units)
+        expect(remeandered.enhancementUnitLoss).toBe(false)
+      }
+    )
+
     it('finds a linked watercourse’s baseline by its parent, not its ref', () => {
       // The child carries the other baseline's ref. Looked up by ref, each
       // would be compared with the wrong baseline's units.
