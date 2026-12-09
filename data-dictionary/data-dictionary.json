@@ -7743,6 +7743,18 @@
       "template": "both"
     },
     {
+      "path": "postIntervention.watercourses[].enhancementUnitLoss",
+      "type": "boolean",
+      "required": false,
+      "nullable": false,
+      "emptyStringAllowed": false,
+      "enumValues": [],
+      "constraints": [],
+      "openMap": false,
+      "description": "The watercourse enhancement unit loss error: true on an Enhanced watercourse whose units are less than the baseline units for the length being enhanced, false otherwise. The length being enhanced is the baseline length the watercourse was priced against (its baseline watercourse less any Retained parts, shared between several Enhanced parts by drawn length), and its baseline units are the baseline watercourse's units pro-rated to it. Equal units raise no error. Only checked when the enhancement passed the enhancement rules (invalidEnhancement absent) and its units were calculated; it is false otherwise. An error, not an orange flag: the habitat stays Complete and its units count in the totals and trading rules. Set on import and when a baseline edit re-derives the document; an edit to the watercourse itself leaves it as it was. Absent on a project saved before the check existed until it is uploaded again.",
+      "template": "both"
+    },
+    {
       "path": "postIntervention.watercourses[].baseline",
       "type": "object",
       "required": false,

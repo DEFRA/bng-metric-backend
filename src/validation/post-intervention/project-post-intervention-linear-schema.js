@@ -85,6 +85,9 @@ export const postInterventionWatercourseSchema = Joi.object({
     geometryRow: 'bng.post_intervention_watercourses',
     layer: 'watercourses'
   }),
+  enhancementUnitLoss: Joi.boolean().description(
+    "The watercourse enhancement unit loss error: true on an Enhanced watercourse whose units are less than the baseline units for the length being enhanced, false otherwise. The length being enhanced is the baseline length the watercourse was priced against (its baseline watercourse less any Retained parts, shared between several Enhanced parts by drawn length), and its baseline units are the baseline watercourse's units pro-rated to it. Equal units raise no error. Only checked when the enhancement passed the enhancement rules (invalidEnhancement absent) and its units were calculated; it is false otherwise. An error, not an orange flag: the habitat stays Complete and its units count in the totals and trading rules. Set on import and when a baseline edit re-derives the document; an edit to the watercourse itself leaves it as it was. Absent on a project saved before the check existed until it is uploaded again."
+  ),
   baseline: Joi.object({
     type: shortFileText().description(
       'Baseline watercourse type from Baseline River Type column.'

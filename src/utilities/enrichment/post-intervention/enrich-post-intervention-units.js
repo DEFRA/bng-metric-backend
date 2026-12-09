@@ -22,6 +22,7 @@ import { enrichPostInterventionAreaTradingRules } from './enrich-post-interventi
 import { enrichPostInterventionWatercourseTradingRules } from './enrich-post-intervention-watercourse-trading-rules.js'
 import { enrichPostInterventionHedgerowTradingRules } from './enrich-post-intervention-hedgerow-trading-rules.js'
 import { applyPostInterventionOrangeFlags } from './post-intervention-orange-flags.js'
+import { applyWatercourseEnhancementUnitLoss } from './watercourse-enhancement-unit-loss.js'
 
 /**
  * Mutates `postInterventionDocument`: for each feature, enriches the `proposed`
@@ -95,6 +96,12 @@ export function enrichPostInterventionDocumentWithUnits(
         watercourseLengths
       )
     }
+    // Against the same lengths they were priced on.
+    applyWatercourseEnhancementUnitLoss(
+      postInterventionDocument.watercourses,
+      watercourseLengths,
+      baselineDocument?.watercourses
+    )
   }
 
   summarizeFeatureSetUnitsTotals(postInterventionDocument)
