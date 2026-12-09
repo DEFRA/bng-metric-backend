@@ -108,10 +108,12 @@ export const featureEditPayload = Joi.object({
   watercourseEncroachment: dropDownChoice(),
   riparianEncroachment: dropDownChoice(),
   // An individual tree's size class. Optional: a save that leaves it out keeps
-  // the stored size. It cannot be cleared, as a tree's area comes from it.
+  // the stored size. A blank or null one clears it: the tree keeps its area
+  // but is Incomplete, with no units (BMD-1117, BMD-1129).
   treeSize: Joi.string()
     .trim()
     .valid(...TREE_SIZES)
+    .allow(null, '')
     .optional(),
   // Free-text supporting information (BMD-1112). Optional: a save that leaves
   // it out keeps the stored comment. The page validates first; this only

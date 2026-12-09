@@ -679,11 +679,13 @@ describe('updateFeature handler - a tree’s size class (BMD-1172)', () => {
     expect(setProjectFeature).not.toHaveBeenCalled()
   })
 
-  test('takes a size class the Metric has, and refuses one it does not', () => {
+  test('takes a size class the Metric has, or none, and refuses one it does not', () => {
     const schema = updateFeature.options.validate.payload
     expect(schema.validate({ treeSize: 'Very large' }).error).toBeUndefined()
     expect(schema.validate({ treeSize: 'Huge' }).error).toBeDefined()
-    expect(schema.validate({ treeSize: '' }).error).toBeDefined()
+    // BMD-1117: a blank or null size class clears the stored one.
+    expect(schema.validate({ treeSize: '' }).error).toBeUndefined()
+    expect(schema.validate({ treeSize: null }).error).toBeUndefined()
   })
 })
 
