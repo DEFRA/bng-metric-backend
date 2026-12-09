@@ -172,17 +172,25 @@ describe('BMD-1060 persisted GeoPackage combinations', () => {
 
   it.each([
     ['Created', "'2'", "'3'", null, null],
-    ['Created', 'NULL', 'NULL', null, null],
+    ['Created', 'NULL', 'NULL', 0, 0],
+    ['Created', 'NULL', "'3'", 0, 3],
+    ['Created', "'2'", 'NULL', 2, 0],
+    ['Created', "' '", "' '", 0, 0],
     ['Enhanced', "'2'", "'3'", null, null],
-    ['Enhanced', 'NULL', 'NULL', null, null],
+    ['Enhanced', 'NULL', 'NULL', 0, 0],
+    ['Enhanced', 'NULL', "'3'", 0, 3],
+    ['Enhanced', "'2'", 'NULL', 2, 0],
     ['Retained', "'2'", "'0'", null, null],
+    ['Retained', 'NULL', 'NULL', null, null],
     ['Lost', "'2'", "'0'", 2, 0],
     ['Lost', "'0'", "'3'", 0, 3],
     ['Lost', "'0'", "'0'", 0, 0],
     ['Lost', "'2'", "'3'", null, null],
-    ['Lost', 'NULL', 'NULL', null, null]
+    ['Lost', 'NULL', 'NULL', 0, 0]
   ])(
-    'AC3-AC5 persist timing for %s (%s, %s)',
+    // BMD-1207: a blank advance or delay on a Created or Enhanced habitat is
+    // saved as 0, where BMD-1060 AC4 kept it null.
+    'AC3-AC5 and BMD-1207 persist timing for %s (%s, %s)',
     async (retention, advance, delay, expectedAdvance, expectedDelay) => {
       const project = await createProject(`BMD-1060 timing ${retention}`)
       const upload = await changedFixture([

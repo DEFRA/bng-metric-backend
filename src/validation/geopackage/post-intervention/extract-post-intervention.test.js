@@ -1044,7 +1044,7 @@ describe('extractPostIntervention — individual tree nested structure', () => {
     })
 
     expect(out.document.trees[0].proposed).toEqual(
-      expect.objectContaining({ advanceYears: 2, delayYears: null })
+      expect.objectContaining({ advanceYears: 2, delayYears: 0 })
     )
   })
 
@@ -1097,7 +1097,7 @@ describe('extractPostIntervention — individual tree nested structure', () => {
     })
 
     expect(out.document.trees[0].proposed).toEqual(
-      expect.objectContaining({ advanceYears: null, delayYears: 3 })
+      expect.objectContaining({ advanceYears: 0, delayYears: 3 })
     )
   })
 

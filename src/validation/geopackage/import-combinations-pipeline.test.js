@@ -105,6 +105,23 @@ function importRows(rawLayer, rows, documentKey = 'postIntervention') {
   return result.document
 }
 
+/**
+ * BMD-1207: a null, whitespace-only or missing advance or delay on a Created
+ * or Enhanced habitat is saved as 0. Each is [advance, delay, saved advance,
+ * saved delay]; undefined stands for a column the file does not have.
+ */
+const BLANK_TIMING_CASES = [
+  [null, null, 0, 0],
+  [null, '0', 0, 0],
+  ['0', null, 0, 0],
+  [null, '3', 0, 3],
+  ['2', null, 2, 0],
+  [' ', '\t', 0, 0],
+  [undefined, undefined, 0, 0],
+  [undefined, '3', 0, 3],
+  ['2', undefined, 2, 0]
+]
+
 function timingColumns(rawLayer, advance, delay) {
   const keys =
     rawLayer === 'trees' ? TREE_ADVANCE_DELAY_KEYS : PROPOSED_PROP_KEYS
@@ -204,10 +221,9 @@ describe('BMD-1060 full extraction, combination validation and enrichment', () =
       [
         ['2', '3', null, null],
         ['0.5', '0.25', null, null],
-        [null, null, null, null],
-        [null, '0', null, 0],
-        ['0', null, 0, null],
-        [' ', '\t', null, null],
+        ...BLANK_TIMING_CASES,
+        ['abc', '0', null, 0],
+        ['0', 'abc', 0, null],
         ['2', '0', 2, 0],
         ['0', '3', 0, 3],
         ['0', '0', 0, 0]
@@ -223,7 +239,7 @@ describe('BMD-1060 full extraction, combination validation and enrichment', () =
     )
   )
   it.each(timingCases)(
-    'AC3-AC5 keep saved timing null after enrichment: %s/%s/%s (%s,%s)',
+    'AC3-AC5 and BMD-1207 save timing after enrichment: %s/%s/%s (%s,%s)',
     (
       rawLayer,
       layer,
@@ -261,7 +277,8 @@ describe('BMD-1060 full extraction, combination validation and enrichment', () =
     ['2', '0', 2, 0],
     ['0', '3', 0, 3],
     ['0', '0', 0, 0],
-    [null, null, null, null],
+    [null, null, 0, 0],
+    [undefined, '3', 0, 3],
     ['2', '3', null, null]
   ])(
     'AC5 treats Lost areas as Created for timing (%s, %s)',
@@ -284,6 +301,49 @@ describe('BMD-1060 full extraction, combination validation and enrichment', () =
       expect(lostHabitat.status).toBe(createdHabitat.status)
       expect(lostHabitat.units).toEqual(createdHabitat.units)
       expect(lostHabitat.properties).toEqual(lost.properties)
+    }
+  )
+
+  it.each([
+    ['no broad habitat', { 'Proposed Broad Habitat Type': null }],
+    ['no habitat type', { 'Proposed Habitat Type': null }],
+    [
+      'a habitat type its broad habitat does not have',
+      { 'Proposed Broad Habitat Type': 'Urban' }
+    ]
+  ])(
+    'BMD-1207 AC4 keeps blank timing null on a Created area habitat with %s',
+    (_name, overrides) => {
+      const feature = row('Created', {
+        ...overrides,
+        ...timingColumns('areas', null, ' ')
+      })
+      const habitat = importRows('areas', [feature]).habitats[0]
+      expect(habitat.proposed).toMatchObject({
+        type: null,
+        advanceYears: null,
+        delayYears: null
+      })
+      expect(habitat.status).toBe('Incomplete')
+    }
+  )
+
+  it.each([
+    ['hedgerows', 'hedgerows', 'Proposed Hedge Type'],
+    ['watercourses', 'watercourses', 'Proposed River Type']
+  ])(
+    'BMD-1207 AC4 keeps blank timing null on a Created %s row with no habitat type',
+    (rawLayer, layer, typeColumn) => {
+      const feature = row('Created', {
+        [typeColumn]: null,
+        ...timingColumns(rawLayer, null, null)
+      })
+      const habitat = importRows(rawLayer, [feature])[layer][0]
+      expect(habitat.proposed).toMatchObject({
+        type: null,
+        advanceYears: null,
+        delayYears: null
+      })
     }
   )
 
