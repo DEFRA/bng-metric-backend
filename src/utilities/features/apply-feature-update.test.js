@@ -3942,6 +3942,131 @@ describe('applyFeatureUpdate — a tree’s size class (BMD-1172)', () => {
     })
   })
 
+  // BMD-1117 AC4 Scenario B: a baseline tree saved without a size class is
+  // Incomplete with no units, but keeps its area, which still counts towards
+  // the area totals.
+  test.each([
+    ['null', null],
+    ['blank', '']
+  ])(
+    'saves a baseline tree sent a %s size class as Incomplete, keeping its area',
+    (_label, treeSize) => {
+      const result = editBaselineTree({ treeSize })
+
+      expect(result.status).toBe(APPLY_RESULT.OK)
+      expect(result.feature).toMatchObject({
+        treeSize: null,
+        sizeSquareMetres: 163,
+        area: 163,
+        type: 'Urban tree',
+        condition: 'Moderate',
+        units: null,
+        status: 'Incomplete'
+      })
+      expect(result.habitatSizes).toBeUndefined()
+    }
+  )
+
+  // The post-intervention document is re-derived from the edited baseline:
+  // the cleared tree's Retained tree keeps its saved area, so it still counts
+  // there as the baseline tree does in the baseline's totals.
+  test('keeps the saved area on the Retained tree of a baseline tree whose size class is cleared', () => {
+    const result = editBaselineTree({ treeSize: null })
+
+    expect(result.status).toBe(APPLY_RESULT.OK)
+    const child = result.postIntervention.trees.find(
+      (tree) => tree.featureId === KEPT_ID
+    )
+    expect(child).toMatchObject({
+      sizeSquareMetres: 163,
+      area: 163,
+      units: null,
+      status: 'Incomplete',
+      baseline: { treeSize: null, sizeSquareMetres: 163 },
+      proposed: { treeSize: null, sizeSquareMetres: 163, area: 163 }
+    })
+    // The kept tree (163 m²) beside the planted tree (41 m²), as before.
+    expect(result.postIntervention.habitatSizes).toMatchObject({
+      areaHabitats: { totalSquareMetres: 1204 },
+      trees: { totalSquareMetres: 204, urbanSquareMetres: 204 }
+    })
+  })
+
+  test('keeps a baseline tree’s size class when the edit leaves it out', () => {
+    const result = editBaselineTree({ condition: 'Good' })
+
+    expect(result.feature).toMatchObject({
+      treeSize: 'Medium',
+      sizeSquareMetres: 163,
+      status: 'Complete'
+    })
+  })
+
+  test('turns away a legacy upload’s tree sent a blank size class', () => {
+    const result = editBaselineTree(
+      { treeSize: null },
+      templateProject({ template: null })
+    )
+
+    expect(result).toEqual({
+      status: APPLY_RESULT.UNSUPPORTED_TYPE,
+      type: 'tree'
+    })
+  })
+
+  // BMD-1129 AC4 Scenario B.
+  test('saves a Created tree sent no size class as Incomplete with no units, keeping its area', () => {
+    const result = editPostInterventionTree(PLANTED_ID, { treeSize: null })
+
+    expect(result.status).toBe(APPLY_RESULT.OK)
+    expect(result.feature).toMatchObject({
+      sizeSquareMetres: 41,
+      area: 41,
+      units: null,
+      status: 'Incomplete',
+      proposed: { treeSize: null, sizeSquareMetres: 41, area: 41 }
+    })
+    expect(result.habitatSizes).toBeUndefined()
+  })
+
+  // A baseline edit re-derives the post-intervention document: a Created tree
+  // cleared before it stays unpriced, and its units are left out of the
+  // totals worked out then.
+  test('leaves a cleared Created tree out of the unit totals when a baseline edit re-derives them', () => {
+    const cleared = editPostInterventionTree(PLANTED_ID, { treeSize: null })
+
+    const result = editBaselineTree({ condition: 'Good' }, cleared.project)
+
+    expect(result.status).toBe(APPLY_RESULT.OK)
+    const { trees, units } = result.postIntervention
+    const planted = trees.find((tree) => tree.featureId === PLANTED_ID)
+    const kept = trees.find((tree) => tree.featureId === KEPT_ID)
+    expect(planted).toMatchObject({
+      sizeSquareMetres: 41,
+      units: null,
+      status: 'Incomplete'
+    })
+    expect(kept.units).toBeGreaterThan(0)
+    expect(units.treesTotal).toBeCloseTo(kept.units, 10)
+  })
+
+  test('prices a Created tree again once a size class is chosen after it was cleared', () => {
+    const cleared = editPostInterventionTree(PLANTED_ID, { treeSize: null })
+
+    const result = editPostInterventionTree(
+      PLANTED_ID,
+      { treeSize: 'Small' },
+      cleared.project
+    )
+
+    expect(result.feature).toMatchObject({
+      sizeSquareMetres: 41,
+      status: 'Complete',
+      proposed: { treeSize: 'Small' }
+    })
+    expect(result.feature.units).toBeGreaterThan(0)
+  })
+
   // A tree imported with no size class the Metric reads has no area, so it
   // is Incomplete and left out of the tree sizes. Choosing one prices it.
   test('prices a baseline tree imported with no size class, adding it to the habitat sizes', () => {

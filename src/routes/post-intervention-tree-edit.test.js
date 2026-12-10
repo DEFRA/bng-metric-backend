@@ -303,7 +303,6 @@ describe('validatePostInterventionTreeEdit', () => {
 
   test.each([
     ['a size class the Metric does not have', { ...edits, treeSize: 'Huge' }],
-    ['a blank size class', { ...edits, treeSize: '' }],
     [
       'a size class without the complete payload',
       { treeSize: 'Large', habitatType: 'Urban tree' }
@@ -313,6 +312,31 @@ describe('validatePostInterventionTreeEdit', () => {
       postInterventionTreeEditPayload.validate(payload).error
     ).toBeDefined()
   })
+
+  // BMD-1129: a Created tree's size class can be cleared.
+  test.each([
+    ['a blank size class', ''],
+    ['a null size class', null]
+  ])('takes %s in the payload', (_label, treeSize) => {
+    expect(
+      postInterventionTreeEditPayload.validate({ ...edits, treeSize }).error
+    ).toBeUndefined()
+  })
+
+  test.each([
+    ['blank', ''],
+    ['null', null]
+  ])(
+    'refuses an Enhanced tree sent a %s size class as FEATURE_NOT_EDITABLE',
+    (_label, treeSize) => {
+      expect(() =>
+        validatePostInterventionTreeEdit(enhancedTree, {
+          ...enhancedEdits,
+          treeSize
+        })
+      ).toThrow('An Enhanced tree keeps its baseline tree’s size')
+    }
+  )
 
   test('takes each of the Metric’s size classes in the payload', () => {
     for (const treeSize of ['Small', 'Medium', 'Large', 'Very large']) {
@@ -444,6 +468,28 @@ describe('PUT /projects/{projectId}/post-intervention/trees/{featureId}', () => 
         ruralSquareMetres: 366
       }
     })
+  })
+
+  // BMD-1129 AC4 Scenario B: a Created tree saved without a size class is
+  // Incomplete with no units, and keeps its saved area, so the habitat
+  // sizes do not move.
+  test('saves a Created tree’s cleared size class as Incomplete, keeping its area', async () => {
+    const saved = await putTemplateTree({
+      ...edits,
+      habitatType: 'Rural tree',
+      treeSize: null
+    })
+
+    expect(saved).toMatchObject({
+      sizeSquareMetres: 41,
+      area: 41,
+      units: null,
+      status: 'Incomplete',
+      proposed: { treeSize: null }
+    })
+    const [, , written] = setProjectFeature.mock.calls[0]
+    expect(written.feature.proposed.treeSize).toBeNull()
+    expect(written.habitatSizes).toBeUndefined()
   })
 
   test('refuses an Enhanced tree’s new size class, and writes nothing', async () => {

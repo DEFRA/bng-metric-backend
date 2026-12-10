@@ -23,6 +23,8 @@ import { enrichPostInterventionWatercourseTradingRules } from './enrich-post-int
 import { enrichPostInterventionHedgerowTradingRules } from './enrich-post-intervention-hedgerow-trading-rules.js'
 import { applyPostInterventionOrangeFlags } from './post-intervention-orange-flags.js'
 import { applyWatercourseEnhancementUnitLoss } from './watercourse-enhancement-unit-loss.js'
+import { markUnitsIncomplete } from '../shared/required-attribute-completeness.js'
+import { isPresentEngineString } from '../shared/is-present-engine-string.js'
 
 /**
  * Prices every post-intervention watercourse, each Enhanced part of a split
@@ -60,6 +62,22 @@ function enrichPostInterventionWatercourses(
 }
 
 /**
+ * Prices a post-intervention tree as an area habitat. A tree with no size
+ * class keeps the area it was saved with but has no units (BMD-1117,
+ * BMD-1129), so it is left unpriced here, before the totals, flags and
+ * trading rules are worked out from the trees' units.
+ *
+ * @param {object} tree
+ * @param {{ warn: (msg: string) => void }} logger
+ */
+function enrichPostInterventionTree(tree, logger) {
+  enrichPostInterventionAreaHabitat(tree, logger, 'Individual tree')
+  if (!isPresentEngineString(tree.proposed?.treeSize)) {
+    markUnitsIncomplete(tree)
+  }
+}
+
+/**
  * Mutates `postInterventionDocument`: for each feature, enriches the `proposed`
  * sub-object with units and scores from the appropriate post-intervention engine
  * function (selected by `retentionCategory`), and enriches the `baseline`
@@ -91,8 +109,7 @@ export function enrichPostInterventionDocumentWithUnits(
   // baseline/proposed area path, with each side using its own notional area.
   enrichCollectionIfNonEmpty(
     postInterventionDocument?.trees,
-    (tree, log) =>
-      enrichPostInterventionAreaHabitat(tree, log, 'Individual tree'),
+    enrichPostInterventionTree,
     logger
   )
   // Vertical area habitats are area habitats sized by their typed face area.

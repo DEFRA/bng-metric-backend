@@ -57,17 +57,31 @@ function storedTreeSize(tree, documentKey) {
  * Whether an edit changes a tree's size class. Sizes are read as the Metric
  * reads them (getIndividualTreeAreaHectares), trimmed and whatever their
  * case, so a stored " Very Large" sent back as "Very large" is no change.
+ * A null size class clears a stored one (BMD-1117, BMD-1129); an edit that
+ * leaves it out (undefined) keeps it.
  *
  * @param {object} tree the tree as stored
- * @param {{ treeSize?: string }} edits
+ * @param {{ treeSize?: string | null }} edits
  * @param {string} documentKey
  * @returns {boolean}
  */
 export function changesTreeSize(tree, edits, documentKey) {
   return (
-    typeof edits.treeSize === 'string' &&
+    (typeof edits.treeSize === 'string' || edits.treeSize === null) &&
     sizeAsRead(edits.treeSize) !== sizeAsRead(storedTreeSize(tree, documentKey))
   )
+}
+
+/**
+ * Whether a tree has a size class: one is needed for it to be Complete
+ * (BMD-1117, BMD-1129).
+ *
+ * @param {object} tree
+ * @param {string} documentKey
+ * @returns {boolean}
+ */
+export function hasTreeSize(tree, documentKey) {
+  return sizeAsRead(storedTreeSize(tree, documentKey)) !== ''
 }
 
 /** A size class as the Metric reads it: trimmed, whatever its case. */
@@ -103,10 +117,12 @@ export function allowsTreeSizeEdit(found, edits, context) {
  * class stands for, or the tree as it was when the edit leaves its size
  * alone. A post-intervention tree's size is its proposed one, and its area
  * is kept on its proposed side and on the row itself, as the upload keeps
- * them. The stored tree is not mutated.
+ * them. A cleared size class keeps the area saved before: the tree still
+ * counts towards the area totals, but is priced at no units (BMD-1117). The
+ * stored tree is not mutated.
  *
  * @param {object} tree
- * @param {{ treeSize?: string }} edits normalised
+ * @param {{ treeSize?: string | null }} edits normalised
  * @param {string} documentKey
  * @returns {object}
  */
@@ -114,7 +130,8 @@ export function withEditedTreeSize(tree, edits, documentKey) {
   if (!changesTreeSize(tree, edits, documentKey)) {
     return tree
   }
-  const size = treeAreaFields(edits.treeSize, tree.count)
+  const size =
+    edits.treeSize === null ? {} : treeAreaFields(edits.treeSize, tree.count)
   const sized = { ...tree, ...size }
   if (documentKey === 'postIntervention') {
     sized.proposed = { ...tree.proposed, treeSize: edits.treeSize, ...size }
@@ -122,6 +139,48 @@ export function withEditedTreeSize(tree, edits, documentKey) {
     sized.treeSize = edits.treeSize
   }
   return sized
+}
+
+const AREA_FIELDS = Object.freeze({ sizeSquareMetres: null, area: null })
+
+/**
+ * The tree as it is priced when it has no size class: without an area, so
+ * the pricing finds it Incomplete with no units, as an upload does a tree
+ * with no size class. Its saved area is put back afterwards
+ * (withSavedArea).
+ *
+ * @param {object} tree
+ * @param {string} documentKey
+ * @returns {object}
+ */
+export function withoutArea(tree, documentKey) {
+  const unpriced = { ...tree, ...AREA_FIELDS }
+  if (documentKey === 'postIntervention') {
+    unpriced.proposed = { ...tree.proposed, ...AREA_FIELDS }
+  }
+  return unpriced
+}
+
+/**
+ * A priced feature given back the area its tree was saved with
+ * (withoutArea).
+ *
+ * @param {object} priced
+ * @param {object} tree the tree before its area was taken away
+ * @param {string} documentKey
+ * @returns {object}
+ */
+export function withSavedArea(priced, tree, documentKey) {
+  const saved = { sizeSquareMetres: tree.sizeSquareMetres, area: tree.area }
+  const restored = { ...priced, ...saved }
+  if (documentKey === 'postIntervention') {
+    restored.proposed = {
+      ...priced.proposed,
+      sizeSquareMetres: tree.proposed?.sizeSquareMetres,
+      area: tree.proposed?.area
+    }
+  }
+  return restored
 }
 
 /**

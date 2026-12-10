@@ -4,7 +4,9 @@ import { HABITAT_STATUS } from '../../../services/upload/habitat-status.js'
 const requiredAttributesByLayer = {
   habitats: ['type', 'condition'],
   verticalHabitats: ['type', 'condition'],
-  trees: ['type', 'condition'],
+  // A tree needs its size class too (BMD-1117, BMD-1129): one saved without
+  // it keeps its area but has no units.
+  trees: ['type', 'condition', 'treeSize'],
   hedgerows: ['type', 'condition'],
   watercourses: [
     'type',

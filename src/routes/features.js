@@ -282,10 +282,13 @@ const getPostInterventionFeature = createGetFeatureRoute({
  *                   Baseline features only.
  *               treeSize:
  *                 type: string
+ *                 nullable: true
  *                 enum: [Small, Medium, Large, Very large]
  *                 description: >
  *                   An individual tree's size class. Optional; leaving it
- *                   out keeps the stored one. Only a BNG Service template
+ *                   out keeps the stored one. Blank or null clears it: the
+ *                   tree keeps its area but is saved Incomplete with no
+ *                   units (BMD-1117). Only a BNG Service template
  *                   upload's tree takes one: the tree is priced at the size
  *                   class's area, its Retained or Enhanced tree takes it too,
  *                   and the habitat sizes move with it. Sent for any other

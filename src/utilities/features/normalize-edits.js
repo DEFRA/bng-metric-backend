@@ -72,8 +72,10 @@ export function normalizeEdits(edits = {}) {
     condition: blankToNull(edits.condition),
     watercourseEncroachment: blankToNull(edits.watercourseEncroachment),
     riparianEncroachment: blankToNull(edits.riparianEncroachment),
-    // A tree's size class; undefined leaves it alone, as it cannot be cleared.
-    treeSize: blankToNull(edits.treeSize) ?? undefined,
+    // A tree's size class: left out (undefined) keeps the stored one, and a
+    // blank one clears it (BMD-1117, BMD-1129).
+    treeSize:
+      edits.treeSize === undefined ? undefined : blankToNull(edits.treeSize),
     comment: normalizeComment(edits)
   }
 }

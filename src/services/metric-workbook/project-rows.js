@@ -9,6 +9,7 @@ import {
   resolveRetentionCategory
 } from '../../utilities/enrichment/post-intervention/retention-category.js'
 import { isTemplateUpload } from '../../utilities/enrichment/post-intervention/lineage-outcomes.js'
+import { isPresentEngineString } from '../../utilities/enrichment/shared/is-present-engine-string.js'
 
 /**
  * A project's on-site features as the Statutory Biodiversity Metric's input
@@ -79,6 +80,25 @@ function years(proposed, field) {
 const riparian = (value) =>
   WORKBOOK_SPELLINGS.riparianEncroachment[value] ?? value ?? null
 
+/**
+ * A side's size in hectares for the metric to price. A tree side with no
+ * size class keeps the area it was saved with but has no units (BMD-1117,
+ * BMD-1129), so it goes to the metric with no size, and the metric leaves it
+ * unpriced as the service does.
+ *
+ * @param {object} feature
+ * @param {object | undefined} side the side whose size class counts: the
+ *   feature itself, or its proposed side
+ * @param {boolean} tree
+ * @returns {number | null}
+ */
+function pricedHectares(feature, side, tree) {
+  if (tree && !isPresentEngineString(side?.treeSize)) {
+    return null
+  }
+  return hectares(feature)
+}
+
 /** Each side's habitat columns for an area habitat, tree or vertical one. */
 function areaColumns({ tree = false } = {}) {
   return {
@@ -86,14 +106,14 @@ function areaColumns({ tree = false } = {}) {
       broadHabitat: tree ? INDIVIDUAL_TREES : (feature.broadType ?? null),
       habitatType: feature.type ?? null,
       irreplaceable: feature.irreplaceable ? 'Yes' : 'No',
-      size: hectares(feature)
+      size: pricedHectares(feature, feature, tree)
     }),
     proposed: (feature) => ({
       broadHabitat: tree
         ? INDIVIDUAL_TREES
         : (feature.proposed?.broadType ?? null),
       habitatType: feature.proposed?.type ?? null,
-      size: hectares(feature)
+      size: pricedHectares(feature, feature.proposed, tree)
     })
   }
 }

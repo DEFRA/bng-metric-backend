@@ -248,6 +248,7 @@ describe('metricRowsFromProject — a BNG Service template upload, linked by par
           ref: 'T1',
           type: 'Urban tree',
           broadType: 'Individual trees',
+          treeSize: 'Small',
           condition: 'Moderate',
           strategicSignificance: 'Low',
           sizeSquareMetres: 41
@@ -287,11 +288,11 @@ describe('metricRowsFromProject — a BNG Service template upload, linked by par
         )
       ],
       trees: [
-        post('Retained', {
-          ref: 'T1',
-          parentFeatureId: 't1',
-          sizeSquareMetres: 41
-        })
+        post(
+          'Retained',
+          { ref: 'T1', parentFeatureId: 't1', sizeSquareMetres: 41 },
+          { treeSize: 'Small' }
+        )
       ],
       verticalHabitats: [
         post(
@@ -372,6 +373,78 @@ describe('metricRowsFromProject — a BNG Service template upload, linked by par
       enhanced: 0.45
     })
     expect(rows.watercourseEnhancement).toHaveLength(1)
+  })
+})
+
+// BMD-1117, BMD-1129: a tree whose size class was cleared keeps its area but
+// has no units, so the metric is given no size to price it by.
+describe('metricRowsFromProject — trees with no size class', () => {
+  const tree = (overrides) => ({
+    type: 'Urban tree',
+    broadType: 'Individual trees',
+    treeSize: 'Medium',
+    condition: 'Moderate',
+    strategicSignificance: 'Low',
+    sizeSquareMetres: 163,
+    ...overrides
+  })
+  const rows = metricRowsFromProject({
+    baseline: {
+      trees: [
+        tree({ featureId: 't1', ref: 'T1', treeSize: null }),
+        tree({ featureId: 't2', ref: 'T2' })
+      ]
+    },
+    postIntervention: {
+      template: TEMPLATE,
+      trees: [
+        post(
+          'Retained',
+          { ref: 'T1', parentFeatureId: 't1', sizeSquareMetres: 163 },
+          { treeSize: null }
+        ),
+        post(
+          'Created',
+          { ref: 'T3', sizeSquareMetres: 41 },
+          {
+            broadType: 'Individual trees',
+            type: 'Urban tree',
+            condition: 'Poor',
+            treeSize: null
+          }
+        ),
+        post(
+          'Created',
+          { ref: 'T4', sizeSquareMetres: 41 },
+          {
+            broadType: 'Individual trees',
+            type: 'Urban tree',
+            condition: 'Poor',
+            treeSize: 'Small'
+          }
+        )
+      ]
+    }
+  })
+
+  test('writes a baseline tree with no size class, and what retains it, with no size', () => {
+    expect(rows.habitatBaseline[0]).toMatchObject({
+      reference: 'T1',
+      habitatType: 'Urban tree',
+      size: null,
+      retained: null
+    })
+    expect(rows.habitatBaseline[1]).toMatchObject({
+      reference: 'T2',
+      size: 0.0163
+    })
+  })
+
+  test('writes a Created tree with no size class with no size', () => {
+    expect(rows.habitatCreation).toEqual([
+      expect.objectContaining({ reference: 'T3', size: null }),
+      expect.objectContaining({ reference: 'T4', size: 0.0041 })
+    ])
   })
 })
 

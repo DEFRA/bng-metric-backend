@@ -25,9 +25,24 @@ vi.mock('bng-library/metric', async (importOriginal) => {
 })
 
 beforeEach(() => vi.clearAllMocks())
+
+// A tree is priced only with a size class (BMD-1117, BMD-1129), so the tree
+// fixtures carry one on each side.
+const TREE_SIZE = 'Medium'
+function withTreeSize(feature) {
+  return {
+    ...feature,
+    treeSize: TREE_SIZE,
+    baseline: { ...feature.baseline, treeSize: TREE_SIZE },
+    proposed: { ...feature.proposed, treeSize: TREE_SIZE }
+  }
+}
+const makeTree = (overrides) => withTreeSize(makeAreaHabitat(overrides))
+const makeEnhancedTree = () => withTreeSize(makeEnhancedHabitat())
+
 const LAYERS = [
   ['habitats', makeAreaHabitat, 'AreaHabitat'],
-  ['trees', makeAreaHabitat, 'AreaHabitat'],
+  ['trees', makeTree, 'AreaHabitat'],
   ['hedgerows', makeHedgerow, 'Hedgerow'],
   ['watercourses', makeWatercourse, 'Watercourse']
 ]
@@ -41,7 +56,7 @@ const MISSING = [null, undefined, '', '   ']
 function makeProposedFeature(layer, factory, category) {
   const enhanced = {
     habitats: makeEnhancedHabitat,
-    trees: makeEnhancedHabitat,
+    trees: makeEnhancedTree,
     hedgerows: makeEnhancedHedgerow,
     watercourses: makeEnhancedWatercourse
   }

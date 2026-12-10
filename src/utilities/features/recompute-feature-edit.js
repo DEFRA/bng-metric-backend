@@ -28,7 +28,14 @@ import {
   VERTICAL_BROAD_HABITATS,
   isVerticalHabitat
 } from '../../validation/reference/vertical-habitats.js'
-import { keepsTreeATree, withEditedTreeSize } from './tree-edit.js'
+import {
+  hasTreeSize,
+  keepsTreeATree,
+  withEditedTreeSize,
+  withSavedArea,
+  withoutArea
+} from './tree-edit.js'
+import { markUnitsIncomplete } from '../enrichment/shared/required-attribute-completeness.js'
 
 function recomputeHabitatEdit(existing, edits, { documentKey, logger }) {
   if (documentKey === 'postIntervention') {
@@ -151,18 +158,42 @@ function recomputeVerticalHabitatEdit(existing, edits, context) {
  * and an Enhanced one as an enhancement of its baseline tree's condition, in
  * its baseline tree's setting (post-intervention-tree-edit.js). A Retained
  * tree's reference is renamed through apply-retained-ref-edit.js.
+ *
+ * A tree with no size class is Incomplete, with null units, but keeps the area
+ * it was saved with, which still counts towards the area totals (BMD-1117,
+ * BMD-1129).
  */
 function recomputeTreeEdit(existing, edits, context) {
-  if (!keepsTreeATree(existing, edits, context.documentKey)) {
+  const { documentKey } = context
+  if (!keepsTreeATree(existing, edits, documentKey)) {
     return null
   }
-  const sized = withEditedTreeSize(existing, edits, context.documentKey)
+  const sized = withEditedTreeSize(existing, edits, documentKey)
+  if (hasTreeSize(sized, documentKey)) {
+    return priceTreeEdit(sized, edits, context)
+  }
+  const derived = priceTreeEdit(withoutArea(sized, documentKey), edits, context)
+  if (!derived?.updatedFeature) {
+    return derived
+  }
+  // Units are cleared to null as a re-derive clears them
+  // (enforceRequiredAttributeCompleteness), not left at the pricing's zero.
+  const updatedFeature = withSavedArea(
+    derived.updatedFeature,
+    sized,
+    documentKey
+  )
+  markUnitsIncomplete(updatedFeature)
+  return { ...derived, updatedFeature }
+}
+
+function priceTreeEdit(tree, edits, context) {
   if (context.documentKey === 'postIntervention') {
     return Object.hasOwn(edits, 'advanceYears')
-      ? recomputeCreatedAreaEdit(sized, edits)
+      ? recomputeCreatedAreaEdit(tree, edits)
       : null
   }
-  return recomputeHabitatEdit(sized, edits, context)
+  return recomputeHabitatEdit(tree, edits, context)
 }
 
 const RECOMPUTE_EDIT_BY_TYPE = Object.freeze({
