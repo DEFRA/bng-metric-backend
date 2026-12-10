@@ -4029,6 +4029,27 @@ describe('applyFeatureUpdate — a tree’s size class (BMD-1172)', () => {
     expect(result.habitatSizes).toBeUndefined()
   })
 
+  // A baseline edit re-derives the post-intervention document: a Created tree
+  // cleared before it stays unpriced, and its units are left out of the
+  // totals worked out then.
+  test('leaves a cleared Created tree out of the unit totals when a baseline edit re-derives them', () => {
+    const cleared = editPostInterventionTree(PLANTED_ID, { treeSize: null })
+
+    const result = editBaselineTree({ condition: 'Good' }, cleared.project)
+
+    expect(result.status).toBe(APPLY_RESULT.OK)
+    const { trees, units } = result.postIntervention
+    const planted = trees.find((tree) => tree.featureId === PLANTED_ID)
+    const kept = trees.find((tree) => tree.featureId === KEPT_ID)
+    expect(planted).toMatchObject({
+      sizeSquareMetres: 41,
+      units: null,
+      status: 'Incomplete'
+    })
+    expect(kept.units).toBeGreaterThan(0)
+    expect(units.treesTotal).toBeCloseTo(kept.units, 10)
+  })
+
   test('prices a Created tree again once a size class is chosen after it was cleared', () => {
     const cleared = editPostInterventionTree(PLANTED_ID, { treeSize: null })
 
