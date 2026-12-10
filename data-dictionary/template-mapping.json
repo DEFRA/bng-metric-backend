@@ -449,7 +449,7 @@
         "postIntervention.habitats[].proposed.advanceYears",
         "postIntervention.habitats[].properties[\"Habitat created in advance/years\"]"
       ],
-      "note": "Years, with 30+ read as 30; read as 0 when blank while the delay is above 0. With both set, the habitat is saved Incomplete."
+      "note": "Years, with 30+ read as 30; read as 0 when blank on a Created or Enhanced habitat. With both set, the habitat is saved Incomplete."
     },
     {
       "table": "Area Habitats Post-Intervention",
@@ -462,7 +462,7 @@
         "postIntervention.habitats[].proposed.delayYears",
         "postIntervention.habitats[].properties[\"Delay in starting habitat creation/years\"]"
       ],
-      "note": "Years, with 30+ read as 30; read as 0 when blank while the advance is above 0."
+      "note": "Years, with 30+ read as 30; read as 0 when blank on a Created or Enhanced habitat."
     },
     {
       "table": "Area Habitats Post-Intervention",
@@ -878,7 +878,7 @@
         "postIntervention.verticalHabitats[].proposed.advanceYears",
         "postIntervention.verticalHabitats[].properties[\"Habitat created in advance/years\"]"
       ],
-      "note": "Years, with 30+ read as 30; read as 0 when blank while the delay is above 0. With both set, the habitat is saved Incomplete."
+      "note": "Years, with 30+ read as 30; read as 0 when blank on a Created or Enhanced habitat. With both set, the habitat is saved Incomplete."
     },
     {
       "table": "Vertical Area Habitats Post-Intervention",
@@ -891,7 +891,7 @@
         "postIntervention.verticalHabitats[].proposed.delayYears",
         "postIntervention.verticalHabitats[].properties[\"Delay in starting habitat creation/years\"]"
       ],
-      "note": "Years, with 30+ read as 30; read as 0 when blank while the advance is above 0."
+      "note": "Years, with 30+ read as 30; read as 0 when blank on a Created or Enhanced habitat."
     },
     {
       "table": "Vertical Area Habitats Post-Intervention",
@@ -1250,7 +1250,7 @@
         "postIntervention.hedgerows[].proposed.advanceYears",
         "postIntervention.hedgerows[].properties[\"Habitat created in advance/years\"]"
       ],
-      "note": "Years, with 30+ read as 30; read as 0 when blank while the delay is above 0. With both set, the habitat is saved Incomplete."
+      "note": "Years, with 30+ read as 30; read as 0 when blank on a Created or Enhanced habitat. With both set, the habitat is saved Incomplete."
     },
     {
       "table": "Hedgerows Post-Intervention",
@@ -1263,7 +1263,7 @@
         "postIntervention.hedgerows[].proposed.delayYears",
         "postIntervention.hedgerows[].properties[\"Delay in starting habitat creation/years\"]"
       ],
-      "note": "Years, with 30+ read as 30; read as 0 when blank while the advance is above 0."
+      "note": "Years, with 30+ read as 30; read as 0 when blank on a Created or Enhanced habitat."
     },
     {
       "table": "Hedgerows Post-Intervention",
@@ -1708,7 +1708,7 @@
         "postIntervention.watercourses[].proposed.advanceYears",
         "postIntervention.watercourses[].properties[\"Habitat created in advance/years\"]"
       ],
-      "note": "Years, with 30+ read as 30; read as 0 when blank while the delay is above 0. With both set, the habitat is saved Incomplete."
+      "note": "Years, with 30+ read as 30; read as 0 when blank on a Created or Enhanced habitat. With both set, the habitat is saved Incomplete."
     },
     {
       "table": "Watercourses Post-Intervention",
@@ -1721,7 +1721,7 @@
         "postIntervention.watercourses[].proposed.delayYears",
         "postIntervention.watercourses[].properties[\"Delay in starting habitat creation/years\"]"
       ],
-      "note": "Years, with 30+ read as 30; read as 0 when blank while the advance is above 0."
+      "note": "Years, with 30+ read as 30; read as 0 when blank on a Created or Enhanced habitat."
     },
     {
       "table": "Watercourses Post-Intervention",
@@ -2141,7 +2141,7 @@
         "postIntervention.trees[].proposed.advanceYears",
         "postIntervention.trees[].properties[\"Habitat Created/Enhanced in advance/years\"]"
       ],
-      "note": "Years, with 30+ read as 30; read as 0 when blank while the delay is above 0. With both set, the habitat is saved Incomplete."
+      "note": "Years, with 30+ read as 30; read as 0 when blank on a Created or Enhanced habitat. With both set, the habitat is saved Incomplete."
     },
     {
       "table": "Individual Trees Post-Intervention",
@@ -2154,7 +2154,7 @@
         "postIntervention.trees[].proposed.delayYears",
         "postIntervention.trees[].properties[\"Delay in starting habitat creation/enhancement in years\"]"
       ],
-      "note": "Years, with 30+ read as 30; read as 0 when blank while the advance is above 0."
+      "note": "Years, with 30+ read as 30; read as 0 when blank on a Created or Enhanced habitat."
     },
     {
       "table": "Individual Trees Post-Intervention",

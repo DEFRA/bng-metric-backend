@@ -77,7 +77,7 @@ const TIMING = {
   [TREE_DELAY]: TREE_ADVANCE
 }
 const NO_YEARS = '0'
-const isBlank = (value) => value === null || String(value).trim() === ''
+const isBlank = (value) => value == null || String(value).trim() === ''
 // Years above 0, parsed as the calculation parses them.
 const aboveZero = (value) => (parseProposedAdvanceDelayYears(value) ?? 0) > 0
 
@@ -243,9 +243,9 @@ describeServiceTemplate(
     })
 
     // A Created or Enhanced habitat is priced once its timing is known: in
-    // years, with the column the template greys out read as 0. It is saved
-    // Incomplete, for the user to finish, when neither column is filled in,
-    // or one holds text other than 30+ (BMD-1083).
+    // years, with a blank column read as 0 (BMD-1207), whether it is the one
+    // the template greys out or both. It is saved Incomplete, for the user
+    // to finish, when a column holds text other than 30+ (BMD-1083).
     it('prices every post-intervention habitat whose timing is known', () => {
       for (const [, documentKey] of LAYERS) {
         for (const feature of stored.postIntervention[documentKey]) {
@@ -255,8 +255,7 @@ describeServiceTemplate(
               : [ADVANCE, DELAY]
           const timing = columns.map((c) => feature.properties[c])
           const known =
-            !USES_TIMING.has(feature.retentionCategory) ||
-            (timing.every(isYears) && !timing.every(isBlank))
+            !USES_TIMING.has(feature.retentionCategory) || timing.every(isYears)
           expect(
             feature.status,
             `${documentKey} ${feature.ref}: ${timing.join(', ')}`

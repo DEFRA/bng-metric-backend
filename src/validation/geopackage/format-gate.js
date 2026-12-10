@@ -75,12 +75,19 @@ const everyTable = () => true
  * }}
  */
 export function runFormatGate(filePath, documentKey) {
+  // A post-intervention import holds the Retention Category to its list
+  // itself (BMD-847); a baseline upload leaves it to the text values check.
+  const textValueOptions = {
+    interventionCheckedOnImport:
+      documentKey === EXTRACT_VARIANT.POST_INTERVENTION
+  }
   if (!config.get('serviceTemplate.enabled')) {
-    return validateGpkgFile(filePath)
+    return validateGpkgFile(filePath, undefined, textValueOptions)
   }
   const result = validateServiceTemplateGpkgFile(
     filePath,
-    documentKey === EXTRACT_VARIANT.BASELINE ? baselineTables : everyTable
+    documentKey === EXTRACT_VARIANT.BASELINE ? baselineTables : everyTable,
+    textValueOptions
   )
   if (!result.valid || !result.template) {
     return result

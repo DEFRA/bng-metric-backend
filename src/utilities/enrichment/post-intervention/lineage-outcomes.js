@@ -11,8 +11,14 @@ import {
   watercourseChange
 } from '../../../validation/geopackage/service-template/lineage/habitat-change.js'
 import { MIN_PARCEL_AREA_SQ_M } from '../../../validation/geopackage/geometry-constants.js'
-import { buildAdvanceDelayFields } from '../../../validation/geopackage/post-intervention/extract-post-intervention-sub-objects.js'
-import { PROPOSED_PROP_KEYS } from '../../../validation/geopackage/properties.js'
+import {
+  buildAdvanceDelayFields,
+  isBlankTiming
+} from '../../../validation/geopackage/post-intervention/extract-post-intervention-sub-objects.js'
+import {
+  PROPOSED_PROP_KEYS,
+  pickProp
+} from '../../../validation/geopackage/properties.js'
 import {
   alignTreesWithParents,
   refreshTreeHabitatSizes
@@ -383,8 +389,11 @@ export function nullDisallowedWatercourseAdvance(postIntervention, baseline) {
  * `properties`, the record of what was imported, as the import reads it: an
  * advance with a delay above 0 as well is no advance
  * (normalise-proposed-combinations.js). Undefined when the row has no such
- * record. A saved Created watercourse edit takes precedence over the upload,
- * including an explicit null, so a baseline edit cannot undo the user's edit.
+ * record, or was uploaded with a blank advance: no rule nulls that, so there
+ * is nothing to put back, and the row keeps the advance it is stored with,
+ * 0 from an upload since BMD-1207 and null from one before it. A saved
+ * Created watercourse edit takes precedence over the upload, including an
+ * explicit null, so a baseline edit cannot undo the user's edit.
  *
  * @param {object} feature
  * @returns {number | null | undefined}
@@ -394,7 +403,7 @@ function uploadedAdvanceYears(feature) {
     return feature.editedAdvanceYears
   }
   const properties = feature.properties ?? {}
-  if (!PROPOSED_PROP_KEYS.advanceYears.some((key) => key in properties)) {
+  if (isBlankTiming(pickProp(properties, PROPOSED_PROP_KEYS.advanceYears))) {
     return undefined
   }
   const { advanceYears, delayYears } = buildAdvanceDelayFields(properties)

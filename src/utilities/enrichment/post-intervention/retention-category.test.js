@@ -14,6 +14,24 @@ describe('retention-category', () => {
     expect(normaliseRetentionCategory('1. Created')).toBe('Created')
   })
 
+  it('gives a listed category in the template case, whatever its case', () => {
+    expect(normaliseRetentionCategory('created')).toBe('Created')
+    expect(normaliseRetentionCategory('2. RETAINED')).toBe('Retained')
+    expect(normaliseRetentionCategory(' enhanced ')).toBe('Enhanced')
+    expect(normaliseRetentionCategory('lOST')).toBe('Lost')
+  })
+
+  it('leaves text that is not a listed category as it was, trimmed', () => {
+    expect(normaliseRetentionCategory(' removed ')).toBe('removed')
+    expect(normaliseRetentionCategory('3. Partial')).toBe('Partial')
+  })
+
+  it('derives and detects a category in any case', () => {
+    expect(deriveRetentionCategory('enhanced')).toBe('Enhanced')
+    expect(deriveRetentionCategory('4. lost')).toBe('Created')
+    expect(isLostRetentionCategory('LOST')).toBe(true)
+  })
+
   it('leaves digit-only strings unchanged when there is no list prefix', () => {
     expect(normaliseRetentionCategory('123')).toBe('123')
   })

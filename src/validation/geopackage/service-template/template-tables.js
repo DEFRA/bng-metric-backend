@@ -1,6 +1,9 @@
 import { FORMAT_BNG_SERVICE } from 'bng-library/bng-service'
 
-import { parseProposedAdvanceDelayYears } from '../post-intervention/extract-post-intervention-sub-objects.js'
+import {
+  isBlankTiming,
+  parseProposedAdvanceDelayYears
+} from '../post-intervention/extract-post-intervention-sub-objects.js'
 import { templateForVersion } from './supported-versions.js'
 import { PRIMARY_KEY as FID } from './template-mapping.js'
 
@@ -34,25 +37,22 @@ const GREYED_OUT_BY = TIMING_COLUMNS.flatMap(([advance, delay]) => [
   [delay, advance]
 ])
 
-const isBlank = (value) =>
-  value === null ||
-  value === undefined ||
-  (typeof value === 'string' && value.trim() === '')
-
 // Years as the calculation reads them, so only real years grey the other
 // column out: not N/A, 0, 0.0 or a negative number.
 const aboveZero = (value) => (parseProposedAdvanceDelayYears(value) ?? 0) > 0
 
 /**
- * Read the timing column the template greys out as 0 years, so a row with
- * years in advance and no delay (or a delay and no years in advance) has both
- * values the calculation needs.
+ * Record the timing column the template greys out as 0 years in the row's
+ * `properties`, the record of what was imported, for a row with years in
+ * advance and no delay (or a delay and no years in advance). The proposed
+ * advance and delay do not depend on this: buildAdvanceDelayFields reads any
+ * blank on a Created or Enhanced habitat as 0 (BMD-1207).
  */
 function withGreyedOutTimingAsZero(properties) {
   for (const [column, other] of GREYED_OUT_BY) {
     if (
       column in properties &&
-      isBlank(properties[column]) &&
+      isBlankTiming(properties[column]) &&
       aboveZero(properties[other])
     ) {
       properties[column] = NO_YEARS

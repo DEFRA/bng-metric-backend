@@ -6,94 +6,23 @@ import {
   pickProp
 } from '../../../validation/geopackage/properties.js'
 
-export const RETENTION_RETAINED = 'Retained'
-export const RETENTION_CREATED = 'Created'
-export const RETENTION_ENHANCED = 'Enhanced'
-
-export const RETENTION_CATEGORY_VALUES = Object.freeze([
-  RETENTION_RETAINED,
+import {
+  GPKG_RETENTION_LOST,
+  RETENTION_CATEGORY_VALUES,
   RETENTION_CREATED,
-  RETENTION_ENHANCED
-])
+  RETENTION_ENHANCED,
+  RETENTION_RETAINED,
+  normaliseRetentionCategory
+} from '../shared/retention-labels.js'
 
-/** Raw GPKG value before mapping area-habitat Lost to Created. */
-export const GPKG_RETENTION_LOST = 'Lost'
-
-/**
- * @param {string} char
- * @returns {boolean}
- */
-function isAsciiDigit(char) {
-  return char >= '0' && char <= '9'
-}
-
-/**
- * @param {string} char
- * @returns {boolean}
- */
-function isHorizontalWhitespace(char) {
-  return char === ' ' || char === '\t'
-}
-
-/**
- * @param {string} text
- * @returns {number}
- */
-function indexAfterLeadingDigits(text) {
-  let index = 0
-  while (index < text.length && isAsciiDigit(text[index])) {
-    index += 1
-  }
-  return index
-}
-
-/**
- * @param {string} text
- * @param {number} startIndex
- * @returns {number}
- */
-function indexAfterLeadingWhitespace(text, startIndex) {
-  let index = startIndex
-  while (index < text.length && isHorizontalWhitespace(text[index])) {
-    index += 1
-  }
-  return index
-}
-
-/**
- * @param {string} text
- * @param {number} digitEnd
- * @returns {boolean}
- */
-function hasNumericListPrefix(text, digitEnd) {
-  if (digitEnd === 0) {
-    return false
-  }
-  if (digitEnd >= text.length) {
-    return false
-  }
-  return text[digitEnd] === '.'
-}
-
-/**
- * Strip a leading "N. " numeric list prefix from a retention category string
- * (e.g. "1. Created" → "Created"). Uses linear string parsing to avoid ReDoS.
- *
- * @param {unknown} value
- * @returns {string | null}
- */
-export function normaliseRetentionCategory(value) {
-  if (typeof value !== 'string') {
-    return null
-  }
-  const trimmed = value.trim()
-  const digitEnd = indexAfterLeadingDigits(trimmed)
-  if (hasNumericListPrefix(trimmed, digitEnd)) {
-    const contentStart = indexAfterLeadingWhitespace(trimmed, digitEnd + 1)
-    return trimmed.slice(contentStart)
-  }
-  return trimmed
-}
+export {
+  GPKG_RETENTION_LOST,
+  RETENTION_CATEGORY_VALUES,
+  RETENTION_CREATED,
+  RETENTION_ENHANCED,
+  RETENTION_RETAINED,
+  normaliseRetentionCategory
+} from '../shared/retention-labels.js'
 
 /**
  * Map a raw GeoPackage Retention Category to one of the three persisted

@@ -61,6 +61,8 @@ const LIMITED_COLUMNS = TEMPLATE_SCHEMA.tables.flatMap((table) =>
     .filter(([, , limit]) => limit !== null)
 )
 
+const RETENTION_CATEGORY = 'Retention Category'
+
 // The template's list names, worked out here rather than by the code under
 // test, so a column the code leaves out still has its refusal tested.
 const LIST_NAMES = new Set(
@@ -295,7 +297,9 @@ describe('text-values-gate', () => {
       }
     })
 
-    test.each(LISTED_COLUMNS)(
+    test.each(
+      LISTED_COLUMNS.filter(([, column]) => column !== RETENTION_CATEGORY)
+    )(
       '%s: %s refuses a value that is not in its list',
       async (table, column) => {
         const result = await oneValue(table, column, 'Not a template value')
@@ -311,6 +315,25 @@ describe('text-values-gate', () => {
         ])
       }
     )
+
+    test.each(
+      LISTED_COLUMNS.filter(([, column]) => column === RETENTION_CATEGORY)
+    )(
+      'BMD-847 %s: %s leaves a value not in its list to the import, which refuses it as INTERVENTION_TYPE_INVALID',
+      async (table, column) => {
+        const result = await oneValue(table, column, 'Not a template value')
+        expect(result.valid).toBe(true)
+      }
+    )
+
+    test('BMD-847 still limits the length of the Retention Category', async () => {
+      const result = await oneValue(
+        AREA_PI,
+        RETENTION_CATEGORY,
+        'x'.repeat(SHORT_TEXT_LIMIT + 1)
+      )
+      expect(codes(result)).toEqual([ERROR_CODES.TEXT_TOO_LONG])
+    })
 
     test('accepts a blank value, a list number and a value in another case', async () => {
       const result = await templateGate({
