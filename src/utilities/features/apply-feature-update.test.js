@@ -3785,6 +3785,31 @@ describe('applyFeatureUpdate — a tree’s size class (BMD-1172)', () => {
     }
   )
 
+  // The post-intervention document is re-derived from the edited baseline:
+  // the cleared tree's Retained tree keeps its saved area, so it still counts
+  // there as the baseline tree does in the baseline's totals.
+  test('keeps the saved area on the Retained tree of a baseline tree whose size class is cleared', () => {
+    const result = editBaselineTree({ treeSize: null })
+
+    expect(result.status).toBe(APPLY_RESULT.OK)
+    const child = result.postIntervention.trees.find(
+      (tree) => tree.featureId === KEPT_ID
+    )
+    expect(child).toMatchObject({
+      sizeSquareMetres: 163,
+      area: 163,
+      units: null,
+      status: 'Incomplete',
+      baseline: { treeSize: null, sizeSquareMetres: 163 },
+      proposed: { treeSize: null, sizeSquareMetres: 163, area: 163 }
+    })
+    // The kept tree (163 m²) beside the planted tree (41 m²), as before.
+    expect(result.postIntervention.habitatSizes).toMatchObject({
+      areaHabitats: { totalSquareMetres: 1204 },
+      trees: { totalSquareMetres: 204, urbanSquareMetres: 204 }
+    })
+  })
+
   test('keeps a baseline tree’s size class when the edit leaves it out', () => {
     const result = editBaselineTree({ condition: 'Good' })
 
@@ -3808,14 +3833,14 @@ describe('applyFeatureUpdate — a tree’s size class (BMD-1172)', () => {
   })
 
   // BMD-1129 AC4 Scenario B.
-  test('saves a Created tree sent no size class as Incomplete with zero units, keeping its area', () => {
+  test('saves a Created tree sent no size class as Incomplete with no units, keeping its area', () => {
     const result = editPostInterventionTree(PLANTED_ID, { treeSize: null })
 
     expect(result.status).toBe(APPLY_RESULT.OK)
     expect(result.feature).toMatchObject({
       sizeSquareMetres: 41,
       area: 41,
-      units: 0,
+      units: null,
       status: 'Incomplete',
       proposed: { treeSize: null, sizeSquareMetres: 41, area: 41 }
     })

@@ -35,6 +35,7 @@ import {
   withSavedArea,
   withoutArea
 } from './tree-edit.js'
+import { markUnitsIncomplete } from '../enrichment/shared/required-attribute-completeness.js'
 
 function recomputeHabitatEdit(existing, edits, { documentKey, logger }) {
   if (documentKey === 'postIntervention') {
@@ -158,7 +159,7 @@ function recomputeVerticalHabitatEdit(existing, edits, context) {
  * its baseline tree's setting (post-intervention-tree-edit.js). A Retained
  * tree's reference is renamed through apply-retained-ref-edit.js.
  *
- * A tree with no size class is Incomplete, with no units, but keeps the area
+ * A tree with no size class is Incomplete, with null units, but keeps the area
  * it was saved with, which still counts towards the area totals (BMD-1117,
  * BMD-1129).
  */
@@ -175,10 +176,15 @@ function recomputeTreeEdit(existing, edits, context) {
   if (!derived?.updatedFeature) {
     return derived
   }
-  return {
-    ...derived,
-    updatedFeature: withSavedArea(derived.updatedFeature, sized, documentKey)
-  }
+  // Units are cleared to null as a re-derive clears them
+  // (enforceRequiredAttributeCompleteness), not left at the pricing's zero.
+  const updatedFeature = withSavedArea(
+    derived.updatedFeature,
+    sized,
+    documentKey
+  )
+  markUnitsIncomplete(updatedFeature)
+  return { ...derived, updatedFeature }
 }
 
 function priceTreeEdit(tree, edits, context) {

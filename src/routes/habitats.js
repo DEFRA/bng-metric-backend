@@ -509,7 +509,7 @@ export const updatePostInterventionHedgerow = createUpdateFeatureRoute({
  *               strategicSignificance: { type: string, nullable: true, description: 'An option returned by /reference/tree-creation, or null for an incomplete edit.' }
  *               advanceYears: { nullable: true, oneOf: [{ type: integer, minimum: 0, maximum: 30 }, { type: string, enum: ['30+'] }] }
  *               delayYears: { nullable: true, oneOf: [{ type: integer, minimum: 0, maximum: 30 }, { type: string, enum: ['30+'] }] }
- *               treeSize: { type: string, nullable: true, enum: [Small, Medium, Large, Very large], description: 'A Created tree''s planted size class. Omit to keep the stored one; blank or null clears it, saving the tree Incomplete with zero units and its area unchanged (BMD-1129).' }
+ *               treeSize: { type: string, nullable: true, enum: [Small, Medium, Large, Very large], description: 'A Created tree''s planted size class. Omit to keep the stored one; blank or null clears it, saving the tree Incomplete with null units and its area unchanged (BMD-1129).' }
  *               comment: { type: string, nullable: true, description: 'Supporting information of a Created or Enhanced tree (BMD-1153, BMD-1190). Omit to keep the stored comment. Blank or whitespace-only is stored as null, and line breaks as LF. Invalid UTF-8, or more than 999 characters after trimming, is a 400.' }
  *     responses:
  *       200:

@@ -59,6 +59,26 @@ function takeFromParent(side, parent, fields, size) {
 }
 
 /**
+ * The area a kept tree takes from its parent: one tree of the parent's size
+ * class. A parent whose size class was cleared keeps the area it was saved
+ * with (BMD-1117), so its kept tree does too, and the tree still counts
+ * towards the post-intervention area totals as it does towards the baseline's.
+ *
+ * @param {object} parent the baseline tree
+ * @returns {{ sizeSquareMetres: number | null, area: number | null }}
+ */
+function parentTreeArea(parent) {
+  const size = treeAreaFields(parent.treeSize)
+  if (size.sizeSquareMetres !== null) {
+    return size
+  }
+  return {
+    sizeSquareMetres: parent.sizeSquareMetres ?? null,
+    area: parent.area ?? null
+  }
+}
+
+/**
  * Give each linked Retained and Enhanced tree its parent's identity,
  * priced as one tree. Mutates `postIntervention`.
  *
@@ -77,7 +97,7 @@ export function alignTreesWithParents(postIntervention, baseline) {
     if (!parent || !CONTINUING.has(retention)) {
       continue
     }
-    const size = treeAreaFields(parent.treeSize)
+    const size = parentTreeArea(parent)
     const fields =
       retention === RETENTION_RETAINED
         ? [...TREE_IDENTITY_FIELDS, ...RETAINED_TREE_FIELDS]

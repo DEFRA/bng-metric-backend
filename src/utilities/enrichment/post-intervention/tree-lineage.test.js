@@ -129,6 +129,27 @@ describe('alignTreesWithParents', () => {
     expect(tree).toEqual(before)
   })
 
+  // BMD-1117: a baseline tree whose size class was cleared keeps its saved
+  // area, so its kept tree keeps it too and still counts in the totals.
+  it.each(['Retained', 'Enhanced'])(
+    'gives a %s tree its parent’s saved area when the parent’s size class was cleared',
+    (retention) => {
+      const tree = piTree(retention)
+      alignTreesWithParents(
+        { trees: [tree] },
+        { trees: [{ ...parent(), treeSize: null }] }
+      )
+
+      expect(tree).toMatchObject({ sizeSquareMetres: 163, area: 163 })
+      expect(tree.proposed).toMatchObject({
+        treeSize: null,
+        sizeSquareMetres: 163,
+        area: 163
+      })
+      expect(tree.baseline).toMatchObject({ sizeSquareMetres: 163, area: 163 })
+    }
+  )
+
   it('leaves a tree whose parent is not in the baseline', () => {
     const tree = piTree('Retained')
 
