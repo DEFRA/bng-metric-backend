@@ -97,7 +97,9 @@ Vitest's `globalTeardown` runs in the main process, but tests run in a worker fo
 
 The upload (`POST /upload/initiate`, `GET /upload/{uploadId}/status`) and validate (`POST /baseline/validate/{uploadId}`) tests run the **real** path: backend → cdp-uploader (HTTP) → LocalStack S3. There is no nock/msw stub of cdp-uploader. Helpers under `integration-tests/helpers/upload-fixtures.js` walk the flow:
 
+- `initiateUpload(server, headers, { projectId, uploadType })` — starts an upload for a project, as the frontend does. The backend records it in `bng.uploads` and serves it only to users who can open that project (BMD-1233).
 - `uploadViaCdpUploader({ uploadUrl, filePath })` — POSTs the file as multipart to the URL returned by `/upload/initiate`.
+- `pointUploadAt(dbClient, uploadId, { projectId, stage })` — points an upload's record at the project and stage a validate request is about to name. `callValidate` and `callPostInterventionValidate` (`persistence-test-setup.js`) call it, so the pipeline suites can validate one fixture upload for any project and stage; `upload.test.js` tests the real ownership rules.
 - `waitForUploadStatus(server, uploadId)` — polls `/upload/{uploadId}/status` until cdp-uploader's mock virus scan completes.
 - `assertS3ObjectExists(bucket, key)` — HEADs the LocalStack S3 object via `@aws-sdk/client-s3`.
 

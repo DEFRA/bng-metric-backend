@@ -289,3 +289,34 @@ watercourses use proposed encroachments, not baseline encroachments.
 Document totals continue to sum the available numeric habitat units. Missing
 habitat units do not contribute. Changing project-level totals or frontend
 rendering is outside this ticket. Import issue logging remains BMD-1072.
+
+## BMD-1233 release notes: upload records
+
+`changelog/db.changelog-1.16.xml` (changeset 42) adds `bng.uploads`, one row for
+each upload the backend starts with the CDP Uploader: the upload id, the project,
+the stage (`baseline` or `post-intervention`), the user, the organisation (org
+and relationship id), the bucket, the key prefix and the start time. The file's
+full key (`s3_key`) is written when the validate request first reads it, as the
+uploader only names the file once it has arrived. Rows are never deleted, and
+nothing here adds an expiry rule to the uploader's bucket.
+
+**Run the migration in each environment before deploying the backend that
+needs it.** Publish DB Schema from `main`, then apply that version in the CDP
+Portal to `dev`, `test`, `ext-test`, `perf-test` and `prod`, each before the
+deploy. `REQUIRED_CHANGESET` (`src/db/schema-check.js`) now names changeset 42,
+so a backend started without it logs the out-of-date alarm at startup. Without
+the table every upload start fails with a 500 and no upload can begin.
+
+The backend now chooses the bucket and the path of every upload
+(`CDP_UPLOADER_BUCKET`, `CDP_UPLOADER_S3_PATH`, default `baseline`, where files
+already went) and ignores `s3Bucket` and `s3Path` in the request, so the
+frontend and the backend can be deployed in either order. `POST /upload/initiate`
+needs `metadata.projectId` and `metadata.uploadType`, which the frontend already
+sends, and refuses a project the user cannot open.
+
+The status check and the validate requests answer 404 for an upload with no
+record, or whose project the user cannot open; the validate requests also for a
+project or stage that is not the upload's. An upload started before the release
+has no record, so it is refused as "not found" and the user starts it again
+(the recommendation in the story's open point). Each refusal is logged as
+`Upload refused - uploadId: …, reason: …`, with no personal data.

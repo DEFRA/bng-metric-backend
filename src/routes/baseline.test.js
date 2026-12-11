@@ -130,6 +130,15 @@ vi.mock('../utilities/enrichment/baseline/enrich-baseline-units.js', () => ({
 }))
 
 // Preserve real error classes so instanceof checks in the handler work correctly
+// The upload's ownership checks (BMD-1233) have their own tests
+// (upload-access.test.js, validate-geopackage-route.upload-access.test.js):
+// here every upload is one this user started for the project in the request.
+vi.mock('../services/upload/upload-access.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  findUploadForUser: vi.fn(async (_db, uploadId) => ({ uploadId })),
+  checkUploadLocation: vi.fn()
+}))
+vi.mock('../db/upload-records.js', () => ({ recordUploadKey: vi.fn() }))
 vi.mock('../services/s3/download-file.js', async (importOriginal) => {
   const actual = await importOriginal()
   return { ...actual, downloadFileToTemp: vi.fn() }

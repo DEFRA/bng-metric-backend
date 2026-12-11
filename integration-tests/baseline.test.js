@@ -6,6 +6,7 @@ import { connect } from './helpers/db.js'
 import { truncateTestData } from './helpers/db-cleanup.js'
 import {
   fixturePath,
+  initiateUpload,
   uploadViaCdpUploader,
   waitForUploadStatus,
   assertCdpUploaderReachable,
@@ -15,19 +16,28 @@ import { mintToken, authHeaders } from './helpers/auth-tokens.js'
 
 const HTTP_OK = 200
 const HTTP_BAD_REQUEST = 400
-const BUCKET = 'baseline-files'
 
 // A project seeded for these tests has a null relationship → visible to its
 // owner (the token subject), so a simple no-relationship token is enough.
 const seedUserId = `it-${randomUUID()}`
 let headers
 
-async function uploadFixture(server, fixtureName) {
-  const initiated = await server.inject({
+async function createProject(server, name) {
+  const created = await server.inject({
     method: 'POST',
-    url: '/upload/initiate',
+    url: '/projects/new',
     headers,
-    payload: { redirect: '/done', s3Bucket: BUCKET, s3Path: 'baseline/' }
+    payload: { project: { name } }
+  })
+  expect(created.statusCode).toBe(HTTP_OK)
+  return created.result.id
+}
+
+// An upload is started for a project the user can open: this one, or a project
+// made for it.
+async function uploadFixture(server, fixtureName, projectId) {
+  const initiated = await initiateUpload(server, headers, {
+    projectId: projectId ?? (await createProject(server, 'Upload staging'))
   })
   expect(initiated.statusCode).toBe(HTTP_OK)
   const { uploadId, uploadUrl } = initiated.result
@@ -44,16 +54,13 @@ async function uploadFixture(server, fixtureName) {
 }
 
 async function assertHabitatSizesPersisted(server, dbClient) {
-  const created = await server.inject({
-    method: 'POST',
-    url: '/projects/new',
-    headers,
-    payload: { project: { name: 'Habitat sizes test' } }
-  })
-  expect(created.statusCode).toBe(HTTP_OK)
-  const { id: projectId } = created.result
+  const projectId = await createProject(server, 'Habitat sizes test')
 
-  const uploadId = await uploadFixture(server, 'baseline-complete.gpkg')
+  const uploadId = await uploadFixture(
+    server,
+    'baseline-complete.gpkg',
+    projectId
+  )
   const res = await server.inject({
     method: 'POST',
     url: `/baseline/validate/${uploadId}`,

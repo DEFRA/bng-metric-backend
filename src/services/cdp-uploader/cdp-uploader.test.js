@@ -14,7 +14,8 @@ const {
   getUploadedFileS3Location,
   waitForUploadReady,
   UploadFailedError,
-  UploadTimeoutError
+  UploadTimeoutError,
+  uploadKeyPrefix
 } = await import('./cdp-uploader.js')
 
 const S3_BUCKET = 'baseline-files'
@@ -59,6 +60,22 @@ describe('getCdpUploaderUrl', () => {
     delete process.env.ENVIRONMENT
 
     expect(getCdpUploaderUrl()).toBe('http://localhost:7337')
+  })
+})
+
+describe('uploadKeyPrefix', () => {
+  it('is the path and the upload id, as the uploader joins them', () => {
+    expect(uploadKeyPrefix('baseline', UPLOAD_ID)).toBe(`baseline/${UPLOAD_ID}`)
+  })
+
+  it('drops trailing slashes from the path', () => {
+    expect(uploadKeyPrefix('baseline//', UPLOAD_ID)).toBe(
+      `baseline/${UPLOAD_ID}`
+    )
+  })
+
+  it('is the upload id alone when there is no path', () => {
+    expect(uploadKeyPrefix('', UPLOAD_ID)).toBe(UPLOAD_ID)
   })
 })
 

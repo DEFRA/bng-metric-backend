@@ -5,6 +5,7 @@ export { relationships } from './relationships.js'
 export { roles } from './roles.js'
 export { auditLog } from './audit-log.js'
 export { loginAudit } from './login-audit.js'
+export { uploads } from './uploads.js'
 export { geometry } from './custom-types.js'
 export {
   baselineRedLine,

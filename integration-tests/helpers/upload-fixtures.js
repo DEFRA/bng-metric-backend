@@ -20,6 +20,52 @@ function fixturePath(name) {
   return path.join(FIXTURES_DIR, name)
 }
 
+/**
+ * Start an upload for a project, as the frontend does. The backend records it
+ * (bng.uploads) and serves it only to users who can open that project.
+ *
+ * @param {import('@hapi/hapi').Server} server
+ * @param {Record<string, string>} headers
+ * @param {{ projectId: string, uploadType?: 'baseline' | 'postIntervention' }} options
+ */
+function initiateUpload(
+  server,
+  headers,
+  { projectId, uploadType = 'baseline' }
+) {
+  return server.inject({
+    method: 'POST',
+    url: '/upload/initiate',
+    headers,
+    payload: { redirect: '/done', metadata: { projectId, uploadType } }
+  })
+}
+
+/**
+ * Point an upload's record at the project and stage a validate request is
+ * about to name. For the suites that test the upload pipeline, not who may
+ * use an upload: they upload a fixture once and validate it for whichever
+ * project and stage the test needs. upload.test.js tests the real rules.
+ *
+ * A project that does not exist is left alone, so the request is refused as
+ * the service would refuse it.
+ *
+ * @param {import('pg').Client} dbClient
+ * @param {string} uploadId
+ * @param {{ projectId?: string|null, stage: 'baseline' | 'post-intervention' }} target
+ */
+async function pointUploadAt(dbClient, uploadId, { projectId, stage }) {
+  await dbClient.query(
+    `UPDATE bng.uploads u
+        SET project_id = coalesce(
+              (SELECT p.id FROM bng.projects p WHERE p.id = $2::uuid),
+              u.project_id),
+            stage = $3
+      WHERE u.upload_id = $1`,
+    [uploadId, projectId ?? null, stage]
+  )
+}
+
 async function uploadViaCdpUploader({ uploadUrl, filePath, contentType }) {
   const fileBytes = await fs.readFile(filePath)
   const fileName = path.basename(filePath)
@@ -142,6 +188,8 @@ async function assertLocalStackPipelineReady() {
 
 export {
   fixturePath,
+  initiateUpload,
+  pointUploadAt,
   uploadViaCdpUploader,
   waitForUploadStatus,
   assertS3ObjectExists,

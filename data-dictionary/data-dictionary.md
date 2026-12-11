@@ -225,6 +225,23 @@ The roles and their approval status a user holds per organisation relationship, 
 
 UNIQUE (`user_id`, `relationship_id`, `name`) — `uq_roles_user_rel_name`.
 
+### `bng.uploads`
+
+One row per GeoPackage upload started with the CDP Uploader: the project and stage it is for, the user and organisation who started it, where the file is kept in S3 and when it started; used to refuse an upload to anyone who cannot open its project.
+
+| Column            | Type                       | Nullable | Key | Default |
+| ----------------- | -------------------------- | -------- | --- | ------- |
+| `upload_id`       | `uuid`                     | —        | PK  | —       |
+| `project_id`      | `uuid`                     | —        | —   | —       |
+| `stage`           | `text`                     | —        | —   | —       |
+| `user_id`         | `text`                     | —        | —   | —       |
+| `org_id`          | `text`                     | ✓        | —   | —       |
+| `relationship_id` | `text`                     | ✓        | —   | —       |
+| `s3_bucket`       | `text`                     | —        | —   | —       |
+| `s3_key_prefix`   | `text`                     | —        | —   | —       |
+| `s3_key`          | `text`                     | ✓        | —   | —       |
+| `started_at`      | `timestamp with time zone` | —        | —   | `now()` |
+
 ### `bng.users`
 
 One row per authenticated Defra ID user, upserted from the verified token on each login (identity and last sign-in).

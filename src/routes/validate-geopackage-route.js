@@ -34,6 +34,12 @@ import {
   recordValidationMetrics
 } from './validate-geopackage-metrics.js'
 import { saveUploadForProject } from '../services/upload/save-upload-for-project.js'
+import {
+  checkUploadLocation,
+  findUploadForUser,
+  uploadStageFor
+} from '../services/upload/upload-access.js'
+import { recordUploadKey } from '../db/upload-records.js'
 import { loggableError } from '../common/helpers/logging/describe-error.js'
 import { describeDatabaseError } from '../db/describe-database-error.js'
 import { recordSchemaError } from '../db/schema-check.js'
@@ -467,7 +473,8 @@ async function runFullValidation(filePath, drizzle, context, h, config) {
  * } }>} an early `response` when a check refuses, otherwise the upload's
  *   `location` and size
  */
-async function admitUpload(uploadId, projectId, h, config) {
+async function admitUpload(uploadRecord, projectId, h, config, db) {
+  const { uploadId } = uploadRecord
   // Refuse BEFORE doing any work. The pool would refuse this file anyway,
   // and finding that out after streaming up to 100 MB out of S3 and parsing
   // it would make a refusal expensive — which matters, because the client's
@@ -488,6 +495,11 @@ async function admitUpload(uploadId, projectId, h, config) {
     uploadId,
     config
   )
+  // The file must be where this upload's file was to go, in the bucket and
+  // under the prefix the backend chose when it started the upload. Then the
+  // record keeps the key, so the original file can be found later.
+  checkUploadLocation(uploadRecord, { bucket, key })
+  await recordUploadKey(db, uploadId, key)
   if (fileSize != null) {
     await metricsByteSize(GEOPACKAGE_METRIC.uploadSizeBytes, fileSize)
   }
@@ -558,6 +570,16 @@ function createValidateGeoPackageRoute(config) {
       // Persisting to a project is scoped to this user's current org context.
       const credentials = request.auth.credentials
 
+      // Before any other work: the upload must be one this user started for a
+      // project they can open, and the request must name that project and the
+      // stage this route is for. Anything else is "not found" (BMD-1233).
+      const uploadRecord = await findUploadForUser(
+        request.drizzle,
+        uploadId,
+        credentials,
+        { projectId, stage: uploadStageFor(config.projectDocumentKey) }
+      )
+
       // Checked before the busy paths because it outranks them: a broken pool
       // also fails `admit()`, and answering that as busy would tell the client
       // to retry into a wall until its two-minute patience ran out. `admit`
@@ -586,7 +608,7 @@ function createValidateGeoPackageRoute(config) {
 
       try {
         return await validateAdmittedUpload(
-          { uploadId, projectId, credentials },
+          { uploadRecord, projectId, credentials },
           request,
           h,
           config
@@ -606,9 +628,16 @@ function createValidateGeoPackageRoute(config) {
  * the release must happen however this returns.
  */
 async function validateAdmittedUpload(identity, request, h, config) {
-  const { uploadId, projectId, credentials } = identity
+  const { uploadRecord, projectId, credentials } = identity
+  const { uploadId } = uploadRecord
 
-  const admission = await admitUpload(uploadId, projectId, h, config)
+  const admission = await admitUpload(
+    uploadRecord,
+    projectId,
+    h,
+    config,
+    request.drizzle
+  )
   if (admission.response) {
     return admission.response
   }
