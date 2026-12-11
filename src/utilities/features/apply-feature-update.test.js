@@ -4014,19 +4014,52 @@ describe('applyFeatureUpdate — a tree’s size class (BMD-1172)', () => {
     })
   })
 
-  // BMD-1129 AC4 Scenario B.
-  test('saves a Created tree sent no size class as Incomplete with no units, keeping its area', () => {
+  // The values a Created tree's pricing derives from its type, condition and
+  // strategic significance, which its size class does not move.
+  const derivedValues = ({ proposed }) => ({
+    distinctiveness: proposed.distinctiveness,
+    distinctivenessScore: proposed.distinctivenessScore,
+    difficulty: proposed.difficulty,
+    finalTimeToTargetCondition: proposed.finalTimeToTargetCondition,
+    strategicSignificanceCategory: proposed.strategicSignificanceCategory,
+    strategicSignificanceScore: proposed.strategicSignificanceScore
+  })
+
+  // BMD-1129 AC4 Scenario B: zero units, as a Created area saved from its form
+  // with an input left blank (BMD-1048 AC11).
+  test('saves a Created tree sent no size class as Incomplete with zero units, keeping its area', () => {
     const result = editPostInterventionTree(PLANTED_ID, { treeSize: null })
 
     expect(result.status).toBe(APPLY_RESULT.OK)
     expect(result.feature).toMatchObject({
       sizeSquareMetres: 41,
       area: 41,
-      units: null,
+      units: 0,
       status: 'Incomplete',
       proposed: { treeSize: null, sizeSquareMetres: 41, area: 41 }
     })
     expect(result.habitatSizes).toBeUndefined()
+  })
+
+  // Sinan's BMD-1129 AC4b finding: the grid lost the cleared tree's
+  // distinctiveness and strategic significance, which a later baseline edit
+  // then brought back.
+  test('keeps a cleared Created tree’s derived values, as a later baseline edit re-derives them', () => {
+    const priced = editPostInterventionTree(PLANTED_ID, { treeSize: 'Small' })
+    const cleared = editPostInterventionTree(PLANTED_ID, { treeSize: null })
+    const rederived = editBaselineTree({ condition: 'Good' }, cleared.project)
+    const planted = rederived.postIntervention.trees.find(
+      (tree) => tree.featureId === PLANTED_ID
+    )
+
+    expect(derivedValues(cleared.feature)).toEqual(
+      derivedValues(priced.feature)
+    )
+    expect(cleared.feature.proposed.distinctiveness).toBe('Medium')
+    expect(cleared.feature.proposed.strategicSignificanceScore).toEqual(
+      expect.any(Number)
+    )
+    expect(derivedValues(planted)).toEqual(derivedValues(cleared.feature))
   })
 
   // A baseline edit re-derives the post-intervention document: a Created tree

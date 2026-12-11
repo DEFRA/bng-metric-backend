@@ -473,7 +473,7 @@ describe('PUT /projects/{projectId}/post-intervention/trees/{featureId}', () => 
   // BMD-1129 AC4 Scenario B: a Created tree saved without a size class is
   // Incomplete with no units, and keeps its saved area, so the habitat
   // sizes do not move.
-  test('saves a Created tree’s cleared size class as Incomplete, keeping its area', async () => {
+  test('saves a Created tree’s cleared size class as Incomplete with zero units, keeping its area', async () => {
     const saved = await putTemplateTree({
       ...edits,
       habitatType: 'Rural tree',
@@ -483,7 +483,7 @@ describe('PUT /projects/{projectId}/post-intervention/trees/{featureId}', () => 
     expect(saved).toMatchObject({
       sizeSquareMetres: 41,
       area: 41,
-      units: null,
+      units: 0,
       status: 'Incomplete',
       proposed: { treeSize: null }
     })

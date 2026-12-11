@@ -36,6 +36,7 @@ import {
   withoutArea
 } from './tree-edit.js'
 import { markUnitsIncomplete } from '../enrichment/shared/required-attribute-completeness.js'
+import { HABITAT_STATUS } from '../../services/upload/habitat-status.js'
 
 function recomputeHabitatEdit(existing, edits, { documentKey, logger }) {
   if (documentKey === 'postIntervention') {
@@ -159,9 +160,8 @@ function recomputeVerticalHabitatEdit(existing, edits, context) {
  * its baseline tree's setting (post-intervention-tree-edit.js). A Retained
  * tree's reference is renamed through apply-retained-ref-edit.js.
  *
- * A tree with no size class is Incomplete, with null units, but keeps the area
- * it was saved with, which still counts towards the area totals (BMD-1117,
- * BMD-1129).
+ * A tree with no size class is Incomplete, but keeps the area it was saved
+ * with, which still counts towards the area totals (BMD-1117, BMD-1129).
  */
 function recomputeTreeEdit(existing, edits, context) {
   const { documentKey } = context
@@ -172,19 +172,46 @@ function recomputeTreeEdit(existing, edits, context) {
   if (hasTreeSize(sized, documentKey)) {
     return priceTreeEdit(sized, edits, context)
   }
-  const derived = priceTreeEdit(withoutArea(sized, documentKey), edits, context)
+  return documentKey === 'postIntervention'
+    ? recomputeUnsizedCreatedTree(sized, edits, context)
+    : recomputeUnsizedBaselineTree(sized, edits, context)
+}
+
+/**
+ * A baseline tree with no size class is priced without its area, so it is
+ * Incomplete with null units, as an upload prices one. Its habitat type alone
+ * still gives its distinctiveness. Its saved area is put back afterwards.
+ */
+function recomputeUnsizedBaselineTree(sized, edits, context) {
+  const derived = priceTreeEdit(withoutArea(sized), edits, context)
   if (!derived?.updatedFeature) {
     return derived
   }
-  // Units are cleared to null as a re-derive clears them
-  // (enforceRequiredAttributeCompleteness), not left at the pricing's zero.
-  const updatedFeature = withSavedArea(
-    derived.updatedFeature,
-    sized,
-    documentKey
-  )
+  const updatedFeature = withSavedArea(derived.updatedFeature, sized)
   markUnitsIncomplete(updatedFeature)
   return { ...derived, updatedFeature }
+}
+
+/**
+ * A Created tree saved with no size class is priced at the area it kept, so
+ * its distinctiveness, difficulty, time to target condition and strategic
+ * significance stay as a re-derive after a baseline edit gives them, then
+ * saved Incomplete with zero units: a Created habitat saved from its form with
+ * an input the calculation needs left blank (BMD-1048 AC11, BMD-1129 AC4). A
+ * re-derive stores null units instead (enforceRequiredAttributeCompleteness),
+ * which means the same.
+ */
+function recomputeUnsizedCreatedTree(sized, edits, context) {
+  const derived = priceTreeEdit(sized, edits, context)
+  if (!derived?.updatedFeature) {
+    return derived
+  }
+  const unpriced = { units: 0, status: HABITAT_STATUS.INCOMPLETE }
+  return {
+    ...derived,
+    ...unpriced,
+    updatedFeature: { ...derived.updatedFeature, ...unpriced }
+  }
 }
 
 function priceTreeEdit(tree, edits, context) {
