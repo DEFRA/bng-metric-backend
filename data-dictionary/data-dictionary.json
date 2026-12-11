@@ -923,7 +923,7 @@
     },
     {
       "name": "bng.uploads",
-      "description": "One row per GeoPackage upload started with the CDP Uploader: the project and stage it is for, the user and organisation who started it, where the file is kept in S3 and when it started; used to refuse an upload to anyone who cannot open its project.",
+      "description": "One row per upload started with the CDP Uploader (so far, only habitat GeoPackages): what kind of upload it is, the project and stage it is for, the user and organisation who started it, where the file is kept in S3 and when it started; used to refuse an upload to anyone who cannot open its project.",
       "columns": [
         {
           "name": "upload_id",
@@ -944,9 +944,18 @@
           "references": null
         },
         {
-          "name": "stage",
+          "name": "upload_type",
           "type": "text",
           "nullable": false,
+          "primaryKey": false,
+          "unique": false,
+          "default": null,
+          "references": null
+        },
+        {
+          "name": "stage",
+          "type": "text",
+          "nullable": true,
           "primaryKey": false,
           "unique": false,
           "default": null,

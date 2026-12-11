@@ -8,9 +8,11 @@
     <changeSet id="42" author="bng-team">
         <comment>
             Create bng.uploads, one row for each upload the backend starts with
-            the CDP Uploader (BMD-1233): the project and stage it is for, the
-            user and organisation who started it, where the uploader puts the
-            file, and when it started. The status check and the validate
+            the CDP Uploader (BMD-1233): what kind of upload it is, the project
+            (and, for a habitat GeoPackage, the stage) it is for, the user and
+            organisation who started it, where the uploader puts the file, and
+            when it started. upload_type leaves room for other kinds of upload;
+            only a habitat GeoPackage must have a stage. The status check and the validate
             request refuse an upload whose project the user cannot open.
             s3_key_prefix is known when the upload starts; the uploader adds a
             file id under it, so s3_key is filled in once the uploader names
@@ -21,7 +23,11 @@
             CREATE TABLE bng.uploads (
                 upload_id uuid PRIMARY KEY,
                 project_id uuid NOT NULL REFERENCES bng.projects(id),
-                stage text NOT NULL
+                upload_type text NOT NULL
+                    CONSTRAINT uploads_upload_type_check
+                    CHECK (upload_type IN ('habitat-geopackage')),
+                stage text
+                    CONSTRAINT uploads_stage_check
                     CHECK (stage IN ('baseline', 'post-intervention')),
                 user_id text NOT NULL,
                 org_id text,
@@ -29,7 +35,10 @@
                 s3_bucket text NOT NULL,
                 s3_key_prefix text NOT NULL,
                 s3_key text,
-                started_at timestamptz NOT NULL DEFAULT now()
+                started_at timestamptz NOT NULL DEFAULT now(),
+                CONSTRAINT uploads_habitat_geopackage_stage_check
+                    CHECK (upload_type &lt;&gt; 'habitat-geopackage'
+                        OR stage IS NOT NULL)
             );
 
             CREATE INDEX idx_uploads_project_id

@@ -101,6 +101,7 @@ describe('POST /upload/initiate', () => {
     expect(insertUploadRecord).toHaveBeenCalledWith(DB, {
       uploadId: UPLOAD_ID,
       projectId: RIVERSIDE_FARM,
+      uploadType: 'habitat-geopackage',
       stage: 'baseline',
       userId: JO.sub,
       orgId: 'org-jo',

@@ -13,6 +13,11 @@ import { createLogger } from '../../common/helpers/logging/logger.js'
 
 const logger = createLogger()
 
+/** What kind of upload a record is for, as bng.uploads holds it. */
+const UPLOAD_TYPE = Object.freeze({
+  habitatGeoPackage: 'habitat-geopackage'
+})
+
 /** The stage an upload is for, as bng.uploads holds it. */
 const UPLOAD_STAGE = Object.freeze({
   baseline: 'baseline',
@@ -33,6 +38,7 @@ const STAGE_FOR_DOCUMENT_KEY = Object.freeze({
 const UPLOAD_REFUSAL = Object.freeze({
   noRecord: 'no-upload-record',
   projectNotVisible: 'project-not-visible',
+  uploadTypeMismatch: 'upload-type-mismatch',
   projectMismatch: 'project-mismatch',
   stageMismatch: 'stage-mismatch',
   locationMismatch: 'file-location-mismatch',
@@ -69,15 +75,16 @@ function sameId(a, b) {
 /**
  * The record of an upload the user may see, or a "not found" thrown.
  *
- * With `expected`, the request must also be for the stage the upload was
- * started for, and any project it names must be the upload's. A request that
+ * With `expected`, the request must also be for the kind of upload and the
+ * stage the upload was started for, and any project it names must be the
+ * upload's. A request that
  * names no project saves nothing, and the user can already open the upload's
  * project, so it is checked for the stage alone.
  *
  * @param {import('drizzle-orm/node-postgres').NodePgDatabase} db
  * @param {string} uploadId
  * @param {object} credentials the verified token payload
- * @param {{ projectId: string|null, stage: string }} [expected]
+ * @param {{ uploadType: string, projectId: string|null, stage: string }} [expected]
  * @returns {Promise<object>} the bng.uploads row
  * @throws {import('@hapi/boom').Boom} 404 when the user may not see it
  */
@@ -91,6 +98,9 @@ async function findUploadForUser(db, uploadId, credentials, expected) {
   }
   const { record } = found
   if (expected) {
+    if (expected.uploadType !== record.uploadType) {
+      throw refuseUpload(uploadId, UPLOAD_REFUSAL.uploadTypeMismatch)
+    }
     if (expected.projectId && !sameId(expected.projectId, record.projectId)) {
       throw refuseUpload(uploadId, UPLOAD_REFUSAL.projectMismatch)
     }
@@ -119,6 +129,7 @@ function checkUploadLocation(record, location) {
 }
 
 export {
+  UPLOAD_TYPE,
   UPLOAD_STAGE,
   UPLOAD_REFUSAL,
   uploadStageFor,

@@ -11,8 +11,12 @@ const bng = pgSchema('bng')
 const uploads = bng.table('uploads', {
   uploadId: uuid('upload_id').primaryKey(),
   projectId: uuid('project_id').notNull(),
-  // 'baseline' or 'post-intervention' (a CHECK constraint holds it to those).
-  stage: text('stage').notNull(),
+  // What kind of upload this is. Only 'habitat-geopackage' so far; a CHECK
+  // constraint holds it to the kinds the service knows.
+  uploadType: text('upload_type').notNull(),
+  // 'baseline' or 'post-intervention'. Required for a habitat GeoPackage, and
+  // optional for any other kind of upload (both held by CHECK constraints).
+  stage: text('stage'),
   userId: text('user_id').notNull(),
   orgId: text('org_id'),
   relationshipId: text('relationship_id'),

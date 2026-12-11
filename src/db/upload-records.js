@@ -34,7 +34,8 @@ async function findVisibleProject(db, projectId, credentials) {
  *
  * @param {import('drizzle-orm/node-postgres').NodePgDatabase} db
  * @param {{
- *   uploadId: string, projectId: string, stage: string, userId: string,
+ *   uploadId: string, projectId: string, uploadType: string,
+ *   stage: string|null, userId: string,
  *   orgId: string|null, relationshipId: string|null, s3Bucket: string,
  *   s3KeyPrefix: string
  * }} record

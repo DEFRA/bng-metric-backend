@@ -16,6 +16,7 @@ vi.mock('../../common/helpers/logging/logger.js', () => ({
 const {
   UPLOAD_REFUSAL,
   UPLOAD_STAGE,
+  UPLOAD_TYPE,
   checkUploadLocation,
   findUploadForUser,
   uploadStageFor
@@ -35,6 +36,7 @@ const JO = {
 const RECORD = Object.freeze({
   uploadId: UPLOAD_ID,
   projectId: RIVERSIDE_FARM,
+  uploadType: 'habitat-geopackage',
   stage: 'baseline',
   userId: JO.sub,
   s3Bucket: 'baseline-files',
@@ -120,15 +122,28 @@ describe('#findUploadForUser', () => {
     it('accepts the project and the stage of the upload', async () => {
       await expect(
         findUploadForUser(DB, UPLOAD_ID, JO, {
+          uploadType: UPLOAD_TYPE.habitatGeoPackage,
           projectId: RIVERSIDE_FARM.toUpperCase(),
           stage: 'baseline'
         })
       ).resolves.toBe(RECORD)
     })
 
+    it('refuses a record made for another kind of upload', async () => {
+      await expect(
+        findUploadForUser(DB, UPLOAD_ID, JO, {
+          uploadType: 'other-kind',
+          projectId: RIVERSIDE_FARM,
+          stage: 'baseline'
+        })
+      ).rejects.toMatchObject({ output: { statusCode: 404 } })
+      refusalLogged(UPLOAD_REFUSAL.uploadTypeMismatch)
+    })
+
     it('AC6 refuses another project', async () => {
       await expect(
         findUploadForUser(DB, UPLOAD_ID, JO, {
+          uploadType: UPLOAD_TYPE.habitatGeoPackage,
           projectId: HILL_FARM,
           stage: 'baseline'
         })
@@ -139,6 +154,7 @@ describe('#findUploadForUser', () => {
     it('AC7 refuses another stage', async () => {
       await expect(
         findUploadForUser(DB, UPLOAD_ID, JO, {
+          uploadType: UPLOAD_TYPE.habitatGeoPackage,
           projectId: RIVERSIDE_FARM,
           stage: 'post-intervention'
         })
@@ -149,12 +165,14 @@ describe('#findUploadForUser', () => {
     it('checks only the stage when the request names no project, as it saves nothing', async () => {
       await expect(
         findUploadForUser(DB, UPLOAD_ID, JO, {
+          uploadType: UPLOAD_TYPE.habitatGeoPackage,
           projectId: null,
           stage: 'baseline'
         })
       ).resolves.toBe(RECORD)
       await expect(
         findUploadForUser(DB, UPLOAD_ID, JO, {
+          uploadType: UPLOAD_TYPE.habitatGeoPackage,
           projectId: null,
           stage: 'post-intervention'
         })

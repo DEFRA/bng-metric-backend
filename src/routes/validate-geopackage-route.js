@@ -35,6 +35,7 @@ import {
 } from './validate-geopackage-metrics.js'
 import { saveUploadForProject } from '../services/upload/save-upload-for-project.js'
 import {
+  UPLOAD_TYPE,
   checkUploadLocation,
   findUploadForUser,
   uploadStageFor
@@ -570,14 +571,19 @@ function createValidateGeoPackageRoute(config) {
       // Persisting to a project is scoped to this user's current org context.
       const credentials = request.auth.credentials
 
-      // Before any other work: the upload must be one this user started for a
-      // project they can open, and the request must name that project and the
-      // stage this route is for. Anything else is "not found" (BMD-1233).
+      // Before any other work: the upload must be a habitat GeoPackage this
+      // user started for a project they can open, and the request must name
+      // that project and the stage this route is for. Anything else is "not
+      // found" (BMD-1233).
       const uploadRecord = await findUploadForUser(
         request.drizzle,
         uploadId,
         credentials,
-        { projectId, stage: uploadStageFor(config.projectDocumentKey) }
+        {
+          uploadType: UPLOAD_TYPE.habitatGeoPackage,
+          projectId,
+          stage: uploadStageFor(config.projectDocumentKey)
+        }
       )
 
       // Checked before the busy paths because it outranks them: a broken pool

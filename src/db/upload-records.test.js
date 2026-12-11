@@ -33,6 +33,7 @@ function fakeDb(...answers) {
 const RECORD_COLUMNS = [
   UPLOAD_ID,
   PROJECT_ID,
+  'habitat-geopackage',
   'baseline',
   SUB,
   'org-abc',
@@ -74,6 +75,7 @@ describe('#insertUploadRecord', () => {
     await insertUploadRecord(db, {
       uploadId: UPLOAD_ID,
       projectId: PROJECT_ID,
+      uploadType: 'habitat-geopackage',
       stage: 'baseline',
       userId: SUB,
       orgId: 'org-abc',
@@ -88,6 +90,7 @@ describe('#insertUploadRecord', () => {
     expect(queries[0].params).toEqual([
       UPLOAD_ID,
       PROJECT_ID,
+      'habitat-geopackage',
       'baseline',
       SUB,
       'org-abc',
@@ -114,6 +117,7 @@ describe('#findUploadRecord', () => {
     expect(found.record).toMatchObject({
       uploadId: UPLOAD_ID,
       projectId: PROJECT_ID,
+      uploadType: 'habitat-geopackage',
       stage: 'baseline',
       s3Bucket: 'baseline-files',
       s3KeyPrefix: `baseline/${UPLOAD_ID}`

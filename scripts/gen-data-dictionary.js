@@ -102,7 +102,7 @@ const TABLE_DESCRIPTIONS = {
   'bng.roles':
     'The roles and their approval status a user holds per organisation relationship, upserted from the Defra ID token on each login; drives project access control.',
   'bng.uploads':
-    'One row per GeoPackage upload started with the CDP Uploader: the project and stage it is for, the user and organisation who started it, where the file is kept in S3 and when it started; used to refuse an upload to anyone who cannot open its project.'
+    'One row per upload started with the CDP Uploader (so far, only habitat GeoPackages): what kind of upload it is, the project and stage it is for, the user and organisation who started it, where the file is kept in S3 and when it started; used to refuse an upload to anyone who cannot open its project.'
 }
 
 function formatDefault(column) {

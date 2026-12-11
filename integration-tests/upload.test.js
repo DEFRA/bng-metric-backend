@@ -138,6 +138,7 @@ describe('POST /upload/initiate', () => {
     expect(record).toMatchObject({
       upload_id: uploadId,
       project_id: riversideFarm,
+      upload_type: 'habitat-geopackage',
       stage: 'baseline',
       user_id: JO,
       s3_bucket: BUCKET,

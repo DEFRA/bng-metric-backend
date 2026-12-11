@@ -51,6 +51,7 @@ const SAM = { sub: 'sam-sub' }
 const JO_RECORD = Object.freeze({
   uploadId: UPLOAD_ID,
   projectId: RIVERSIDE_FARM,
+  uploadType: 'habitat-geopackage',
   stage: 'baseline',
   userId: JO.sub,
   s3Bucket: 'baseline-files',

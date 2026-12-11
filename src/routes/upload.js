@@ -9,6 +9,7 @@ import {
 import { findVisibleProject, insertUploadRecord } from '../db/upload-records.js'
 import {
   UPLOAD_REFUSAL,
+  UPLOAD_TYPE,
   findUploadForUser,
   uploadStageFor
 } from '../services/upload/upload-access.js'
@@ -58,8 +59,9 @@ async function recordVirusRejectionMetric(result) {
  *       - Upload
  *     summary: Initiate a file upload
  *     description: >
- *       Starts an upload for a project the user can open, and records it
- *       (project, stage, user, organisation, bucket, key prefix, start time)
+ *       Starts a habitat GeoPackage upload for a project the user can open,
+ *       and records it (upload type, project, stage, user, organisation,
+ *       bucket, key prefix, start time)
  *       before returning the upload address. The backend chooses the bucket
  *       and the path (CDP_UPLOADER_BUCKET, CDP_UPLOADER_S3_PATH); s3Bucket and
  *       s3Path in the request are accepted for older frontends and ignored.
@@ -149,6 +151,7 @@ async function startRecordedUpload(request, project, stage) {
   await insertUploadRecord(request.drizzle, {
     uploadId: result.uploadId,
     projectId: project.id,
+    uploadType: UPLOAD_TYPE.habitatGeoPackage,
     stage,
     userId: request.auth.credentials.sub,
     orgId: project.orgId,

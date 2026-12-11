@@ -294,8 +294,14 @@ rendering is outside this ticket. Import issue logging remains BMD-1072.
 
 `changelog/db.changelog-1.16.xml` (changeset 42) adds `bng.uploads`, one row for
 each upload the backend starts with the CDP Uploader: the upload id, the project,
-the stage (`baseline` or `post-intervention`), the user, the organisation (org
-and relationship id), the bucket, the key prefix and the start time. The file's
+the upload type, the stage (`baseline` or `post-intervention`), the user, the
+organisation (org and relationship id), the bucket, the key prefix and the start
+time. `upload_type` says what kind of upload a row is for, so other kinds can be
+recorded later; today the only value is `habitat-geopackage`. The stage is
+required for a habitat GeoPackage and optional for any other kind (both held by
+CHECK constraints). A new kind needs a changeset that widens
+`uploads_upload_type_check`. The validate routes refuse a record of any other
+type. The file's
 full key (`s3_key`) is written when the validate request first reads it, as the
 uploader only names the file once it has arrived. Rows are never deleted, and
 nothing here adds an expiry rule to the uploader's bucket.
