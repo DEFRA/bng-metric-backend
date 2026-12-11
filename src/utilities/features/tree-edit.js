@@ -144,43 +144,17 @@ export function withEditedTreeSize(tree, edits, documentKey) {
 const AREA_FIELDS = Object.freeze({ sizeSquareMetres: null, area: null })
 
 /**
- * The tree as it is priced when it has no size class: without an area, so
- * the pricing finds it Incomplete with no units, as an upload does a tree
- * with no size class. Its saved area is put back afterwards
- * (withSavedArea).
+ * A baseline tree as it is priced when it has no size class: without an area,
+ * so the pricing finds it Incomplete with no units, as an upload does a tree
+ * with no size class. Only the pricing sees this copy; the stored tree keeps
+ * its area. A post-intervention tree is priced at its saved area instead
+ * (recompute-feature-edit.js).
  *
  * @param {object} tree
- * @param {string} documentKey
  * @returns {object}
  */
-export function withoutArea(tree, documentKey) {
-  const unpriced = { ...tree, ...AREA_FIELDS }
-  if (documentKey === 'postIntervention') {
-    unpriced.proposed = { ...tree.proposed, ...AREA_FIELDS }
-  }
-  return unpriced
-}
-
-/**
- * A priced feature given back the area its tree was saved with
- * (withoutArea).
- *
- * @param {object} priced
- * @param {object} tree the tree before its area was taken away
- * @param {string} documentKey
- * @returns {object}
- */
-export function withSavedArea(priced, tree, documentKey) {
-  const saved = { sizeSquareMetres: tree.sizeSquareMetres, area: tree.area }
-  const restored = { ...priced, ...saved }
-  if (documentKey === 'postIntervention') {
-    restored.proposed = {
-      ...priced.proposed,
-      sizeSquareMetres: tree.proposed?.sizeSquareMetres,
-      area: tree.proposed?.area
-    }
-  }
-  return restored
+export function withoutArea(tree) {
+  return { ...tree, ...AREA_FIELDS }
 }
 
 /**
