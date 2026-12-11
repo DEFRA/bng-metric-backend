@@ -34,6 +34,11 @@ import { isPresentEngineString } from '../../utilities/enrichment/shared/is-pres
  *   parts' sizes, as bng-library's own BNG Service reader places them; a
  *   template upload's Retained parts keep what the service says they keep,
  *   so parts drawn a hair larger than their parent keep exactly its size.
+ * - A template watercourse kept by a Retained part and an Enhanced one, or
+ *   by several Enhanced parts, is split into sections, one baseline row
+ *   each, as the metric asks ("Split retained and enhanced into separate
+ *   entries") and as bng-library's BNG Service reader writes it (BMD-1212):
+ *   see sectionedWatercourse.
  * - What nothing carries forward is lost.
  * - Every Created feature is a creation row, a legacy area habitat's Lost
  *   included, as the service stores it Created. A legacy hedgerow or
@@ -210,6 +215,65 @@ function retainedSize(row, outcome) {
 
 const sizeOf = (rows) => rows.reduce((sum, row) => sum + (row.size ?? 0), 0)
 
+/**
+ * The reference of one section of a baseline watercourse split for the
+ * metric, numbered from 1, in bng-library's own form (its workbook-writer's
+ * sectionReference), so that its comparison reads it back as the parent's.
+ */
+const sectionReference = (reference, number) =>
+  reference == null ? null : `${reference} (section ${number})`
+
+/**
+ * Whether a template watercourse's kept parts need it split into sections
+ * for the metric: a Retained part beside an Enhanced one, or several
+ * Enhanced parts, each drawn. One baseline row cannot be both retained and
+ * enhanced, and an enhanced row pairs with one enhancement row. A part with
+ * no length keeps or enhances nothing, so it does not count, and a parent
+ * with no length has nothing to share.
+ */
+function needsSections(layer, row, retained, enhanced) {
+  return (
+    layer.templateEnhancedAsDrawn === true &&
+    row.size > 0 &&
+    enhanced.length > 0 &&
+    (retained.length > 0 || enhanced.length > 1)
+  )
+}
+
+/**
+ * A template watercourse split into sections, one baseline row each, as
+ * bng-library's BNG Service reader writes it (BMD-1212). Its Retained parts'
+ * section is their length, up to the parent's; its Enhanced parts share the
+ * rest of the parent in proportion to their lengths, each enhanced by its
+ * whole length as drawn, with its own enhancement row. So the sections cover
+ * the whole parent, and a re-meandered part longer than its share loses
+ * nothing.
+ */
+function sectionedWatercourse(row, retained, enhanced) {
+  const retainedSize = Math.min(sizeOf(retained), row.size)
+  const remainder = row.size - retainedSize
+  const drawnLength = sizeOf(enhanced)
+  const sections = []
+  const section = (fields) => ({
+    ...row,
+    reference: sectionReference(row.reference, sections.length + 1),
+    ...fields
+  })
+  if (retained.length > 0) {
+    sections.push(section({ size: retainedSize, retained: retainedSize }))
+  }
+  for (const part of enhanced) {
+    sections.push(
+      section({
+        size: (remainder * part.size) / drawnLength,
+        enhanced: part.size,
+        enhancement: part
+      })
+    )
+  }
+  return sections
+}
+
 /** A baseline row kept by one Retained or Enhanced feature. */
 function keptWhole(layer, row, child, template, outcome) {
   if (resolveRetentionCategory(child) === RETENTION_RETAINED) {
@@ -241,14 +305,24 @@ function keptWhole(layer, row, child, template, outcome) {
  * negative loss. A row with Enhanced parts too keeps both by their sizes as
  * drawn, so the two come from one rule; a row with no size, as a tree with
  * no size class, keeps its parts' sizes as before.
+ *
+ * A template watercourse the metric needs in sections is split into them
+ * (sectionedWatercourse), so it is placed as several rows.
+ *
+ * @returns {object[]} the baseline row, or its sections
  */
-function keptInParts(layer, row, children, outcome) {
+function keptInParts(layer, row, children, template, outcome) {
   const byCategory = (category) =>
     children
       .filter((child) => resolveRetentionCategory(child) === category)
       .map((child) => proposedRow(layer, child))
   const retained = byCategory(RETENTION_RETAINED)
   const enhanced = byCategory(RETENTION_ENHANCED)
+  const drawnRetained = retained.filter((part) => part.size > 0)
+  const drawnEnhanced = enhanced.filter((part) => part.size > 0)
+  if (template && needsSections(layer, row, drawnRetained, drawnEnhanced)) {
+    return sectionedWatercourse(row, drawnRetained, drawnEnhanced)
+  }
   const placed = { ...row }
   const byOutcome = outcome != null && row.size != null && enhanced.length === 0
   if (retained.length > 0) {
@@ -260,13 +334,15 @@ function keptInParts(layer, row, children, outcome) {
     placed.enhanced = sizeOf(enhanced)
     placed.enhancement = { ...enhanced[0], size: placed.enhanced }
   }
-  return placed
+  return [placed]
 }
 
 /**
  * A baseline row, placed by the features it becomes. One that becomes more
  * than one, as a habitat that gets worse in part does (a Retained part and a
  * Created one), is placed by its parts' sizes, as is a template hedgerow.
+ *
+ * @returns {object[]} its baseline row, or a watercourse's sections
  */
 function placeBaseline(layer, feature, children, template, outcome) {
   const row = baselineRow(layer, feature)
@@ -274,13 +350,13 @@ function placeBaseline(layer, feature, children, template, outcome) {
     KEPT.has(resolveRetentionCategory(child))
   )
   if (kept.length === 0) {
-    return row
+    return [row]
   }
   const inParts =
     children.length > 1 || (template && layer.templateByParts === true)
   return inParts
-    ? keptInParts(layer, row, kept, outcome)
-    : keptWhole(layer, row, kept[0], template, outcome)
+    ? keptInParts(layer, row, kept, template, outcome)
+    : [keptWhole(layer, row, kept[0], template, outcome)]
 }
 
 /**
@@ -356,7 +432,7 @@ function layerRows(layers, project, template) {
     const childrenOf = childrenByBaseline(postFeatures, template)
     for (const feature of baselineFeatures) {
       baselineRows.push(
-        placeBaseline(
+        ...placeBaseline(
           layer,
           feature,
           childrenOf(feature),

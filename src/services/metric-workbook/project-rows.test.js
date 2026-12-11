@@ -804,3 +804,181 @@ describe('metricRowsFromProject — a template feature Retained in parts', () =>
     expect(row.retained).toBe(0)
   })
 })
+
+// BMD-1206: the metric refuses a baseline watercourse row both retained and
+// enhanced ("Split retained and enhanced into separate entries"), so one
+// kept by a Retained part and an Enhanced one, or by several Enhanced parts,
+// is split into sections, as bng-library's BNG Service reader writes it.
+describe('metricRowsFromProject — a template watercourse kept in sections', () => {
+  const ditch = watercourse({ featureId: 'w1', ref: 'R1', sizeMetres: 100 })
+  const part = (retentionCategory, ref, sizeMetres, proposed = {}) =>
+    post(
+      retentionCategory,
+      { ref, parentFeatureId: 'w1', sizeMetres },
+      { type: 'Ditches', condition: 'Good', ...proposed }
+    )
+  const rowsFor = (layer, parents, children, template = TEMPLATE) =>
+    metricRowsFromProject({
+      baseline: { [layer]: parents },
+      postIntervention: { template, [layer]: children }
+    })
+
+  test('splits a ditch 40m Retained and 60m re-meandered onto 90m into a retained section and an enhanced one', () => {
+    const rows = rowsFor(
+      'watercourses',
+      [ditch],
+      [part('Retained', 'R1a', 40), part('Enhanced', 'R1b', 90)]
+    )
+
+    expect(rows.watercourseBaseline).toHaveLength(2)
+    const [retained, enhanced] = rows.watercourseBaseline
+    expect(retained).toMatchObject({
+      reference: 'R1 (section 1)',
+      habitatType: 'Ditches',
+      condition: 'Moderate',
+      size: 0.04,
+      retained: 0.04
+    })
+    expect(retained).not.toHaveProperty('enhanced')
+    expect(enhanced).toMatchObject({
+      reference: 'R1 (section 2)',
+      condition: 'Moderate',
+      enhanced: 0.09
+    })
+    expect(enhanced.size).toBeCloseTo(0.06, 12)
+    expect(enhanced).not.toHaveProperty('retained')
+    expect(rows.watercourseEnhancement).toEqual([
+      expect.objectContaining({
+        reference: 'R1b',
+        condition: 'Good',
+        size: 0.09
+      })
+    ])
+  })
+
+  test('shares the rest of the ditch between its Enhanced parts by their drawn lengths, each with its own enhancement row', () => {
+    const rows = rowsFor(
+      'watercourses',
+      [ditch],
+      [
+        part('Enhanced', 'R1a', 30),
+        part('Enhanced', 'R1b', 90, { condition: 'Fairly Good' })
+      ]
+    )
+
+    const sections = rows.watercourseBaseline
+    expect(sections.map((row) => row.reference)).toEqual([
+      'R1 (section 1)',
+      'R1 (section 2)'
+    ])
+    expect(sections[0].size).toBeCloseTo(0.025, 12)
+    expect(sections[1].size).toBeCloseTo(0.075, 12)
+    expect(sections.map((row) => row.enhanced)).toEqual([0.03, 0.09])
+    expect(
+      rows.watercourseEnhancement.map(({ reference, condition, size }) => ({
+        reference,
+        condition,
+        size
+      }))
+    ).toEqual([
+      { reference: 'R1a', condition: 'Good', size: 0.03 },
+      { reference: 'R1b', condition: 'Fairly Good', size: 0.09 }
+    ])
+  })
+
+  test('keeps the sections to the parent’s length, so Retained parts drawn a hair longer leave the Enhanced part none of it', () => {
+    const rows = rowsFor(
+      'watercourses',
+      [ditch],
+      [part('Retained', 'R1a', 100.004), part('Enhanced', 'R1b', 20)]
+    )
+
+    const [retained, enhanced] = rows.watercourseBaseline
+    expect(retained).toMatchObject({ size: 0.1, retained: 0.1 })
+    expect(enhanced).toMatchObject({ size: 0, enhanced: 0.02 })
+    expect(rows.watercourseEnhancement).toHaveLength(1)
+  })
+
+  test('leaves other watercourses on the sheet as they were, in order', () => {
+    const rows = rowsFor(
+      'watercourses',
+      [
+        watercourse({ featureId: 'w0', ref: 'R0', sizeMetres: 50 }),
+        ditch,
+        watercourse({ featureId: 'w2', ref: 'R2', sizeMetres: 200 })
+      ],
+      [
+        part('Retained', 'R1a', 40),
+        part('Enhanced', 'R1b', 90),
+        post('Retained', { ref: 'R2', parentFeatureId: 'w2', sizeMetres: 200 })
+      ]
+    )
+
+    expect(rows.watercourseBaseline.map((row) => row.reference)).toEqual([
+      'R0',
+      'R1 (section 1)',
+      'R1 (section 2)',
+      'R2'
+    ])
+    expect(rows.watercourseBaseline[3]).toMatchObject({
+      size: 0.2,
+      retained: 0.2
+    })
+  })
+
+  test('does not split a watercourse whose Enhanced part has no length drawn', () => {
+    const rows = rowsFor(
+      'watercourses',
+      [ditch],
+      [part('Retained', 'R1a', 40), part('Enhanced', 'R1b', null)]
+    )
+
+    expect(rows.watercourseBaseline).toEqual([
+      expect.objectContaining({ reference: 'R1', size: 0.1, retained: 0.04 })
+    ])
+    expect(rows.watercourseEnhancement).toEqual([])
+  })
+
+  test('does not split a hedgerow kept by a Retained part and an Enhanced one', () => {
+    const rows = rowsFor(
+      'hedgerows',
+      [hedgerow({ featureId: 'w1', ref: 'HG1', sizeMetres: 400 })],
+      [
+        post('Retained', {
+          ref: 'HG1a',
+          parentFeatureId: 'w1',
+          sizeMetres: 250
+        }),
+        post('Enhanced', {
+          ref: 'HG1b',
+          parentFeatureId: 'w1',
+          sizeMetres: 150
+        })
+      ]
+    )
+
+    expect(rows.hedgerowBaseline).toEqual([
+      expect.objectContaining({
+        reference: 'HG1',
+        retained: 0.25,
+        enhanced: 0.15
+      })
+    ])
+    expect(rows.hedgerowEnhancement).toHaveLength(1)
+  })
+
+  test('does not split a legacy watercourse, which is not linked by parent', () => {
+    const rows = metricRowsFromProject({
+      baseline: { watercourses: [ditch] },
+      postIntervention: {
+        watercourses: [
+          post('Retained', { ref: 'R1', sizeMetres: 40 }),
+          post('Enhanced', { ref: 'R1', sizeMetres: 60 })
+        ]
+      }
+    })
+
+    expect(rows.watercourseBaseline).toHaveLength(1)
+    expect(rows.watercourseBaseline[0].reference).toBe('R1')
+  })
+})
