@@ -12,7 +12,6 @@ import {
   baselineHabitatOutcomes,
   isTemplateUpload
 } from '../../utilities/enrichment/post-intervention/lineage-outcomes.js'
-import { HABITAT_STATUS } from '../upload/habitat-status.js'
 import { isPresentEngineString } from '../../utilities/enrichment/shared/is-present-engine-string.js'
 
 /**
@@ -26,9 +25,10 @@ import { isPresentEngineString } from '../../utilities/enrichment/shared/is-pres
  * - A template upload links each to its parent by `parentFeatureId`; a legacy
  *   upload, whose file holds both stages on one row, by its ref.
  * - Retained or Enhanced, whole, it is retained or enhanced by its own size.
- *   A template feature Retained by one drawn shorter than it is retained by
- *   the size the service keeps of it (baselineHabitatOutcomes), and loses
- *   the rest, as the service counts it.
+ *   A template feature Retained by one drawn smaller than it is retained by
+ *   the size drawn, and the metric loses the rest, as the file records it:
+ *   all of it, if it falls short by only a digitising sliver
+ *   (baselineHabitatOutcomes).
  *   A template watercourse Enhanced whole is enhanced by its length as drawn,
  *   and a template hedgerow, or a feature kept in several parts, by its
  *   parts' sizes, as bng-library's own BNG Service reader places them.
@@ -36,9 +36,7 @@ import { isPresentEngineString } from '../../utilities/enrichment/shared/is-pres
  * - Every Created feature is a creation row, a legacy area habitat's Lost
  *   included, as the service stores it Created. A legacy hedgerow or
  *   watercourse marked Lost is not: it reads as Created, but the service
- *   counts it as lost, with no units, and so does the workbook. A creation
- *   the service could not price, saved Incomplete with no units, has no
- *   size, so the metric leaves it unpriced as the service does.
+ *   counts it as lost, with no units, and so does the workbook.
  *
  * The service prices every baseline habitat, and every retained one, at Low
  * strategic significance (Defra's guidance, BMD-315), so baseline rows carry
@@ -197,8 +195,8 @@ const metricSize = (part) =>
 
 /**
  * The size a template upload keeps of a baseline row by its Retained
- * features, as the service counts it: all of it, when they keep it whole but
- * for a sliver, or else their own size. A row with no size, as a tree with
+ * features, as drawn: all of it, when they keep it whole but for a sliver,
+ * or else their own size. A row with no size, as a tree with
  * no size class, keeps none.
  */
 function retainedSize(row, outcome) {
@@ -319,17 +317,6 @@ function isCreation(layer, feature) {
 }
 
 /**
- * A creation row. One the service could not price, saved Incomplete with no
- * units, goes with no size, so the metric does not price it either.
- */
-function creationRow(layer, feature) {
-  const row = proposedRow(layer, feature)
-  const unpriced =
-    feature.status === HABITAT_STATUS.INCOMPLETE && feature.units == null
-  return unpriced ? { ...row, size: null } : row
-}
-
-/**
  * What a template upload does to each of its baseline features, by their
  * featureId; none for a legacy upload, which is not linked by parent.
  */
@@ -367,7 +354,7 @@ function layerRows(layers, project, template) {
     creationRows.push(
       ...postFeatures
         .filter((feature) => isCreation(layer, feature))
-        .map((feature) => creationRow(layer, feature))
+        .map((feature) => proposedRow(layer, feature))
     )
   }
   return {

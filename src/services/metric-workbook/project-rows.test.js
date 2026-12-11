@@ -376,9 +376,9 @@ describe('metricRowsFromProject — a BNG Service template upload, linked by par
   })
 })
 
-// BMD-1141 testing: the workbook's watercourse units agree with the
-// service's, as in default-site.gpkg's R007 and R005.
-describe('metricRowsFromProject — template features the service prices in part or not at all', () => {
+// BMD-1141 testing: a feature Retained by one drawn smaller than it, as
+// default-site.gpkg's R007, keeps only that size, and loses the rest.
+describe('metricRowsFromProject — a template feature Retained by a smaller one', () => {
   const project = (watercourses) =>
     metricRowsFromProject({
       baseline: {
@@ -431,44 +431,6 @@ describe('metricRowsFromProject — template features the service prices in part
     })
 
     expect(rows.habitatBaseline[0]).toMatchObject({ size: 2, retained: 1.5 })
-  })
-
-  test('writes a creation the service could not price with no size, so the metric does not price it', () => {
-    const rows = project([
-      post(
-        'Created',
-        {
-          ref: 'R005',
-          parentFeatureId: 'w5',
-          sizeMetres: 108.5,
-          status: 'Incomplete',
-          units: null
-        },
-        { type: 'Ditches', condition: 'Poor' }
-      ),
-      post(
-        'Created',
-        { ref: 'R003', sizeMetres: 431.7, status: 'Complete', units: 0.31 },
-        { type: 'Culvert', condition: 'Poor' }
-      )
-    ])
-
-    expect(rows.watercourseCreation).toEqual([
-      expect.objectContaining({ reference: 'R005', size: null }),
-      expect.objectContaining({ reference: 'R003', size: 0.4317 })
-    ])
-  })
-
-  test('keeps the size of an Incomplete creation the service still priced', () => {
-    const rows = project([
-      post(
-        'Created',
-        { ref: 'R005', sizeMetres: 108.5, status: 'Incomplete', units: 0.2 },
-        { type: 'Ditches', condition: 'Poor' }
-      )
-    ])
-
-    expect(rows.watercourseCreation[0].size).toBe(0.1085)
   })
 })
 
