@@ -315,8 +315,11 @@ the table every upload start fails with a 500 and no upload can begin.
 
 The backend now chooses the bucket and the path of every upload
 (`CDP_UPLOADER_BUCKET`, `CDP_UPLOADER_S3_PATH`, default `baseline`, where files
-already went) and ignores `s3Bucket` and `s3Path` in the request, so the
-frontend and the backend can be deployed in either order.
+already went) and ignores `s3Bucket` and `s3Path` in the request. The current
+frontend, which still sends them, keeps working with this backend. The frontend
+change that stops sending them (DEFRA/bng-metric-frontend#615) must not be
+deployed until this backend is deployed in that environment: the backend before
+this change requires `s3Bucket`, and refuses every upload start without it.
 
 **Check the bucket settings before deploying.** Before this change the bucket
 came from the frontend's `CDP_UPLOADER_BUCKET`, and nothing in the backend read
