@@ -346,14 +346,28 @@ has no record, so it is refused as "not found" and the user starts it again
 upload type `habitat-geopackage` to `habitat-map`. The upload type says what an
 upload is for, not the format of its file, so it no longer names GeoPackage.
 The changeset rewrites the rows already recorded, and replaces the two CHECK
-constraints that name the type: `uploads_upload_type_check` now allows only
-`habitat-map`, and `uploads_habitat_geopackage_stage_check` becomes
+constraints that name the type: `uploads_upload_type_check` and
+`uploads_habitat_geopackage_stage_check`, which becomes
 `uploads_habitat_map_stage_check`. Changeset 42 is unchanged, as it has
 already run.
+
+**The constraints allow both `habitat-geopackage` and `habitat-map` for now.**
+The migration runs before the new backend is deployed, and until then the
+older backend still writes `habitat-geopackage`. Its `REQUIRED_CHANGESET` names
+changeset 42, so it would not notice a constraint that refused that value:
+every upload start would fail with a 500 until the deploy. Allowing both keeps
+uploads working throughout.
 
 **Run the migration in each environment before deploying the backend that
 needs it.** `REQUIRED_CHANGESET` now names changeset 43. A backend that writes
 `habitat-map` against a database without it fails every upload start with a
-500, as the old constraint refuses the new value. An older backend running
-after the migration refuses, as "not found", the uploads recorded before it,
-until the new backend is deployed; the user starts the upload again.
+500, as the old constraint refuses the new value. Between the migration and the
+deploy, the older backend refuses, as "not found", an upload recorded before
+the migration (its row now says `habitat-map`); after the deploy, the new
+backend refuses one the older backend recorded in that window (its row says
+`habitat-geopackage`). In both cases the user starts the upload again.
+
+**Follow-up, once the new backend is deployed in every environment:** a later
+changeset rewrites any remaining `habitat-geopackage` rows to `habitat-map` and
+narrows both constraints to `habitat-map` alone. It must not ship in the same
+release as changeset 43.

@@ -12,6 +12,11 @@
             so it no longer names GeoPackage. Rewrite the rows changeSet 42
             already holds, and replace both CHECK constraints that name the
             type. Keep the already-applied changeSet 42 unchanged.
+            The constraints allow both values for now: the migration runs
+            before the new backend is deployed, and the older backend still
+            writes 'habitat-geopackage' until then. A later changeSet, once the
+            new backend is deployed everywhere, rewrites any such rows and
+            allows only 'habitat-map'.
         </comment>
         <sql splitStatements="false" endDelimiter=";">
             ALTER TABLE bng.uploads
@@ -24,9 +29,9 @@
 
             ALTER TABLE bng.uploads
                 ADD CONSTRAINT uploads_upload_type_check
-                    CHECK (upload_type IN ('habitat-map')),
+                    CHECK (upload_type IN ('habitat-geopackage', 'habitat-map')),
                 ADD CONSTRAINT uploads_habitat_map_stage_check
-                    CHECK (upload_type &lt;&gt; 'habitat-map'
+                    CHECK (upload_type NOT IN ('habitat-geopackage', 'habitat-map')
                         OR stage IS NOT NULL);
         </sql>
         <rollback>
