@@ -399,20 +399,54 @@ describe('metricRowsFromProject — a template feature Retained by a smaller one
       })
     ])
 
-    expect(rows.watercourseBaseline[0].size).toBeCloseTo(0.1349)
-    expect(rows.watercourseBaseline[0].retained).toBeCloseTo(0.1067)
+    expect(rows.watercourseBaseline[0].size).toBeCloseTo(0.1349, 6)
+    expect(rows.watercourseBaseline[0].retained).toBeCloseTo(0.1067, 6)
   })
 
-  test('retains a watercourse redrawn short by only a sliver in full', () => {
+  test('retains a watercourse redrawn short by under a centimetre in full', () => {
     const rows = project([
       post('Retained', {
         ref: 'R007',
         parentFeatureId: 'w7',
-        sizeMetres: 134.85
+        sizeMetres: 134.895
       })
     ])
 
-    expect(rows.watercourseBaseline[0].retained).toBeCloseTo(0.1349)
+    expect(rows.watercourseBaseline[0].retained).toBeCloseTo(0.1349, 6)
+  })
+
+  // A tree is one tree: a Retained one keeps it whole, whatever area its
+  // point was saved with, so retained and size are the same measure.
+  test('retains a tree in full, even when its Retained point has less area', () => {
+    const rows = metricRowsFromProject({
+      baseline: {
+        trees: [
+          {
+            featureId: 't1',
+            ref: 'T1',
+            type: 'Urban tree',
+            treeSize: 'Medium',
+            condition: 'Moderate',
+            sizeSquareMetres: 115
+          }
+        ]
+      },
+      postIntervention: {
+        template: TEMPLATE,
+        trees: [
+          post(
+            'Retained',
+            { ref: 'T1', parentFeatureId: 't1', sizeSquareMetres: 41 },
+            { treeSize: 'Small' }
+          )
+        ]
+      }
+    })
+
+    expect(rows.habitatBaseline[0]).toMatchObject({
+      size: 0.0115,
+      retained: 0.0115
+    })
   })
 
   test('retains an area habitat redrawn smaller by its own area', () => {
