@@ -151,7 +151,7 @@ async function startRecordedUpload(request, project, stage) {
   await insertUploadRecord(request.drizzle, {
     uploadId: result.uploadId,
     projectId: project.id,
-    uploadType: UPLOAD_TYPE.habitatGeoPackage,
+    uploadType: UPLOAD_TYPE.habitatMap,
     stage,
     userId: request.auth.credentials.sub,
     orgId: project.orgId,

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="43" author="bng-team">
+        <comment>
+            Rename the upload type 'habitat-geopackage' to 'habitat-map'. The
+            upload type says what an upload is for, not the format of its file,
+            so it no longer names GeoPackage. Rewrite the rows changeSet 42
+            already holds, and replace both CHECK constraints that name the
+            type. Keep the already-applied changeSet 42 unchanged.
+            The constraints allow both values for now: the migration runs
+            before the new backend is deployed, and the older backend still
+            writes 'habitat-geopackage' until then. A later changeSet, once the
+            new backend is deployed everywhere, rewrites any such rows and
+            allows only 'habitat-map'.
+        </comment>
+        <sql splitStatements="false" endDelimiter=";">
+            ALTER TABLE bng.uploads
+                DROP CONSTRAINT uploads_upload_type_check,
+                DROP CONSTRAINT uploads_habitat_geopackage_stage_check;
+
+            UPDATE bng.uploads
+                SET upload_type = 'habitat-map'
+                WHERE upload_type = 'habitat-geopackage';
+
+            ALTER TABLE bng.uploads
+                ADD CONSTRAINT uploads_upload_type_check
+                    CHECK (upload_type IN ('habitat-geopackage', 'habitat-map')),
+                ADD CONSTRAINT uploads_habitat_map_stage_check
+                    CHECK (upload_type NOT IN ('habitat-geopackage', 'habitat-map')
+                        OR stage IS NOT NULL);
+        </sql>
+        <rollback>
+            <sql splitStatements="false" endDelimiter=";">
+                ALTER TABLE bng.uploads
+                    DROP CONSTRAINT uploads_upload_type_check,
+                    DROP CONSTRAINT uploads_habitat_map_stage_check;
+
+                UPDATE bng.uploads
+                    SET upload_type = 'habitat-geopackage'
+                    WHERE upload_type = 'habitat-map';
+
+                ALTER TABLE bng.uploads
+                    ADD CONSTRAINT uploads_upload_type_check
+                        CHECK (upload_type IN ('habitat-geopackage')),
+                    ADD CONSTRAINT uploads_habitat_geopackage_stage_check
+                        CHECK (upload_type &lt;&gt; 'habitat-geopackage'
+                            OR stage IS NOT NULL);
+            </sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>
