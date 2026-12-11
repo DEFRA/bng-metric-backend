@@ -17,6 +17,7 @@ import { connect } from './helpers/db.js'
 import { truncateTestData } from './helpers/db-cleanup.js'
 import {
   fixturePath,
+  initiateUpload,
   uploadViaCdpUploader,
   waitForUploadStatus,
   assertCdpUploaderReachable,
@@ -27,7 +28,6 @@ import { undeclaredPaths } from '../src/validation/data-dictionary-paths.js'
 import { mintToken, authHeaders } from './helpers/auth-tokens.js'
 
 const HTTP_OK = 200
-const BUCKET = 'baseline-files'
 const FIXTURE = 'baseline-complete.gpkg'
 const UPLOAD_TIMEOUT_MS = 20_000
 
@@ -66,13 +66,8 @@ async function createProject(name) {
   return res.result
 }
 
-async function uploadFixture(fixtureName) {
-  const initiated = await server.inject({
-    method: 'POST',
-    url: '/upload/initiate',
-    headers,
-    payload: { redirect: '/done', s3Bucket: BUCKET, s3Path: 'baseline/' }
-  })
+async function uploadFixture(fixtureName, projectId) {
+  const initiated = await initiateUpload(server, headers, { projectId })
   expect(initiated.statusCode).toBe(HTTP_OK)
   const { uploadId, uploadUrl } = initiated.result
   await uploadViaCdpUploader({ uploadUrl, filePath: fixturePath(fixtureName) })
@@ -103,7 +98,7 @@ async function fetchAuditSnapshots(projectId) {
 describe('data dictionary coverage — persisted JSONB matches the schema', () => {
   it('upload + habitat edit persist only schema-declared fields', async () => {
     const project = await createProject('Data dictionary coverage')
-    const uploadId = await uploadFixture(FIXTURE)
+    const uploadId = await uploadFixture(FIXTURE, project.id)
     await server.inject({
       method: 'POST',
       url: `/baseline/validate/${uploadId}`,

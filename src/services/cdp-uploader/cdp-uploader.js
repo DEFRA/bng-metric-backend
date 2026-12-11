@@ -63,6 +63,33 @@ export function getCdpUploaderUrl() {
 }
 
 /**
+ * The path without trailing slashes. cdp-uploader joins
+ * s3Path + '/' + uploadId + '/' + fileId, so a trailing slash on s3Path
+ * produces a double slash in the resulting s3Key.
+ * @param {string} [s3Path]
+ * @returns {string|undefined}
+ */
+function normaliseS3Path(s3Path) {
+  let normalised = s3Path
+  while (normalised?.endsWith('/')) {
+    normalised = normalised.slice(0, -1)
+  }
+  return normalised
+}
+
+/**
+ * The prefix CDP Uploader writes an upload's file under: its key is this, a
+ * slash, and a file id the uploader picks when the file arrives.
+ * @param {string} s3Path the path passed to {@link initiateUpload}
+ * @param {string} uploadId
+ * @returns {string}
+ */
+export function uploadKeyPrefix(s3Path, uploadId) {
+  const path = normaliseS3Path(s3Path)
+  return path ? `${path}/${uploadId}` : uploadId
+}
+
+/**
  * Initiate an upload session with CDP Uploader
  * @param {object} options - Upload options
  * @param {string} options.redirect - URL to redirect to after upload
@@ -76,12 +103,7 @@ export async function initiateUpload({ redirect, s3Bucket, s3Path, metadata }) {
   const url = `${baseUrl}/initiate`
   const maxFileSize = config.get('upload.maxFileSizeBytes')
 
-  // cdp-uploader joins s3Path + '/' + uploadId + '/' + fileId, so any trailing
-  // slash on s3Path produces a double slash in the resulting s3Key.
-  let normalisedS3Path = s3Path
-  while (normalisedS3Path?.endsWith('/')) {
-    normalisedS3Path = normalisedS3Path.slice(0, -1)
-  }
+  const normalisedS3Path = normaliseS3Path(s3Path)
 
   logger.info(
     `Initiating upload - url: ${url}, redirect: ${redirect}, s3Bucket: ${s3Bucket}, s3Path: ${normalisedS3Path}`

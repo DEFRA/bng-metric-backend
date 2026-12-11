@@ -6,6 +6,8 @@ import { connect } from './db.js'
 import { truncateTestData } from './db-cleanup.js'
 import {
   fixturePath,
+  initiateUpload,
+  pointUploadAt,
   uploadViaCdpUploader,
   waitForUploadStatus,
   assertCdpUploaderReachable,
@@ -44,15 +46,20 @@ export async function createProject(name) {
   return res.result
 }
 
+/**
+ * Upload a fixture and wait until the uploader has it. An upload is always
+ * started for a project the user can open; with no `projectId`, a project is
+ * made for it. callValidate and callPostInterventionValidate then point the
+ * upload at the project and stage they name (see pointUploadAt).
+ */
 export async function uploadFixture(
   fixtureName,
-  filePath = fixturePath(fixtureName)
+  filePath = fixturePath(fixtureName),
+  { projectId } = {}
 ) {
-  const initiated = await server.inject({
-    method: 'POST',
-    url: '/upload/initiate',
-    headers,
-    payload: { redirect: '/done', s3Bucket: BUCKET, s3Path: 'baseline/' }
+  const forProject = projectId ?? (await createProject('Upload staging')).id
+  const initiated = await initiateUpload(server, headers, {
+    projectId: forProject
   })
   if (initiated.statusCode !== HTTP_OK) {
     throw new Error(`upload initiate failed: ${initiated.statusCode}`)
@@ -71,6 +78,10 @@ export async function uploadFixture(
 }
 
 export async function callValidate(uploadId, payload) {
+  await pointUploadAt(dbClient, uploadId, {
+    projectId: payload?.projectId,
+    stage: 'baseline'
+  })
   return server.inject({
     method: 'POST',
     url: `/baseline/validate/${uploadId}`,
@@ -80,6 +91,10 @@ export async function callValidate(uploadId, payload) {
 }
 
 export async function callPostInterventionValidate(uploadId, payload) {
+  await pointUploadAt(dbClient, uploadId, {
+    projectId: payload?.projectId,
+    stage: 'post-intervention'
+  })
   return server.inject({
     method: 'POST',
     url: `/post-intervention/validate/${uploadId}`,

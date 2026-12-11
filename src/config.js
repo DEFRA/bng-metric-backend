@@ -247,6 +247,12 @@ const config = convict({
       default: 'baseline-files',
       env: 'CDP_UPLOADER_BUCKET'
     },
+    s3Path: {
+      doc: 'Path within CDP_UPLOADER_BUCKET that the CDP Uploader writes each file under, as <path>/<uploadId>/<fileId>. The backend chooses it, and the bucket, and records both with the upload (BMD-1233); a bucket or path in the request from the frontend is ignored. Same place the frontend used to ask for.',
+      format: String,
+      default: 'baseline',
+      env: 'CDP_UPLOADER_S3_PATH'
+    },
     requestTimeoutMs: {
       doc: "Longest one call to the CDP Uploader (initiate, status, S3 location) may take. Must stay below the frontend's BACKEND_TIMEOUT_MS (10s), so a hung uploader fails here first, with a logged reason, rather than holding a connection and a request slot for as long as the hang lasts. Inside the validate route's wait for the uploader, a call gets the smaller of this and the time left of UPLOAD_READY_TIMEOUT_MS, so that rung of the timeout ladder still holds.",
       format: 'int',

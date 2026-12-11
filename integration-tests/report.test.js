@@ -18,6 +18,7 @@ import {
   assertCdpUploaderReachable,
   assertLocalStackPipelineReady,
   fixturePath,
+  initiateUpload,
   uploadViaCdpUploader,
   waitForUploadStatus
 } from './helpers/upload-fixtures.js'
@@ -26,7 +27,6 @@ import { authHeaders, mintToken } from './helpers/auth-tokens.js'
 const HTTP_OK = 200
 const HTTP_UNAUTHORIZED = 401
 const HTTP_NOT_FOUND = 404
-const BUCKET = 'baseline-files'
 const PDF_MAGIC = '%PDF-'
 
 const seedUserId = `it-${randomUUID()}`
@@ -60,12 +60,7 @@ async function createProject(name = 'Report Test Site') {
 }
 
 async function uploadBaseline(projectId) {
-  const initiated = await server.inject({
-    method: 'POST',
-    url: '/upload/initiate',
-    headers,
-    payload: { redirect: '/done', s3Bucket: BUCKET, s3Path: 'baseline/' }
-  })
+  const initiated = await initiateUpload(server, headers, { projectId })
   expect(initiated.statusCode).toBe(HTTP_OK)
 
   const { uploadId, uploadUrl } = initiated.result

@@ -17,6 +17,7 @@ import {
   assertCdpUploaderReachable,
   assertLocalStackPipelineReady,
   fixturePath,
+  initiateUpload,
   uploadViaCdpUploader,
   waitForUploadStatus
 } from './helpers/upload-fixtures.js'
@@ -26,7 +27,6 @@ const HTTP_OK = 200
 const HTTP_BAD_REQUEST = 400
 const HTTP_UNAUTHORIZED = 401
 const HTTP_NOT_FOUND = 404
-const BUCKET = 'baseline-files'
 const ZIP_MAGIC = 'PK'
 // A zip names every part in its central directory, uncompressed.
 const MACROS_PART = 'xl/vbaProject.bin'
@@ -62,12 +62,7 @@ async function createProject() {
 }
 
 async function uploadBaseline(projectId) {
-  const initiated = await server.inject({
-    method: 'POST',
-    url: '/upload/initiate',
-    headers,
-    payload: { redirect: '/done', s3Bucket: BUCKET, s3Path: 'baseline/' }
-  })
+  const initiated = await initiateUpload(server, headers, { projectId })
   expect(initiated.statusCode).toBe(HTTP_OK)
 
   const { uploadId, uploadUrl } = initiated.result
