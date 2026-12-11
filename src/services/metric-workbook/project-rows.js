@@ -233,11 +233,14 @@ function keptWhole(layer, row, child, template, outcome) {
  * with one enhancement row, the first Enhanced part's, for them all, as the
  * metric pairs one enhancement row with each enhanced baseline row.
  *
- * A template upload's Retained parts keep what the service says they keep
- * (baselineHabitatOutcomes), as its Retained column shows: a row kept whole
- * but for a digitising sliver, or by parts drawn a hair larger than it,
- * keeps exactly its own size, not its parts' sum, which can exceed it in the
- * last digits and leave the metric a negative loss.
+ * A template upload's row kept only by Retained parts is retained by what
+ * the service says they keep (baselineHabitatOutcomes), as its Retained
+ * column shows: one kept whole but for a digitising sliver, or by parts
+ * drawn a hair larger than it, keeps exactly its own size, not its parts'
+ * sum, which can exceed it in the last digits and leave the metric a
+ * negative loss. A row with Enhanced parts too keeps both by their sizes as
+ * drawn, so the two come from one rule; a row with no size, as a tree with
+ * no size class, keeps its parts' sizes as before.
  */
 function keptInParts(layer, row, children, outcome) {
   const byCategory = (category) =>
@@ -247,8 +250,11 @@ function keptInParts(layer, row, children, outcome) {
   const retained = byCategory(RETENTION_RETAINED)
   const enhanced = byCategory(RETENTION_ENHANCED)
   const placed = { ...row }
+  const byOutcome = outcome != null && row.size != null && enhanced.length === 0
   if (retained.length > 0) {
-    placed.retained = outcome ? metricSize(outcome.retained) : sizeOf(retained)
+    placed.retained = byOutcome
+      ? metricSize(outcome.retained)
+      : sizeOf(retained)
   }
   if (enhanced.length > 0) {
     placed.enhanced = sizeOf(enhanced)

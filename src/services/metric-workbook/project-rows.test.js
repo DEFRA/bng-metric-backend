@@ -746,4 +746,61 @@ describe('metricRowsFromProject — a template feature Retained in parts', () =>
 
     expect(rows.hedgerowBaseline[0].retained).toBeCloseTo(0.3, 9)
   })
+
+  test('keeps a parcel kept by Retained and Enhanced parts by both as drawn, so they follow one rule', () => {
+    const rows = rowsFor(
+      'habitats',
+      area({ featureId: 'h1', ref: 'H1', sizeSquareMetres: 100 }),
+      [
+        post('Retained', {
+          ref: 'H1',
+          parentFeatureId: 'h1',
+          sizeSquareMetres: 60.001
+        }),
+        post('Enhanced', {
+          ref: 'H1',
+          parentFeatureId: 'h1',
+          sizeSquareMetres: 40.001
+        })
+      ]
+    )
+
+    expect(rows.habitatBaseline[0].retained).toBe(60.001 / 10_000)
+    expect(rows.habitatBaseline[0].enhanced).toBe(40.001 / 10_000)
+  })
+
+  test('keeps a tree with no size class, kept in parts, unsized', () => {
+    const rows = rowsFor(
+      'trees',
+      area({
+        featureId: 't1',
+        ref: 'T1',
+        type: 'Urban tree',
+        broadType: 'Individual trees',
+        treeSize: null,
+        sizeSquareMetres: 163
+      }),
+      [
+        post(
+          'Retained',
+          { ref: 'T1', parentFeatureId: 't1', sizeSquareMetres: 163 },
+          { treeSize: null }
+        ),
+        post(
+          'Created',
+          { ref: 'T1', parentFeatureId: 't1', sizeSquareMetres: 41 },
+          {
+            broadType: 'Individual trees',
+            type: 'Urban tree',
+            condition: 'Poor',
+            treeSize: null
+          }
+        )
+      ]
+    )
+
+    const [row] = rows.habitatBaseline
+    expect(row.size).toBeNull()
+    expect(row.retained).toBe(0)
+  })
 })
