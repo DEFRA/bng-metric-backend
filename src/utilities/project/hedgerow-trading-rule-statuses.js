@@ -11,7 +11,6 @@
 // Low, only while it is positive.
 
 import {
-  HEDGEROW_DISTINCTIVENESS_CATEGORIES,
   TRADING_RULE_NOT_MET,
   combineTradingRuleStatuses,
   tradingRuleStatus
@@ -19,10 +18,6 @@ import {
 
 import { noTradingRuleVerdict } from './trading-rule-verdict.js'
 
-const MEDIUM_BAND = 'Medium'
-const LOW_BAND = 'Low'
-/** Spelled as the reference data spells it. */
-const VERY_LOW_BAND = 'V.Low'
 const DEFICIT_THRESHOLD = 0
 
 /** Every band underived, and no verdict to give. */
@@ -31,45 +26,17 @@ function noHedgerowVerdict() {
 }
 
 /**
- * Baseline hedgerows. A stored document lists them; a report site model only
- * has a count, which answers "are there any" but not "which bands".
+ * Whether the baseline has a hedgerow, of any band. A stored document lists
+ * them; a report site model only has a count.
  *
  * @param {object | null | undefined} baselineDocument
- * @returns {{ hedgerows: object[], bandsKnown: boolean }}
- */
-function baselineHedgerowsOf(baselineDocument) {
-  if (Array.isArray(baselineDocument?.hedgerows)) {
-    return { hedgerows: baselineDocument.hedgerows, bandsKnown: true }
-  }
-  const count = baselineDocument?.documentCounts?.hedgerows ?? 0
-  return { hedgerows: count > 0 ? [{}] : [], bandsKnown: false }
-}
-
-/**
- * A baseline hedgerow's band: the one enrichment stored on it, or failing that
- * the reference band for its type.
- *
- * @param {object} hedgerow
- * @returns {string | undefined}
- */
-function bandOf(hedgerow) {
-  if (typeof hedgerow?.distinctiveness === 'string') {
-    return hedgerow.distinctiveness
-  }
-  const type = hedgerow?.type
-  return typeof type === 'string' &&
-    Object.hasOwn(HEDGEROW_DISTINCTIVENESS_CATEGORIES, type)
-    ? HEDGEROW_DISTINCTIVENESS_CATEGORIES[type]
-    : undefined
-}
-
-/**
- * @param {object[]} hedgerows
- * @param {string} band
  * @returns {boolean}
  */
-function hasBand(hedgerows, band) {
-  return hedgerows.some((hedgerow) => bandOf(hedgerow) === band)
+function hasBaselineHedgerows(baselineDocument) {
+  if (Array.isArray(baselineDocument?.hedgerows)) {
+    return baselineDocument.hedgerows.length > 0
+  }
+  return (baselineDocument?.documentCounts?.hedgerows ?? 0) > 0
 }
 
 /**
@@ -81,38 +48,31 @@ function statusOf(figure) {
 }
 
 /**
- * Both files uploaded, and the figures calculated.
+ * Both files uploaded, the baseline with a hedgerow, and the figures
+ * calculated.
  *
  *  - Medium is Not met when the Medium net unit change is below zero.
  *  - Low is Not met when Low cumulative availability is below zero.
  *  - Very Low is Not met when Very Low cumulative availability is below zero.
  *  - Overall is Not met when any band is.
  *
- * A band is reported only where it applies: Medium where a Medium hedgerow
- * type appears on either side, Low and Very Low where the baseline holds a
- * hedgerow of that band. The overall verdict is taken from all three band
- * rules regardless. That changes nothing when the bands are known — a band
- * with nothing in it on the baseline cannot be in deficit — but it keeps the
- * verdict sound when they are not (a report site model, which only has a
- * count), where skipping a band could hide a Not met.
+ * Every band is derived, whichever side its hedgerows are on (BMD-1242 AC1,
+ * which supersedes the band-by-band presence conditions of BMD-1003 AC1 to
+ * AC3). A band with no hedgerow on either side cannot be in deficit, so it
+ * reads Met; the trading summary lists a band only where it has a hedgerow.
  *
  * @param {object} figures `tradingRules.hedgerows`
- * @param {{ hedgerows: object[], bandsKnown: boolean }} baseline
- * @returns {{ medium: string|null, low: string|null, veryLow: string|null, overall: string }}
+ * @returns {{ medium: string, low: string, veryLow: string, overall: string }}
  */
-function statusesFromFigures(figures, { hedgerows, bandsKnown }) {
+function statusesFromFigures(figures) {
   const medium = statusOf(figures?.medium?.netUnitChange)
   const low = statusOf(figures?.low?.cumulativeAvailability)
   const veryLow = statusOf(figures?.veryLow?.cumulativeAvailability)
 
-  const hasMedium = (figures?.habitatTypes ?? []).some(
-    (habitatType) => habitatType?.distinctiveness === MEDIUM_BAND
-  )
-
   return {
-    medium: hasMedium ? medium : null,
-    low: bandsKnown && hasBand(hedgerows, LOW_BAND) ? low : null,
-    veryLow: bandsKnown && hasBand(hedgerows, VERY_LOW_BAND) ? veryLow : null,
+    medium,
+    low,
+    veryLow,
     overall: combineTradingRuleStatuses([medium, low, veryLow])
   }
 }
@@ -138,9 +98,7 @@ export function hedgerowTradingRuleStatuses(
   postInterventionDocument,
   baselineDocument
 ) {
-  const baseline = baselineHedgerowsOf(baselineDocument)
-
-  if (baseline.hedgerows.length === 0) {
+  if (!hasBaselineHedgerows(baselineDocument)) {
     return noHedgerowVerdict()
   }
 
@@ -153,5 +111,5 @@ export function hedgerowTradingRuleStatuses(
     return noHedgerowVerdict()
   }
 
-  return statusesFromFigures(figures, baseline)
+  return statusesFromFigures(figures)
 }
