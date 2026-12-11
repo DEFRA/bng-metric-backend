@@ -6,7 +6,8 @@ import { projects } from '../db/schema/index.js'
 import { visibleToUser } from '../db/project-visibility.js'
 import {
   METRIC_FORMATS,
-  METRIC_RELEASE
+  METRIC_RELEASE,
+  completedByName
 } from '../services/metric-workbook/build-metric-workbook.js'
 import {
   MetricWorkbookBusyError,
@@ -45,7 +46,7 @@ function busy() {
  *       it, and every created or enhanced one a row on its creation or
  *       enhancement sheet, with the user's own reference in the metric's
  *       habitat reference column. The Start sheet carries the project's
- *       details. The off-site sheets are left empty. Only input cells are
+ *       details, with the signed-in user's name as who completed it. The off-site sheets are left empty. Only input cells are
  *       written: the metric's formulas, macros and sheet protection are as
  *       Defra published them, and Excel recalculates every formula when the
  *       file is opened.
@@ -130,7 +131,12 @@ const getProjectMetricWorkbook = {
 
     let workbook
     try {
-      workbook = await buildMetricWorkbookInWorker(project, { format })
+      // The Start sheet's "Completed by" is the signed-in user's name, from
+      // their verified token. It goes in the file, never in the logs.
+      workbook = await buildMetricWorkbookInWorker(project, {
+        format,
+        completedBy: completedByName(request.auth.credentials)
+      })
     } catch (error) {
       if (error instanceof MetricWorkbookBusyError) {
         request.logger.warn(

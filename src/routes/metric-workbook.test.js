@@ -35,7 +35,9 @@ function mockResponse() {
 function request(rows, format = 'xlsm') {
   return {
     params: { projectId: PROJECT_ID, format },
-    auth: { credentials: { sub: 'user-1' } },
+    auth: {
+      credentials: { sub: 'user-1', firstName: 'Sam', lastName: 'Jones' }
+    },
     drizzle: mockDrizzle(rows),
     logger: { info: vi.fn(), warn: vi.fn() }
   }
@@ -65,7 +67,8 @@ describe('#getProjectMetricWorkbook', () => {
     await getProjectMetricWorkbook.handler(request([{ project }], format), h)
 
     expect(buildMetricWorkbookInWorker).toHaveBeenCalledWith(project, {
-      format
+      format,
+      completedBy: 'Sam Jones'
     })
     expect(h.response).toHaveBeenCalledWith(WORKBOOK)
     expect(h._response.type).toHaveBeenCalledWith(type)
@@ -80,6 +83,10 @@ describe('#getProjectMetricWorkbook', () => {
     const req = request([{ project }], 'xlsx')
 
     await getProjectMetricWorkbook.handler(req, mockResponse())
+
+    expect(JSON.stringify(req.logger.info.mock.calls)).not.toMatch(
+      /Sam|Jones|user-1/
+    )
 
     expect(req.logger.info).toHaveBeenCalledWith(
       {

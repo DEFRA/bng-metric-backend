@@ -1,6 +1,9 @@
 import { describe, expect, test, vi } from 'vitest'
 
-import { buildMetricWorkbook } from './build-metric-workbook.js'
+import {
+  buildMetricWorkbook,
+  completedByName
+} from './build-metric-workbook.js'
 
 vi.mock('bng-library/workbook-writer', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -26,15 +29,19 @@ async function detailsWritten(options) {
 }
 
 describe('the Start sheet details buildMetricWorkbook writes', () => {
-  test('are the project’s, with "Completed by" left for the user', async () => {
+  test('are the project’s, completed by the user who downloads it', async () => {
     expect(
-      await detailsWritten({ now: new Date('2026-11-03T10:00:00Z') })
+      await detailsWritten({
+        now: new Date('2026-11-03T10:00:00Z'),
+        completedBy: 'Sam Jones'
+      })
     ).toEqual({
       planningAuthority: 'Riverside District Council',
       projectName: 'Riverside Farm',
       applicant: 'Riverside Homes Ltd',
       applicationType: 'Outline',
       planningApplicationReference: 'RDC/24/0001',
+      completedBy: 'Sam Jones',
       completionDate: '2026-11-03'
     })
   })
@@ -60,7 +67,23 @@ describe('the Start sheet details buildMetricWorkbook writes', () => {
       applicant: null,
       applicationType: null,
       planningApplicationReference: null,
+      completedBy: null,
       completionDate: '2026-11-03'
     })
+  })
+})
+
+describe('completedByName', () => {
+  test.each([
+    [{ firstName: 'Sam', lastName: 'Jones' }, 'Sam Jones'],
+    [{ given_name: 'Sam', family_name: 'Jones' }, 'Sam Jones'],
+    [{ firstName: ' Sam ', lastName: ' Jones ' }, 'Sam Jones'],
+    [{ firstName: 'Sam' }, 'Sam'],
+    [{ lastName: 'Jones' }, 'Jones'],
+    [{ firstName: '  ', lastName: '' }, null],
+    [{ sub: 'user-1', email: 'sam@example.com' }, null],
+    [undefined, null]
+  ])('names %j as %j', (claims, expected) => {
+    expect(completedByName(claims)).toBe(expected)
   })
 })

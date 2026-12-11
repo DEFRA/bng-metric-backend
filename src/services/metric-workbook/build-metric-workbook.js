@@ -70,13 +70,34 @@ const LONDON_DAY = new Intl.DateTimeFormat('en-CA', {
 })
 
 /**
- * The Start sheet's project details. "Completed by" is left for the user:
- * the service does not know who completed the metric.
+ * The name of the person downloading the metric, from their verified Defra
+ * ID token, for the Start sheet's "Completed by": their first and last
+ * names, or whichever of them the token has. Null when it has neither.
+ *
+ * @param {object | null | undefined} claims the token's verified payload
+ * @returns {string | null}
+ */
+export function completedByName(claims) {
+  const name = [
+    claims?.firstName ?? claims?.given_name,
+    claims?.lastName ?? claims?.family_name
+  ]
+    .filter((part) => typeof part === 'string')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(' ')
+  return name || null
+}
+
+/**
+ * The Start sheet's project details. "Completed by" is the person who
+ * downloads the metric.
  *
  * @param {object} project the project document
  * @param {Date} now when the download is made
+ * @param {string | null} completedBy
  */
-function projectDetails(project, now) {
+function projectDetails(project, now, completedBy) {
   const details = project.details ?? {}
   return {
     planningAuthority: details.localPlanningAuthority ?? null,
@@ -84,6 +105,7 @@ function projectDetails(project, now) {
     applicant: details.applicant ?? null,
     applicationType: details.planningApplicationType ?? null,
     planningApplicationReference: details.planningApplicationReference ?? null,
+    completedBy,
     completionDate: LONDON_DAY.format(now)
   }
 }
@@ -95,11 +117,13 @@ function projectDetails(project, now) {
  * @param {keyof typeof METRIC_FORMATS} options.format
  * @param {Date} [options.now] the date of the download, written as the date
  *   of metric completion
+ * @param {string | null} [options.completedBy] the name of the person
+ *   downloading it, written as who completed the metric
  * @returns {Promise<Buffer>} the workbook's bytes
  */
 export async function buildMetricWorkbook(
   project,
-  { format, now = new Date() }
+  { format, now = new Date(), completedBy = null }
 ) {
   if (!Object.hasOwn(METRIC_FORMATS, format)) {
     throw new Error(`Unknown metric format: ${format}`)
@@ -108,6 +132,6 @@ export async function buildMetricWorkbook(
     templateBuffer: await metricTemplate(format),
     rows: metricRowsFromProject(project),
     corrections: [],
-    details: projectDetails(project, now)
+    details: projectDetails(project, now, completedBy)
   })
 }

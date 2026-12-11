@@ -10,9 +10,13 @@ import { buildMetricWorkbook } from './build-metric-workbook.js'
  * since a Buffer can be a view on a larger, shared allocation that must not be
  * detached. The copy is a few milliseconds for a 4.5 MB file.
  */
-parentPort.once('message', async ({ project, format, now }) => {
+parentPort.once('message', async ({ project, format, now, completedBy }) => {
   try {
-    const workbook = await buildMetricWorkbook(project, { format, now })
+    const workbook = await buildMetricWorkbook(project, {
+      format,
+      now,
+      completedBy
+    })
     const bytes = Uint8Array.prototype.slice.call(workbook)
     parentPort.postMessage({ bytes }, [bytes.buffer])
   } catch (error) {

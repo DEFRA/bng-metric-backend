@@ -31,7 +31,9 @@ import { isPresentEngineString } from '../../utilities/enrichment/shared/is-pres
  *   (baselineHabitatOutcomes).
  *   A template watercourse Enhanced whole is enhanced by its length as drawn,
  *   and a template hedgerow, or a feature kept in several parts, by its
- *   parts' sizes, as bng-library's own BNG Service reader places them.
+ *   parts' sizes, as bng-library's own BNG Service reader places them; a
+ *   template upload's Retained parts keep what the service says they keep,
+ *   so parts drawn a hair larger than their parent keep exactly its size.
  * - What nothing carries forward is lost.
  * - Every Created feature is a creation row, a legacy area habitat's Lost
  *   included, as the service stores it Created. A legacy hedgerow or
@@ -230,8 +232,14 @@ function keptWhole(layer, row, child, template, outcome) {
  * A baseline row kept in parts: retained and enhanced by its parts' sizes,
  * with one enhancement row, the first Enhanced part's, for them all, as the
  * metric pairs one enhancement row with each enhanced baseline row.
+ *
+ * A template upload's Retained parts keep what the service says they keep
+ * (baselineHabitatOutcomes), as its Retained column shows: a row kept whole
+ * but for a digitising sliver, or by parts drawn a hair larger than it,
+ * keeps exactly its own size, not its parts' sum, which can exceed it in the
+ * last digits and leave the metric a negative loss.
  */
-function keptInParts(layer, row, children) {
+function keptInParts(layer, row, children, outcome) {
   const byCategory = (category) =>
     children
       .filter((child) => resolveRetentionCategory(child) === category)
@@ -240,7 +248,7 @@ function keptInParts(layer, row, children) {
   const enhanced = byCategory(RETENTION_ENHANCED)
   const placed = { ...row }
   if (retained.length > 0) {
-    placed.retained = sizeOf(retained)
+    placed.retained = outcome ? metricSize(outcome.retained) : sizeOf(retained)
   }
   if (enhanced.length > 0) {
     placed.enhanced = sizeOf(enhanced)
@@ -265,7 +273,7 @@ function placeBaseline(layer, feature, children, template, outcome) {
   const inParts =
     children.length > 1 || (template && layer.templateByParts === true)
   return inParts
-    ? keptInParts(layer, row, kept)
+    ? keptInParts(layer, row, kept, outcome)
     : keptWhole(layer, row, kept[0], template, outcome)
 }
 
