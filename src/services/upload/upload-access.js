@@ -15,7 +15,7 @@ const logger = createLogger()
 
 /** What kind of upload a record is for, as bng.uploads holds it. */
 const UPLOAD_TYPE = Object.freeze({
-  habitatGeoPackage: 'habitat-geopackage'
+  habitatMap: 'habitat-map'
 })
 
 /** The stage an upload is for, as bng.uploads holds it. */

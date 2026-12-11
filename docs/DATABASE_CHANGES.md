@@ -297,8 +297,9 @@ each upload the backend starts with the CDP Uploader: the upload id, the project
 the upload type, the stage (`baseline` or `post-intervention`), the user, the
 organisation (org and relationship id), the bucket, the key prefix and the start
 time. `upload_type` says what kind of upload a row is for, so other kinds can be
-recorded later; today the only value is `habitat-geopackage`. The stage is
-required for a habitat GeoPackage and optional for any other kind (both held by
+recorded later; today the only value is `habitat-map` (`habitat-geopackage` until
+changeset 43, below). The stage is
+required for a habitat map and optional for any other kind (both held by
 CHECK constraints). A new kind needs a changeset that widens
 `uploads_upload_type_check`. The validate routes refuse a record of any other
 type. The file's
@@ -338,3 +339,21 @@ project or stage that is not the upload's. An upload started before the release
 has no record, so it is refused as "not found" and the user starts it again
 (the recommendation in the story's open point). Each refusal is logged as
 `Upload refused - uploadId: …, reason: …`, with no personal data.
+
+## BMD-1233 release notes: upload type `habitat-map`
+
+`changelog/db.changelog-1.17.xml` (changeset 43) renames the `bng.uploads`
+upload type `habitat-geopackage` to `habitat-map`. The upload type says what an
+upload is for, not the format of its file, so it no longer names GeoPackage.
+The changeset rewrites the rows already recorded, and replaces the two CHECK
+constraints that name the type: `uploads_upload_type_check` now allows only
+`habitat-map`, and `uploads_habitat_geopackage_stage_check` becomes
+`uploads_habitat_map_stage_check`. Changeset 42 is unchanged, as it has
+already run.
+
+**Run the migration in each environment before deploying the backend that
+needs it.** `REQUIRED_CHANGESET` now names changeset 43. A backend that writes
+`habitat-map` against a database without it fails every upload start with a
+500, as the old constraint refuses the new value. An older backend running
+after the migration refuses, as "not found", the uploads recorded before it,
+until the new backend is deployed; the user starts the upload again.

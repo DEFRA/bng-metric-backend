@@ -36,7 +36,7 @@ const JO = {
 const RECORD = Object.freeze({
   uploadId: UPLOAD_ID,
   projectId: RIVERSIDE_FARM,
-  uploadType: 'habitat-geopackage',
+  uploadType: 'habitat-map',
   stage: 'baseline',
   userId: JO.sub,
   s3Bucket: 'baseline-files',
@@ -122,7 +122,7 @@ describe('#findUploadForUser', () => {
     it('accepts the project and the stage of the upload', async () => {
       await expect(
         findUploadForUser(DB, UPLOAD_ID, JO, {
-          uploadType: UPLOAD_TYPE.habitatGeoPackage,
+          uploadType: UPLOAD_TYPE.habitatMap,
           projectId: RIVERSIDE_FARM.toUpperCase(),
           stage: 'baseline'
         })
@@ -143,7 +143,7 @@ describe('#findUploadForUser', () => {
     it('AC6 refuses another project', async () => {
       await expect(
         findUploadForUser(DB, UPLOAD_ID, JO, {
-          uploadType: UPLOAD_TYPE.habitatGeoPackage,
+          uploadType: UPLOAD_TYPE.habitatMap,
           projectId: HILL_FARM,
           stage: 'baseline'
         })
@@ -154,7 +154,7 @@ describe('#findUploadForUser', () => {
     it('AC7 refuses another stage', async () => {
       await expect(
         findUploadForUser(DB, UPLOAD_ID, JO, {
-          uploadType: UPLOAD_TYPE.habitatGeoPackage,
+          uploadType: UPLOAD_TYPE.habitatMap,
           projectId: RIVERSIDE_FARM,
           stage: 'post-intervention'
         })
@@ -165,14 +165,14 @@ describe('#findUploadForUser', () => {
     it('checks only the stage when the request names no project, as it saves nothing', async () => {
       await expect(
         findUploadForUser(DB, UPLOAD_ID, JO, {
-          uploadType: UPLOAD_TYPE.habitatGeoPackage,
+          uploadType: UPLOAD_TYPE.habitatMap,
           projectId: null,
           stage: 'baseline'
         })
       ).resolves.toBe(RECORD)
       await expect(
         findUploadForUser(DB, UPLOAD_ID, JO, {
-          uploadType: UPLOAD_TYPE.habitatGeoPackage,
+          uploadType: UPLOAD_TYPE.habitatMap,
           projectId: null,
           stage: 'post-intervention'
         })

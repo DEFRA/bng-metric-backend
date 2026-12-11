@@ -580,7 +580,7 @@ function createValidateGeoPackageRoute(config) {
         uploadId,
         credentials,
         {
-          uploadType: UPLOAD_TYPE.habitatGeoPackage,
+          uploadType: UPLOAD_TYPE.habitatMap,
           projectId,
           stage: uploadStageFor(config.projectDocumentKey)
         }
