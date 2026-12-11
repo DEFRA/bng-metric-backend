@@ -171,7 +171,7 @@ function recomputeTreeEdit(existing, edits, context) {
     return priceTreeEdit(sized, edits, context)
   }
   return documentKey === 'postIntervention'
-    ? recomputeUnsizedCreatedTree(sized, edits, context)
+    ? recomputeUnsizedPostInterventionTree(sized, edits, context)
     : recomputeUnsizedBaselineTree(sized, edits, context)
 }
 
@@ -186,15 +186,18 @@ function recomputeUnsizedBaselineTree(sized, edits, context) {
 }
 
 /**
- * A Created tree saved with no size class is priced at the area it kept, so
- * its distinctiveness, difficulty, time to target condition and strategic
- * significance stay as a re-derive after a baseline edit gives them, then
- * saved Incomplete with zero units: a Created habitat saved from its form with
- * an input the calculation needs left blank (BMD-1048 AC11, BMD-1129 AC4). A
- * re-derive stores null units instead (enforceRequiredAttributeCompleteness),
- * which means the same.
+ * A post-intervention tree saved with no size class is priced at the area it
+ * kept, so its distinctiveness, difficulty, time to target condition and
+ * strategic significance stay as a re-derive after a baseline edit gives them,
+ * then saved Incomplete with zero units: a Created habitat saved from its form
+ * with an input the calculation needs left blank (BMD-1048 AC11, BMD-1129
+ * AC4). That is a Created tree whose size class was cleared, or an Enhanced
+ * tree whose baseline tree's was, which it inherits. An Enhanced tree is still
+ * priced as an enhancement, so a target condition no better than its baseline
+ * one is turned away. A re-derive stores null units instead
+ * (enforceRequiredAttributeCompleteness), which means the same.
  */
-function recomputeUnsizedCreatedTree(sized, edits, context) {
+function recomputeUnsizedPostInterventionTree(sized, edits, context) {
   const derived = priceTreeEdit(sized, edits, context)
   if (!derived?.updatedFeature) {
     return derived
