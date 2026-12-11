@@ -652,3 +652,155 @@ describe('metricRowsFromProject — an incomplete feature', () => {
     )
   })
 })
+
+// BMD-1141 testing: watercourse-enhancement-unit-loss.gpkg's H003 is kept by
+// two Retained parts whose areas add up to a hair more than it, so their sum
+// left the metric a negative loss. The service retains exactly its size.
+describe('metricRowsFromProject — a template feature Retained in parts', () => {
+  const H003_SQUARE_METRES = 15353.150828419173
+  const rowsFor = (layer, parent, children) =>
+    metricRowsFromProject({
+      baseline: { [layer]: [parent] },
+      postIntervention: { template: TEMPLATE, [layer]: children }
+    })
+
+  test('retains a parcel kept by parts drawn a hair larger than it by exactly its own size', () => {
+    const rows = rowsFor(
+      'habitats',
+      area({
+        featureId: 'h3',
+        ref: 'H003',
+        sizeSquareMetres: H003_SQUARE_METRES
+      }),
+      [
+        post('Retained', {
+          ref: 'H003',
+          parentFeatureId: 'h3',
+          sizeSquareMetres: 6907.400133655186
+        }),
+        post('Retained', {
+          ref: 'H003',
+          parentFeatureId: 'h3',
+          sizeSquareMetres: 8445.75069476689
+        })
+      ]
+    )
+
+    const [row] = rows.habitatBaseline
+    expect(row.retained).toBe(row.size)
+    expect(row.size).toBe(H003_SQUARE_METRES / 10_000)
+  })
+
+  test('retains a parcel partly replaced by the size of its Retained part', () => {
+    const rows = rowsFor(
+      'habitats',
+      area({ featureId: 'h1', ref: 'H1', sizeSquareMetres: 20_000 }),
+      [
+        post('Retained', {
+          ref: 'H1',
+          parentFeatureId: 'h1',
+          sizeSquareMetres: 15_000
+        }),
+        post('Created', {
+          ref: 'H1',
+          parentFeatureId: 'h1',
+          sizeSquareMetres: 5000
+        })
+      ]
+    )
+
+    expect(rows.habitatBaseline[0]).toMatchObject({ size: 2, retained: 1.5 })
+  })
+
+  test('retains a hedgerow redrawn short by a sliver by all of its length', () => {
+    const rows = rowsFor(
+      'hedgerows',
+      hedgerow({ featureId: 'g1', ref: 'HG1', sizeMetres: 400 }),
+      [
+        post('Retained', {
+          ref: 'HG1',
+          parentFeatureId: 'g1',
+          sizeMetres: 399.995
+        })
+      ]
+    )
+
+    expect(rows.hedgerowBaseline[0]).toMatchObject({
+      size: 0.4,
+      retained: 0.4
+    })
+  })
+
+  test('retains a hedgerow redrawn shorter by its drawn length', () => {
+    const rows = rowsFor(
+      'hedgerows',
+      hedgerow({ featureId: 'g1', ref: 'HG1', sizeMetres: 400 }),
+      [
+        post('Retained', {
+          ref: 'HG1',
+          parentFeatureId: 'g1',
+          sizeMetres: 300
+        })
+      ]
+    )
+
+    expect(rows.hedgerowBaseline[0].retained).toBeCloseTo(0.3, 9)
+  })
+
+  test('keeps a parcel kept by Retained and Enhanced parts by both as drawn, so they follow one rule', () => {
+    const rows = rowsFor(
+      'habitats',
+      area({ featureId: 'h1', ref: 'H1', sizeSquareMetres: 100 }),
+      [
+        post('Retained', {
+          ref: 'H1',
+          parentFeatureId: 'h1',
+          sizeSquareMetres: 60.001
+        }),
+        post('Enhanced', {
+          ref: 'H1',
+          parentFeatureId: 'h1',
+          sizeSquareMetres: 40.001
+        })
+      ]
+    )
+
+    expect(rows.habitatBaseline[0].retained).toBe(60.001 / 10_000)
+    expect(rows.habitatBaseline[0].enhanced).toBe(40.001 / 10_000)
+  })
+
+  test('keeps a tree with no size class, kept in parts, unsized', () => {
+    const rows = rowsFor(
+      'trees',
+      area({
+        featureId: 't1',
+        ref: 'T1',
+        type: 'Urban tree',
+        broadType: 'Individual trees',
+        treeSize: null,
+        sizeSquareMetres: 163
+      }),
+      [
+        post(
+          'Retained',
+          { ref: 'T1', parentFeatureId: 't1', sizeSquareMetres: 163 },
+          { treeSize: null }
+        ),
+        post(
+          'Created',
+          { ref: 'T1', parentFeatureId: 't1', sizeSquareMetres: 41 },
+          {
+            broadType: 'Individual trees',
+            type: 'Urban tree',
+            condition: 'Poor',
+            treeSize: null
+          }
+        )
+      ]
+    )
+
+    const [row] = rows.habitatBaseline
+    expect(row.size).toBeNull()
+    expect(row.retained).toBe(0)
+  })
+})

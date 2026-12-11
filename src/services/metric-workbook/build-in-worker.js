@@ -211,12 +211,13 @@ export function createWorkbookBuilder({
      * @param {object} options
      * @param {'xlsm'|'xlsx'} options.format
      * @param {Date} [options.now] the date of the download
+     * @param {string | null} [options.completedBy] who downloads it
      * @returns {Promise<Buffer>} the workbook's bytes
      */
-    async build(project, { format, now = new Date() }) {
+    async build(project, { format, now = new Date(), completedBy = null }) {
       await slots.acquire()
       try {
-        return await runInWorker({ project, format, now }, limits)
+        return await runInWorker({ project, format, now, completedBy }, limits)
       } finally {
         slots.release()
       }
@@ -234,7 +235,7 @@ let builder = null
  * Build a metric workbook on a worker thread, within the service's limits.
  *
  * @param {object} project the project document
- * @param {{ format: 'xlsm'|'xlsx', now?: Date }} options
+ * @param {{ format: 'xlsm'|'xlsx', now?: Date, completedBy?: string | null }} options
  * @returns {Promise<Buffer>} the workbook's bytes
  */
 export function buildMetricWorkbookInWorker(project, options) {
