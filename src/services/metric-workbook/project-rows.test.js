@@ -886,17 +886,20 @@ describe('metricRowsFromProject — a template watercourse kept in sections', ()
     ])
   })
 
-  test('keeps the sections to the parent’s length, so Retained parts drawn a hair longer leave the Enhanced part none of it', () => {
+  // The service gives an Enhanced part no units when the Retained parts take
+  // its parent's whole length (linear-baseline-length-by-ref.js).
+  test('retains a ditch whole, with no enhancement, where Retained parts drawn a hair longer leave its Enhanced part none of it', () => {
     const rows = rowsFor(
       'watercourses',
       [ditch],
       [part('Retained', 'R1a', 100.004), part('Enhanced', 'R1b', 20)]
     )
 
-    const [retained, enhanced] = rows.watercourseBaseline
-    expect(retained).toMatchObject({ size: 0.1, retained: 0.1 })
-    expect(enhanced).toMatchObject({ size: 0, enhanced: 0.02 })
-    expect(rows.watercourseEnhancement).toHaveLength(1)
+    expect(rows.watercourseBaseline).toEqual([
+      expect.objectContaining({ reference: 'R1', size: 0.1, retained: 0.1 })
+    ])
+    expect(rows.watercourseBaseline[0]).not.toHaveProperty('enhanced')
+    expect(rows.watercourseEnhancement).toEqual([])
   })
 
   test('leaves other watercourses on the sheet as they were, in order', () => {

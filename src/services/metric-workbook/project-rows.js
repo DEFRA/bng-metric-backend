@@ -248,10 +248,19 @@ function needsSections(layer, row, retained, enhanced) {
  * whole length as drawn, with its own enhancement row. So the sections cover
  * the whole parent, and a re-meandered part longer than its share loses
  * nothing.
+ *
+ * Where its Retained parts take its whole length, its Enhanced parts have
+ * none of it to enhance, and the service gives them no units
+ * (linear-baseline-length-by-ref.js): so the watercourse is written
+ * retained whole, as one row, and they have no enhancement row, where the
+ * library writes a section of no length enhanced by them.
  */
 function sectionedWatercourse(row, retained, enhanced) {
-  const retainedSize = Math.min(sizeOf(retained), row.size)
-  const remainder = row.size - retainedSize
+  const retainedLength = Math.min(sizeOf(retained), row.size)
+  const remainder = row.size - retainedLength
+  if (remainder <= 0) {
+    return [{ ...row, retained: retainedLength }]
+  }
   const drawnLength = sizeOf(enhanced)
   const sections = []
   const section = (fields) => ({
@@ -260,7 +269,7 @@ function sectionedWatercourse(row, retained, enhanced) {
     ...fields
   })
   if (retained.length > 0) {
-    sections.push(section({ size: retainedSize, retained: retainedSize }))
+    sections.push(section({ size: retainedLength, retained: retainedLength }))
   }
   for (const part of enhanced) {
     sections.push(
