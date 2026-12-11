@@ -376,6 +376,98 @@ describe('metricRowsFromProject — a BNG Service template upload, linked by par
   })
 })
 
+// BMD-1141 testing: a feature Retained by one drawn smaller than it, as
+// default-site.gpkg's R007, keeps only that size, and loses the rest.
+describe('metricRowsFromProject — a template feature Retained by a smaller one', () => {
+  const project = (watercourses) =>
+    metricRowsFromProject({
+      baseline: {
+        watercourses: [
+          watercourse({ featureId: 'w7', ref: 'R007', sizeMetres: 134.9 }),
+          watercourse({ featureId: 'w5', ref: 'R005', sizeMetres: 108.5 })
+        ]
+      },
+      postIntervention: { template: TEMPLATE, watercourses }
+    })
+
+  test('retains a watercourse redrawn shorter by its own length, so the rest is lost', () => {
+    const rows = project([
+      post('Retained', {
+        ref: 'R007',
+        parentFeatureId: 'w7',
+        sizeMetres: 106.7
+      })
+    ])
+
+    expect(rows.watercourseBaseline[0].size).toBeCloseTo(0.1349, 6)
+    expect(rows.watercourseBaseline[0].retained).toBeCloseTo(0.1067, 6)
+  })
+
+  test('retains a watercourse redrawn short by under a centimetre in full', () => {
+    const rows = project([
+      post('Retained', {
+        ref: 'R007',
+        parentFeatureId: 'w7',
+        sizeMetres: 134.895
+      })
+    ])
+
+    expect(rows.watercourseBaseline[0].retained).toBeCloseTo(0.1349, 6)
+  })
+
+  // A tree is one tree: a Retained one keeps it whole, whatever area its
+  // point was saved with, so retained and size are the same measure.
+  test('retains a tree in full, even when its Retained point has less area', () => {
+    const rows = metricRowsFromProject({
+      baseline: {
+        trees: [
+          {
+            featureId: 't1',
+            ref: 'T1',
+            type: 'Urban tree',
+            treeSize: 'Medium',
+            condition: 'Moderate',
+            sizeSquareMetres: 115
+          }
+        ]
+      },
+      postIntervention: {
+        template: TEMPLATE,
+        trees: [
+          post(
+            'Retained',
+            { ref: 'T1', parentFeatureId: 't1', sizeSquareMetres: 41 },
+            { treeSize: 'Small' }
+          )
+        ]
+      }
+    })
+
+    expect(rows.habitatBaseline[0]).toMatchObject({
+      size: 0.0115,
+      retained: 0.0115
+    })
+  })
+
+  test('retains an area habitat redrawn smaller by its own area', () => {
+    const rows = metricRowsFromProject({
+      baseline: { habitats: [area({ featureId: 'a1', ref: 'H1' })] },
+      postIntervention: {
+        template: TEMPLATE,
+        habitats: [
+          post('Retained', {
+            ref: 'H1',
+            parentFeatureId: 'a1',
+            sizeSquareMetres: 15_000
+          })
+        ]
+      }
+    })
+
+    expect(rows.habitatBaseline[0]).toMatchObject({ size: 2, retained: 1.5 })
+  })
+})
+
 // BMD-1117, BMD-1129: a tree whose size class was cleared keeps its area but
 // has no units, so the metric is given no size to price it by.
 describe('metricRowsFromProject — trees with no size class', () => {
