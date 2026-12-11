@@ -2957,6 +2957,56 @@ describe('applyFeatureUpdate — Enhanced post-intervention trees', () => {
 
     expect(result.habitatSizes).toBeUndefined()
   })
+
+  // Its baseline tree's size class cleared (BMD-1117): a re-derive gives the
+  // Enhanced tree no size class, on either side, and leaves it its area.
+  function projectWithUnsizedEnhancedTree() {
+    const project = projectWithEnhancedTree()
+    const [tree] = project.postIntervention.trees
+    tree.baseline.treeSize = null
+    tree.proposed.treeSize = null
+    return project
+  }
+
+  const derivedValues = ({ proposed }) => ({
+    distinctiveness: proposed.distinctiveness,
+    distinctivenessScore: proposed.distinctivenessScore,
+    difficulty: proposed.difficulty,
+    finalTimeToTargetCondition: proposed.finalTimeToTargetCondition,
+    strategicSignificanceCategory: proposed.strategicSignificanceCategory,
+    strategicSignificanceScore: proposed.strategicSignificanceScore
+  })
+
+  test('saves an Enhanced tree whose baseline tree has no size class Incomplete with zero units, keeping its area and derived values', () => {
+    const sized = editEnhancedTree({ condition: 'Moderate' })
+    const result = editEnhancedTree(
+      { condition: 'Moderate' },
+      projectWithUnsizedEnhancedTree()
+    )
+
+    expect(result.status).toBe(APPLY_RESULT.OK)
+    expect(result.feature).toMatchObject({
+      sizeSquareMetres: 41,
+      area: 41,
+      units: 0,
+      status: 'Incomplete',
+      proposed: { treeSize: null, condition: 'Moderate', area: 41 }
+    })
+    expect(derivedValues(result.feature)).toEqual(derivedValues(sized.feature))
+    expect(result.feature.proposed.distinctiveness).toBe('Medium')
+  })
+
+  test('still turns away a target condition no better than the baseline one when the tree has no size class', () => {
+    const project = projectWithUnsizedEnhancedTree()
+    const result = editEnhancedTree({ condition: 'Poor' }, project)
+
+    expect(result).toEqual({
+      status: APPLY_RESULT.INVALID_ENHANCEMENT,
+      type: 'tree',
+      rule: 'tree-better-condition'
+    })
+    expect(project.postIntervention.trees[0].proposed.condition).toBe('Good')
+  })
 })
 
 describe('applyFeatureUpdate — vertical area habitats', () => {

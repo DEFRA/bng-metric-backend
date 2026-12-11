@@ -146,8 +146,8 @@ const AREA_FIELDS = Object.freeze({ sizeSquareMetres: null, area: null })
 /**
  * A baseline tree as it is priced when it has no size class: without an area,
  * so the pricing finds it Incomplete with no units, as an upload does a tree
- * with no size class. Its saved area is put back afterwards
- * (withSavedArea). A Created tree is priced at its saved area instead
+ * with no size class. Only the pricing sees this copy; the stored tree keeps
+ * its area. A post-intervention tree is priced at its saved area instead
  * (recompute-feature-edit.js).
  *
  * @param {object} tree
@@ -155,18 +155,6 @@ const AREA_FIELDS = Object.freeze({ sizeSquareMetres: null, area: null })
  */
 export function withoutArea(tree) {
   return { ...tree, ...AREA_FIELDS }
-}
-
-/**
- * A priced baseline tree given back the area it was saved with
- * (withoutArea).
- *
- * @param {object} priced
- * @param {object} tree the tree before its area was taken away
- * @returns {object}
- */
-export function withSavedArea(priced, tree) {
-  return { ...priced, sizeSquareMetres: tree.sizeSquareMetres, area: tree.area }
 }
 
 /**

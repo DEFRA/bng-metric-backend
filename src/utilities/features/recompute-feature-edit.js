@@ -32,10 +32,8 @@ import {
   hasTreeSize,
   keepsTreeATree,
   withEditedTreeSize,
-  withSavedArea,
   withoutArea
 } from './tree-edit.js'
-import { markUnitsIncomplete } from '../enrichment/shared/required-attribute-completeness.js'
 import { HABITAT_STATUS } from '../../services/upload/habitat-status.js'
 
 function recomputeHabitatEdit(existing, edits, { documentKey, logger }) {
@@ -180,16 +178,11 @@ function recomputeTreeEdit(existing, edits, context) {
 /**
  * A baseline tree with no size class is priced without its area, so it is
  * Incomplete with null units, as an upload prices one. Its habitat type alone
- * still gives its distinctiveness. Its saved area is put back afterwards.
+ * still gives its distinctiveness. The pricing is merged into the stored
+ * tree (apply-feature-update.js), which keeps the area it was saved with.
  */
 function recomputeUnsizedBaselineTree(sized, edits, context) {
-  const derived = priceTreeEdit(withoutArea(sized), edits, context)
-  if (!derived?.updatedFeature) {
-    return derived
-  }
-  const updatedFeature = withSavedArea(derived.updatedFeature, sized)
-  markUnitsIncomplete(updatedFeature)
-  return { ...derived, updatedFeature }
+  return priceTreeEdit(withoutArea(sized), edits, context)
 }
 
 /**
