@@ -316,7 +316,19 @@ the table every upload start fails with a 500 and no upload can begin.
 The backend now chooses the bucket and the path of every upload
 (`CDP_UPLOADER_BUCKET`, `CDP_UPLOADER_S3_PATH`, default `baseline`, where files
 already went) and ignores `s3Bucket` and `s3Path` in the request, so the
-frontend and the backend can be deployed in either order. `POST /upload/initiate`
+frontend and the backend can be deployed in either order.
+
+**Check the bucket settings before deploying.** Before this change the bucket
+came from the frontend's `CDP_UPLOADER_BUCKET`, and nothing in the backend read
+its own. Each environment must set the backend's `CDP_UPLOADER_BUCKET` to the
+frontend's value, and the backend's `CDP_UPLOADER_S3_PATH` to the frontend's if
+the frontend sets one. Otherwise the backend asks the uploader for the default
+`baseline-files` bucket, uploads fail where that bucket does not exist, and
+`s3_bucket` records the wrong bucket. Checked in cdp-app-config on 11 December
+2026: the backend and the frontend set the same `CDP_UPLOADER_BUCKET` in `dev`,
+`test`, `ext-test`, `perf-test` and `prod`, and neither sets
+`CDP_UPLOADER_S3_PATH`, so files stay under `baseline/`. A new environment, or a
+change to either value, must keep the two services in step. `POST /upload/initiate`
 needs `metadata.projectId` and `metadata.uploadType`, which the frontend already
 sends, and refuses a project the user cannot open.
 
