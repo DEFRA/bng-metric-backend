@@ -376,6 +376,102 @@ describe('metricRowsFromProject — a BNG Service template upload, linked by par
   })
 })
 
+// BMD-1141 testing: the workbook's watercourse units agree with the
+// service's, as in default-site.gpkg's R007 and R005.
+describe('metricRowsFromProject — template features the service prices in part or not at all', () => {
+  const project = (watercourses) =>
+    metricRowsFromProject({
+      baseline: {
+        watercourses: [
+          watercourse({ featureId: 'w7', ref: 'R007', sizeMetres: 134.9 }),
+          watercourse({ featureId: 'w5', ref: 'R005', sizeMetres: 108.5 })
+        ]
+      },
+      postIntervention: { template: TEMPLATE, watercourses }
+    })
+
+  test('retains a watercourse redrawn shorter by its own length, so the rest is lost', () => {
+    const rows = project([
+      post('Retained', {
+        ref: 'R007',
+        parentFeatureId: 'w7',
+        sizeMetres: 106.7
+      })
+    ])
+
+    expect(rows.watercourseBaseline[0].size).toBeCloseTo(0.1349)
+    expect(rows.watercourseBaseline[0].retained).toBeCloseTo(0.1067)
+  })
+
+  test('retains a watercourse redrawn short by only a sliver in full', () => {
+    const rows = project([
+      post('Retained', {
+        ref: 'R007',
+        parentFeatureId: 'w7',
+        sizeMetres: 134.85
+      })
+    ])
+
+    expect(rows.watercourseBaseline[0].retained).toBeCloseTo(0.1349)
+  })
+
+  test('retains an area habitat redrawn smaller by its own area', () => {
+    const rows = metricRowsFromProject({
+      baseline: { habitats: [area({ featureId: 'a1', ref: 'H1' })] },
+      postIntervention: {
+        template: TEMPLATE,
+        habitats: [
+          post('Retained', {
+            ref: 'H1',
+            parentFeatureId: 'a1',
+            sizeSquareMetres: 15_000
+          })
+        ]
+      }
+    })
+
+    expect(rows.habitatBaseline[0]).toMatchObject({ size: 2, retained: 1.5 })
+  })
+
+  test('writes a creation the service could not price with no size, so the metric does not price it', () => {
+    const rows = project([
+      post(
+        'Created',
+        {
+          ref: 'R005',
+          parentFeatureId: 'w5',
+          sizeMetres: 108.5,
+          status: 'Incomplete',
+          units: null
+        },
+        { type: 'Ditches', condition: 'Poor' }
+      ),
+      post(
+        'Created',
+        { ref: 'R003', sizeMetres: 431.7, status: 'Complete', units: 0.31 },
+        { type: 'Culvert', condition: 'Poor' }
+      )
+    ])
+
+    expect(rows.watercourseCreation).toEqual([
+      expect.objectContaining({ reference: 'R005', size: null }),
+      expect.objectContaining({ reference: 'R003', size: 0.4317 })
+    ])
+  })
+
+  test('keeps the size of an Incomplete creation the service still priced', () => {
+    const rows = project([
+      post(
+        'Created',
+        { ref: 'R005', sizeMetres: 108.5, status: 'Incomplete', units: 0.2 },
+        { type: 'Ditches', condition: 'Poor' }
+      )
+    ])
+
+    expect(rows.watercourseCreation[0].size).toBe(0.1085)
+  })
+})
+
 // BMD-1117, BMD-1129: a tree whose size class was cleared keeps its area but
 // has no units, so the metric is given no size to price it by.
 describe('metricRowsFromProject — trees with no size class', () => {
