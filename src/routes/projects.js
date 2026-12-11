@@ -88,9 +88,8 @@ import { habitatByIdColumns } from '../db/project-features.js'
  *       baseline holds a watercourse of that distinctiveness, in which case
  *       the band and the overall status are "Not met". For hedgerows every
  *       band is `null` there and the overall status is "Not met"; once both
- *       files are uploaded, `medium` is `null` unless a Medium hedgerow type
- *       appears on either side, and `low` and `veryLow` are `null` unless the
- *       baseline holds a hedgerow of that band. Every value is `null` —
+ *       files are uploaded, every band is derived, a band with no hedgerow
+ *       on either side reading "Met". Every value is `null` —
  *       `overall` included — where a file was uploaded but its figures were
  *       never calculated, or where the baseline has no watercourses (or
  *       hedgerows) to trade: the verdict is unknown or not applicable, which

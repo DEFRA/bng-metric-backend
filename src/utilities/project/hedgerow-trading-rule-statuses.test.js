@@ -20,8 +20,8 @@ const habitatType = (type, distinctiveness, netUnitChange) => ({
 })
 
 /**
- * Figures in the shape BMD-994 persists, with one habitat type per band so
- * every band applies.
+ * Figures in the shape BMD-994 persists, with one habitat type per band. The
+ * statuses are read from the band figures alone.
  */
 function figures({ medium = 1, lowCumulative = 1, veryLowCumulative = 1 }) {
   return {
@@ -78,7 +78,9 @@ describe('hedgerowTradingRuleStatuses', () => {
       ).toBe('Met')
     })
 
-    test('is not derived where no Medium hedgerow type appears on either side', () => {
+    test('reads Met where no Medium hedgerow type appears on either side', () => {
+      // BMD-1242 AC1: every band is derived once the baseline has a
+      // hedgerow. A band with nothing in it cannot be in deficit.
       const lowOnly = {
         habitatTypes: [habitatType(NATIVE, 'Low', 1)],
         medium: { netUnitChange: 0 },
@@ -88,7 +90,7 @@ describe('hedgerowTradingRuleStatuses', () => {
 
       expect(
         hedgerowTradingRuleStatuses(withFigures(lowOnly), baselineWith(NATIVE))
-      ).toEqual({ medium: null, low: 'Met', veryLow: null, overall: 'Met' })
+      ).toEqual({ medium: 'Met', low: 'Met', veryLow: 'Met', overall: 'Met' })
     })
   })
 
@@ -111,13 +113,21 @@ describe('hedgerowTradingRuleStatuses', () => {
       ).toBe('Met')
     })
 
-    test('is not derived where the baseline has no Low hedgerow', () => {
+    test('applies where a Low hedgerow is only on the post-intervention side', () => {
+      // BMD-1242 AC3: the trading summary lists a band that appears on
+      // either side (BMD-1028 AC3c), so a created Low hedgerow needs a status.
       expect(
         hedgerowTradingRuleStatuses(
           withFigures(figures({})),
           baselineWith(SPECIES_RICH, NON_NATIVE)
         ).low
-      ).toBeNull()
+      ).toBe('Met')
+      expect(
+        hedgerowTradingRuleStatuses(
+          withFigures(figures({ lowCumulative: -0.5 })),
+          baselineWith(SPECIES_RICH, NON_NATIVE)
+        ).low
+      ).toBe('Not met')
     })
   })
 
@@ -140,13 +150,21 @@ describe('hedgerowTradingRuleStatuses', () => {
       ).toBe('Met')
     })
 
-    test('is not derived where the baseline has no Very Low hedgerow', () => {
+    test('applies where a Very Low hedgerow is only on the post-intervention side', () => {
+      // BMD-1242 AC4: a site whose only Very Low hedgerows are created ones
+      // had a Very low row and tile on the trading summary with no status.
       expect(
         hedgerowTradingRuleStatuses(
           withFigures(figures({})),
           baselineWith(SPECIES_RICH, NATIVE)
         ).veryLow
-      ).toBeNull()
+      ).toBe('Met')
+      expect(
+        hedgerowTradingRuleStatuses(
+          withFigures(figures({ veryLowCumulative: -0.35 })),
+          baselineWith(SPECIES_RICH, NATIVE)
+        ).veryLow
+      ).toBe('Not met')
     })
   })
 
@@ -168,24 +186,33 @@ describe('hedgerowTradingRuleStatuses', () => {
       ).toBe('Not met')
     })
 
-    test('still fails on a band it does not report, when the baseline bands are unknown', () => {
-      // A report site model carries a count of hedgerows, not their bands.
-      // Skipping the Low rule there would report Met for a site in deficit.
+    test('derives every band from a report site model, which has a count of hedgerows and not their bands', () => {
       expect(
         hedgerowTradingRuleStatuses(
           withFigures(figures({ lowCumulative: -2 })),
           { documentCounts: { hedgerows: 3 } }
         )
-      ).toEqual({ medium: 'Met', low: null, veryLow: null, overall: 'Not met' })
+      ).toEqual({
+        medium: 'Met',
+        low: 'Not met',
+        veryLow: 'Met',
+        overall: 'Not met'
+      })
     })
 
-    test('reads the band enrichment stored on a baseline hedgerow', () => {
+    test('derives every band whatever band the baseline hedgerow is', () => {
+      // BMD-1242 AC1: one baseline hedgerow of any band is enough.
       expect(
         hedgerowTradingRuleStatuses(
           withFigures(figures({ veryLowCumulative: -1 })),
-          { hedgerows: [{ type: 'Unrecognised', distinctiveness: 'V.Low' }] }
-        ).veryLow
-      ).toBe('Not met')
+          baselineWith(SPECIES_RICH)
+        )
+      ).toEqual({
+        medium: 'Met',
+        low: 'Met',
+        veryLow: 'Not met',
+        overall: 'Not met'
+      })
     })
   })
 
@@ -257,6 +284,43 @@ describe('hedgerowTradingRuleStatuses', () => {
     expect(hedgerowTradingRuleStatuses(postIntervention, EVERY_BAND)).toEqual(
       NONE
     )
+  })
+
+  test('reads Met for a band with no hedgerow on either side, from figures the enrichment works out', () => {
+    // BMD-1242 AC1. The baseline holds one Medium hedgerow, retained; a Very
+    // Low one is created; no Low hedgerow is on either side. The empty Low
+    // band nets nothing, so it cannot be in deficit.
+    const postIntervention = {
+      hedgerows: [
+        {
+          retentionCategory: 'Retained',
+          units: 2.2,
+          baseline: { type: SPECIES_RICH },
+          proposed: { type: null }
+        },
+        {
+          retentionCategory: 'Created',
+          units: 0.1,
+          baseline: { type: null },
+          proposed: { type: NON_NATIVE }
+        }
+      ]
+    }
+    const baseline = { hedgerows: [{ type: SPECIES_RICH, units: 2.2 }] }
+
+    enrichPostInterventionHedgerowTradingRules(postIntervention, baseline)
+
+    const figuresWorkedOut = postIntervention.tradingRules.hedgerows
+    expect(
+      figuresWorkedOut.habitatTypes.map((type) => type.distinctiveness)
+    ).not.toContain('Low')
+    expect(figuresWorkedOut.low.netUnitChange).toBe(0)
+    expect(hedgerowTradingRuleStatuses(postIntervention, baseline)).toEqual({
+      medium: 'Met',
+      low: 'Met',
+      veryLow: 'Met',
+      overall: 'Met'
+    })
   })
 
   test('reproduces the hedgerow worked example', () => {
