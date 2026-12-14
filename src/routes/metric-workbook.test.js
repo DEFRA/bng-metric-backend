@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
 
+import { projects } from '../db/schema/projects.js'
 import { getProjectMetricWorkbook } from './metric-workbook.js'
 
 vi.mock('../services/metric-workbook/build-in-worker.js', async () => {
@@ -44,6 +45,8 @@ function request(rows, format = 'xlsm') {
 }
 
 const project = { name: 'Riverside Farm', baseline: { habitats: [] } }
+// When the project was last updated, as the database stamps it.
+const UPDATED_AT = new Date('2026-12-01T09:15:00Z')
 
 describe('#getProjectMetricWorkbook', () => {
   test('is an authenticated GET at /projects/{projectId}/metric.{format}', () => {
@@ -64,10 +67,17 @@ describe('#getProjectMetricWorkbook', () => {
     buildMetricWorkbookInWorker.mockResolvedValue(WORKBOOK)
     const h = mockResponse()
 
-    await getProjectMetricWorkbook.handler(request([{ project }], format), h)
+    const req = request([{ project, updatedAt: UPDATED_AT }], format)
 
+    await getProjectMetricWorkbook.handler(req, h)
+
+    expect(req.drizzle.select).toHaveBeenCalledWith({
+      project: projects.project,
+      updatedAt: projects.updatedAt
+    })
     expect(buildMetricWorkbookInWorker).toHaveBeenCalledWith(project, {
       format,
+      completedOn: UPDATED_AT,
       completedBy: 'Sam Jones'
     })
     expect(h.response).toHaveBeenCalledWith(WORKBOOK)

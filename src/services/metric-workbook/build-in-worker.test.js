@@ -1,3 +1,7 @@
+import {
+  PROJECT_DETAILS,
+  readWorkbookValues
+} from 'bng-library/workbook-writer'
 import { describe, expect, test } from 'vitest'
 
 import { zipEntries } from '../../../test/helpers/zip-entries.js'
@@ -11,6 +15,10 @@ import {
 const STUB_WORKER = new URL('./build-in-worker.test-worker.js', import.meta.url)
 
 const NOW = new Date('2026-11-26T10:00:00Z')
+// A project last updated long before any download, and that day as the
+// serial day number Excel holds in the Start sheet's date cell.
+const LAST_UPDATED = new Date('2024-03-05T12:00:00Z')
+const LAST_UPDATED_SERIAL_DAY = 45_356
 const SHORT_MS = 100
 const TIMEOUT_MS = 1500
 const SLOW_MS = 300
@@ -43,7 +51,7 @@ describe('createWorkbookBuilder', () => {
   test('returns the worker’s bytes as a Buffer, given the project, format and date', async () => {
     const workbook = await builder().build(as('echo'), {
       format: 'xlsx',
-      now: NOW
+      completedOn: NOW
     })
 
     expect(workbook).toBeInstanceOf(Buffer)
@@ -55,7 +63,7 @@ describe('createWorkbookBuilder', () => {
   test('waits past messages that are not the reply, such as watch mode’s', async () => {
     const workbook = await builder().build(as('chatty'), {
       format: 'xlsx',
-      now: NOW
+      completedOn: NOW
     })
 
     expect(workbook.toString('utf8')).toBe(
@@ -119,9 +127,12 @@ describe('createWorkbookBuilder', () => {
 
     const first = workbooks.build(as('slow', { delayMs: SLOW_MS }), {
       format: 'xlsx',
-      now: NOW
+      completedOn: NOW
     })
-    const second = workbooks.build(as('echo'), { format: 'xlsm', now: NOW })
+    const second = workbooks.build(as('echo'), {
+      format: 'xlsm',
+      completedOn: NOW
+    })
     expect(workbooks.stats()).toEqual({ running: 1, waiting: 1 })
 
     const finished = []
@@ -138,7 +149,7 @@ describe('createWorkbookBuilder', () => {
 
     const first = workbooks.build(as('slow', { delayMs: SLOW_MS }), {
       format: 'xlsx',
-      now: NOW
+      completedOn: NOW
     })
     await expect(
       workbooks.build(as('echo'), { format: 'xlsx' })
@@ -148,12 +159,32 @@ describe('createWorkbookBuilder', () => {
     await first
     expect(workbooks.stats()).toEqual({ running: 0, waiting: 0 })
     await expect(
-      workbooks.build(as('echo'), { format: 'xlsx', now: NOW })
+      workbooks.build(as('echo'), { format: 'xlsx', completedOn: NOW })
     ).resolves.toBeInstanceOf(Buffer)
   })
 })
 
 describe('buildMetricWorkbookInWorker', () => {
+  test(
+    'dates a real workbook’s completion by the date it is given, not the day it is built',
+    async () => {
+      const workbook = await buildMetricWorkbookInWorker(
+        {
+          name: 'Riverside Farm',
+          baseline: { habitats: [] }
+        },
+        { format: 'xlsx', completedOn: LAST_UPDATED }
+      )
+      const start = readWorkbookValues(workbook, [PROJECT_DETAILS.sheet])
+        .Sheets[PROJECT_DETAILS.sheet]
+
+      expect(start[PROJECT_DETAILS.cells.completionDate].v).toBe(
+        LAST_UPDATED_SERIAL_DAY
+      )
+    },
+    REAL_BUILD_TIMEOUT_MS
+  )
+
   test(
     'builds a real workbook while the main thread keeps answering',
     async () => {
