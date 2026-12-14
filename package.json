@@ -48,7 +48,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "3.1184.0",
     "@aws-sdk/credential-providers": "3.1184.0",
-    "@aws-sdk/rds-signer": "3.1184.0",
+    "@aws-sdk/rds-signer": "3.1185.0",
     "@defra/cdp-metrics": "0.6.1",
     "@defra/hapi-secure-context": "0.4.2",
     "@defra/hapi-tracing": "1.30.2",
@@ -98,7 +98,7 @@
     "cross-env": "10.1.0",
     "eslint": "9.39.2",
     "husky": "9.1.7",
-    "neostandard": "0.14.1",
+    "neostandard": "0.14.2",
     "prettier": "3.10.2",
     "vitest": "5.1.2",
     "vitest-fetch-mock": "0.4.5"
