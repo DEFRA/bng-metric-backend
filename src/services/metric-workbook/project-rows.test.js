@@ -116,6 +116,7 @@ describe('metricRowsFromProject — a legacy upload, linked by ref', () => {
         size: 2,
         condition: 'Poor',
         strategicSignificance: LOW,
+        userComments: null,
         retained: 2
       },
       {
@@ -126,6 +127,7 @@ describe('metricRowsFromProject — a legacy upload, linked by ref', () => {
         size: 0.5,
         condition: 'Poor',
         strategicSignificance: LOW,
+        userComments: null,
         enhanced: 0.5
       },
       {
@@ -135,7 +137,8 @@ describe('metricRowsFromProject — a legacy upload, linked by ref', () => {
         irreplaceable: 'No',
         size: 0.8,
         condition: 'Poor',
-        strategicSignificance: LOW
+        strategicSignificance: LOW,
+        userComments: null
       }
     ])
   })
@@ -150,7 +153,8 @@ describe('metricRowsFromProject — a legacy upload, linked by ref', () => {
         condition: 'Moderate',
         strategicSignificance: HIGH,
         advanceYears: 2,
-        delayYears: 0
+        delayYears: 0,
+        userComments: null
       }
     ])
   })
@@ -176,7 +180,8 @@ describe('metricRowsFromProject — a legacy upload, linked by ref', () => {
         habitatType: 'Native hedgerow',
         size: 0.4,
         condition: 'Poor',
-        strategicSignificance: LOW
+        strategicSignificance: LOW,
+        userComments: null
       }
     ])
     expect(rows.hedgerowCreation).toEqual([])
@@ -593,7 +598,8 @@ describe('metricRowsFromProject — an incomplete feature', () => {
         condition: null,
         strategicSignificance: null,
         advanceYears: 0,
-        delayYears: 0
+        delayYears: 0,
+        userComments: null
       }
     ])
   })
@@ -983,5 +989,161 @@ describe('metricRowsFromProject — a template watercourse kept in sections', ()
 
     expect(rows.watercourseBaseline).toHaveLength(1)
     expect(rows.watercourseBaseline[0].reference).toBe('R1')
+  })
+})
+
+// The metric has a User comments column on each input sheet: the export
+// fills it with each habitat's comment, as the user saw and edited it.
+describe('metricRowsFromProject — user comments', () => {
+  test('writes a template upload’s comments on its baseline, creation and enhancement rows', () => {
+    const rows = metricRowsFromProject({
+      baseline: {
+        habitats: [
+          area({ featureId: 'a1', ref: 'H1', comment: 'Kept as it is' }),
+          area({ featureId: 'a2', ref: 'H2', comment: 'Grazed pasture' }),
+          area({ featureId: 'a3', ref: 'H3' })
+        ]
+      },
+      postIntervention: {
+        template: TEMPLATE,
+        habitats: [
+          post('Retained', {
+            ref: 'H1',
+            parentFeatureId: 'a1',
+            sizeSquareMetres: 20_000,
+            comment: 'Imported copy'
+          }),
+          post(
+            'Enhanced',
+            {
+              ref: 'H2',
+              parentFeatureId: 'a2',
+              sizeSquareMetres: 20_000,
+              comment: 'Reseeded with wildflowers'
+            },
+            { broadType: 'Grassland', type: 'Other neutral grassland' }
+          ),
+          post(
+            'Created',
+            { ref: 'H4', sizeSquareMetres: 1000, comment: 'New pond' },
+            { broadType: 'Lakes', type: 'Ponds (non-priority habitat)' }
+          )
+        ]
+      }
+    })
+
+    expect(rows.habitatBaseline.map((row) => row.userComments)).toEqual([
+      'Kept as it is',
+      'Grazed pasture',
+      null
+    ])
+    expect(rows.habitatEnhancement).toEqual([
+      expect.objectContaining({
+        reference: 'H2',
+        userComments: 'Reseeded with wildflowers'
+      })
+    ])
+    expect(rows.habitatCreation).toEqual([
+      expect.objectContaining({ reference: 'H4', userComments: 'New pond' })
+    ])
+  })
+
+  test('writes a legacy upload’s comments where the service keeps them', () => {
+    const rows = metricRowsFromProject({
+      baseline: {
+        hedgerows: [hedgerow({ ref: 'HG1', comment: 'Gappy in places' })]
+      },
+      postIntervention: {
+        hedgerows: [
+          post('Enhanced', {
+            ref: 'HG1',
+            sizeMetres: 400,
+            comment: 'Gaps planted up'
+          })
+        ]
+      }
+    })
+
+    expect(rows.hedgerowBaseline[0].userComments).toBe('Gappy in places')
+    expect(rows.hedgerowEnhancement[0].userComments).toBe('Gaps planted up')
+  })
+
+  test('keeps every Enhanced part’s comment on the one enhancement row they share', () => {
+    const rows = metricRowsFromProject({
+      baseline: { hedgerows: [hedgerow({ featureId: 'g1', ref: 'HG1' })] },
+      postIntervention: {
+        template: TEMPLATE,
+        hedgerows: [
+          post('Enhanced', {
+            ref: 'HG1a',
+            parentFeatureId: 'g1',
+            sizeMetres: 150,
+            comment: 'Laid'
+          }),
+          post('Enhanced', {
+            ref: 'HG1b',
+            parentFeatureId: 'g1',
+            sizeMetres: 150,
+            comment: null
+          }),
+          post('Enhanced', {
+            ref: 'HG1c',
+            parentFeatureId: 'g1',
+            sizeMetres: 100,
+            comment: 'Laid'
+          }),
+          post('Enhanced', {
+            ref: 'HG1d',
+            parentFeatureId: 'g1',
+            sizeMetres: 100,
+            comment: 'Gapped up'
+          })
+        ]
+      }
+    })
+
+    expect(rows.hedgerowEnhancement).toHaveLength(1)
+    expect(rows.hedgerowEnhancement[0].userComments).toBe('Laid\nGapped up')
+  })
+
+  test('writes a watercourse’s comment on each of its sections, and each Enhanced part’s on its own enhancement row', () => {
+    const rows = metricRowsFromProject({
+      baseline: {
+        watercourses: [
+          watercourse({
+            featureId: 'w1',
+            ref: 'R1',
+            sizeMetres: 100,
+            comment: 'Straightened ditch'
+          })
+        ]
+      },
+      postIntervention: {
+        template: TEMPLATE,
+        watercourses: [
+          post('Retained', {
+            ref: 'R1a',
+            parentFeatureId: 'w1',
+            sizeMetres: 40
+          }),
+          post(
+            'Enhanced',
+            {
+              ref: 'R1b',
+              parentFeatureId: 'w1',
+              sizeMetres: 90,
+              comment: 'Re-meandered'
+            },
+            { type: 'Ditches', condition: 'Good' }
+          )
+        ]
+      }
+    })
+
+    expect(rows.watercourseBaseline.map((row) => row.userComments)).toEqual([
+      'Straightened ditch',
+      'Straightened ditch'
+    ])
+    expect(rows.watercourseEnhancement[0].userComments).toBe('Re-meandered')
   })
 })
