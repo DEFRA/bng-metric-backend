@@ -112,7 +112,7 @@ const getProjectMetricWorkbook = {
     const started = performance.now()
 
     const rows = await request.drizzle
-      .select({ project: projects.project })
+      .select({ project: projects.project, updatedAt: projects.updatedAt })
       .from(projects)
       .where(
         and(eq(projects.id, projectId), visibleToUser(request.auth.credentials))
@@ -122,7 +122,7 @@ const getProjectMetricWorkbook = {
     if (rows.length === 0) {
       throw Boom.notFound(`Project ${projectId} not found`)
     }
-    const { project } = rows[0]
+    const { project, updatedAt } = rows[0]
     // The frontend offers the download only once a baseline exists, so
     // reaching here without one is a hand-typed URL (BMD-1141 AC11).
     if (!project?.baseline) {
@@ -132,9 +132,13 @@ const getProjectMetricWorkbook = {
     let workbook
     try {
       // The Start sheet's "Completed by" is the signed-in user's name, from
-      // their verified token. It goes in the file, never in the logs.
+      // their verified token. It goes in the file, never in the logs. Its
+      // date of completion is when the project was last updated, as the
+      // database stamps every write (set_updated_at), not the download's, so
+      // a metric downloaded twice from an unchanged project is dated alike.
       workbook = await buildMetricWorkbookInWorker(project, {
         format,
+        completedOn: updatedAt,
         completedBy: completedByName(request.auth.credentials)
       })
     } catch (error) {

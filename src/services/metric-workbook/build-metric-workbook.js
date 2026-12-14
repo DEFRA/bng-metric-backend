@@ -94,10 +94,10 @@ export function completedByName(claims) {
  * downloads the metric.
  *
  * @param {object} project the project document
- * @param {Date} now when the download is made
+ * @param {Date} completedOn when the project was last updated
  * @param {string | null} completedBy
  */
-function projectDetails(project, now, completedBy) {
+function projectDetails(project, completedOn, completedBy) {
   const details = project.details ?? {}
   return {
     planningAuthority: details.localPlanningAuthority ?? null,
@@ -106,7 +106,7 @@ function projectDetails(project, now, completedBy) {
     applicationType: details.planningApplicationType ?? null,
     planningApplicationReference: details.planningApplicationReference ?? null,
     completedBy,
-    completionDate: LONDON_DAY.format(now)
+    completionDate: LONDON_DAY.format(completedOn)
   }
 }
 
@@ -115,15 +115,15 @@ function projectDetails(project, now, completedBy) {
  *   `projects.project`
  * @param {object} options
  * @param {keyof typeof METRIC_FORMATS} options.format
- * @param {Date} [options.now] the date of the download, written as the date
- *   of metric completion
+ * @param {Date} [options.completedOn] when the project was last updated,
+ *   written as the date of metric completion
  * @param {string | null} [options.completedBy] the name of the person
  *   downloading it, written as who completed the metric
  * @returns {Promise<Buffer>} the workbook's bytes
  */
 export async function buildMetricWorkbook(
   project,
-  { format, now = new Date(), completedBy = null }
+  { format, completedOn = new Date(), completedBy = null }
 ) {
   if (!Object.hasOwn(METRIC_FORMATS, format)) {
     throw new Error(`Unknown metric format: ${format}`)
@@ -132,6 +132,6 @@ export async function buildMetricWorkbook(
     templateBuffer: await metricTemplate(format),
     rows: metricRowsFromProject(project),
     corrections: [],
-    details: projectDetails(project, now, completedBy)
+    details: projectDetails(project, completedOn, completedBy)
   })
 }

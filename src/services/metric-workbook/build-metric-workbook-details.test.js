@@ -32,7 +32,7 @@ describe('the Start sheet details buildMetricWorkbook writes', () => {
   test('are the project’s, completed by the user who downloads it', async () => {
     expect(
       await detailsWritten({
-        now: new Date('2026-11-03T10:00:00Z'),
+        completedOn: new Date('2026-11-03T10:00:00Z'),
         completedBy: 'Sam Jones'
       })
     ).toEqual({
@@ -49,7 +49,7 @@ describe('the Start sheet details buildMetricWorkbook writes', () => {
   test('date the metric on the London day, not the UTC one', async () => {
     // 23:30 UTC on 30 June is already 1 July in British Summer Time.
     const details = await detailsWritten({
-      now: new Date('2026-06-30T23:30:00Z')
+      completedOn: new Date('2026-06-30T23:30:00Z')
     })
 
     expect(details.completionDate).toBe('2026-07-01')
@@ -58,7 +58,7 @@ describe('the Start sheet details buildMetricWorkbook writes', () => {
   test('leave out what the project does not have', async () => {
     await buildMetricWorkbook(
       { baseline: { habitats: [] } },
-      { format: 'xlsx', now: new Date('2026-11-03T10:00:00Z') }
+      { format: 'xlsx', completedOn: new Date('2026-11-03T10:00:00Z') }
     )
 
     expect(writeMetricWorkbook.mock.lastCall[0].details).toEqual({

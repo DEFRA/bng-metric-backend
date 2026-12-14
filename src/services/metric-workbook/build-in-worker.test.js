@@ -43,7 +43,7 @@ describe('createWorkbookBuilder', () => {
   test('returns the worker’s bytes as a Buffer, given the project, format and date', async () => {
     const workbook = await builder().build(as('echo'), {
       format: 'xlsx',
-      now: NOW
+      completedOn: NOW
     })
 
     expect(workbook).toBeInstanceOf(Buffer)
@@ -55,7 +55,7 @@ describe('createWorkbookBuilder', () => {
   test('waits past messages that are not the reply, such as watch mode’s', async () => {
     const workbook = await builder().build(as('chatty'), {
       format: 'xlsx',
-      now: NOW
+      completedOn: NOW
     })
 
     expect(workbook.toString('utf8')).toBe(
@@ -119,9 +119,12 @@ describe('createWorkbookBuilder', () => {
 
     const first = workbooks.build(as('slow', { delayMs: SLOW_MS }), {
       format: 'xlsx',
-      now: NOW
+      completedOn: NOW
     })
-    const second = workbooks.build(as('echo'), { format: 'xlsm', now: NOW })
+    const second = workbooks.build(as('echo'), {
+      format: 'xlsm',
+      completedOn: NOW
+    })
     expect(workbooks.stats()).toEqual({ running: 1, waiting: 1 })
 
     const finished = []
@@ -138,7 +141,7 @@ describe('createWorkbookBuilder', () => {
 
     const first = workbooks.build(as('slow', { delayMs: SLOW_MS }), {
       format: 'xlsx',
-      now: NOW
+      completedOn: NOW
     })
     await expect(
       workbooks.build(as('echo'), { format: 'xlsx' })
@@ -148,7 +151,7 @@ describe('createWorkbookBuilder', () => {
     await first
     expect(workbooks.stats()).toEqual({ running: 0, waiting: 0 })
     await expect(
-      workbooks.build(as('echo'), { format: 'xlsx', now: NOW })
+      workbooks.build(as('echo'), { format: 'xlsx', completedOn: NOW })
     ).resolves.toBeInstanceOf(Buffer)
   })
 })

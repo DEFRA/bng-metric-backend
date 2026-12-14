@@ -10,9 +10,9 @@ const HEAP_CHUNK = 1_000_000
 const EXIT_CODE = 3
 
 const behaviours = {
-  echo({ project, format, now }) {
+  echo({ project, format, completedOn }) {
     const bytes = new TextEncoder().encode(
-      `${format}|${project.name}|${now.toISOString()}`
+      `${format}|${project.name}|${completedOn.toISOString()}`
     )
     parentPort.postMessage({ bytes }, [bytes.buffer])
   },

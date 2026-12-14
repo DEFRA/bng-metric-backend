@@ -44,6 +44,8 @@ function request(rows, format = 'xlsm') {
 }
 
 const project = { name: 'Riverside Farm', baseline: { habitats: [] } }
+// When the project was last updated, as the database stamps it.
+const UPDATED_AT = new Date('2026-12-01T09:15:00Z')
 
 describe('#getProjectMetricWorkbook', () => {
   test('is an authenticated GET at /projects/{projectId}/metric.{format}', () => {
@@ -64,10 +66,14 @@ describe('#getProjectMetricWorkbook', () => {
     buildMetricWorkbookInWorker.mockResolvedValue(WORKBOOK)
     const h = mockResponse()
 
-    await getProjectMetricWorkbook.handler(request([{ project }], format), h)
+    await getProjectMetricWorkbook.handler(
+      request([{ project, updatedAt: UPDATED_AT }], format),
+      h
+    )
 
     expect(buildMetricWorkbookInWorker).toHaveBeenCalledWith(project, {
       format,
+      completedOn: UPDATED_AT,
       completedBy: 'Sam Jones'
     })
     expect(h.response).toHaveBeenCalledWith(WORKBOOK)
