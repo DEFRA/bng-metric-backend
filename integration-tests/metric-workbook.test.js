@@ -7,6 +7,10 @@
  */
 
 import { randomUUID } from 'node:crypto'
+import {
+  PROJECT_DETAILS,
+  readWorkbookValues
+} from 'bng-library/workbook-writer'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { skipWithServiceTemplate } from '../test/helpers/template-mode.js'
 
@@ -30,6 +34,15 @@ const HTTP_NOT_FOUND = 404
 const ZIP_MAGIC = 'PK'
 // A zip names every part in its central directory, uncompressed.
 const MACROS_PART = 'xl/vbaProject.bin'
+// A last update long before the download, and that day as the serial day
+// number Excel holds in the Start sheet's date cell.
+const LAST_UPDATED = '2024-03-05T12:00:00Z'
+const LAST_UPDATED_SERIAL_DAY = 45_356
+// set_updated_at stamps every UPDATE with now(), so backdating the project
+// takes the session out of the trigger's reach, as db-cleanup.js does; the
+// throwaway database runs as a superuser, which this SET requires.
+const BYPASS_TRIGGERS = "SET session_replication_role = 'replica'"
+const RESTORE_TRIGGERS = "SET session_replication_role = 'origin'"
 
 const seedUserId = `it-${randomUUID()}`
 let server
@@ -118,6 +131,35 @@ describe('GET /projects/{projectId}/metric.{format}', () => {
       const bytes = response.rawPayload
       expect(bytes.subarray(0, 2).toString('latin1')).toBe(ZIP_MAGIC)
       expect(bytes.includes(MACROS_PART)).toBe(hasMacros)
+    },
+    60_000
+  )
+
+  it.for(['xlsm', 'xlsx'])(
+    'dates the %s workbook’s completion by the project’s last update, not the download',
+    async (format, { skip }) => {
+      skipWithServiceTemplate(skip)
+      const projectId = await createProject()
+      await uploadBaseline(projectId)
+      await dbClient.query(BYPASS_TRIGGERS)
+      try {
+        await dbClient.query(
+          'UPDATE bng.projects SET updated_at = $2 WHERE id = $1',
+          [projectId, LAST_UPDATED]
+        )
+      } finally {
+        await dbClient.query(RESTORE_TRIGGERS)
+      }
+
+      const response = await getMetric(projectId, format)
+
+      expect(response.statusCode).toBe(HTTP_OK)
+      const start = readWorkbookValues(response.rawPayload, [
+        PROJECT_DETAILS.sheet
+      ]).Sheets[PROJECT_DETAILS.sheet]
+      expect(start[PROJECT_DETAILS.cells.completionDate].v).toBe(
+        LAST_UPDATED_SERIAL_DAY
+      )
     },
     60_000
   )
