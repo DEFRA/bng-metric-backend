@@ -45,6 +45,11 @@ import { isPresentEngineString } from '../../utilities/enrichment/shared/is-pres
  *   watercourse marked Lost is not: it reads as Created, but the service
  *   counts it as lost, with no units, and so does the workbook.
  *
+ * Each row carries its habitat's comment, as the user saw and edited it, in
+ * the metric's User comments column: a baseline row its baseline habitat's,
+ * which a Retained habitat shares (retained-baseline-comment.js), and a
+ * creation or enhancement row its post-intervention habitat's.
+ *
  * The service prices every baseline habitat, and every retained one, at Low
  * strategic significance (Defra's guidance, BMD-315), so baseline rows carry
  * the metric's Low wording whatever the file said, and the metric's answers
@@ -175,7 +180,8 @@ function baselineRow(layer, feature) {
     reference: feature.ref ?? null,
     ...layer.baseline(feature),
     condition: feature.condition ?? null,
-    strategicSignificance: BASELINE_SIGNIFICANCE
+    strategicSignificance: BASELINE_SIGNIFICANCE,
+    userComments: feature.comment ?? null
   }
 }
 
@@ -189,8 +195,20 @@ function proposedRow(layer, feature) {
       proposed.strategicSignificanceCategory ?? proposed.strategicSignificance
     ),
     advanceYears: years(proposed, 'advanceYears'),
-    delayYears: years(proposed, 'delayYears')
+    delayYears: years(proposed, 'delayYears'),
+    userComments: feature.comment ?? null
   }
+}
+
+/**
+ * The comments of several parts written as one row: each different one, in
+ * order, a line each, or none when no part has one.
+ */
+function joinedComments(rows) {
+  const comments = [
+    ...new Set(rows.map((row) => row.userComments).filter(Boolean))
+  ]
+  return comments.length > 0 ? comments.join('\n') : null
 }
 
 /**
@@ -304,7 +322,8 @@ function keptWhole(layer, row, child, template, outcome) {
 /**
  * A baseline row kept in parts: retained and enhanced by its parts' sizes,
  * with one enhancement row, the first Enhanced part's, for them all, as the
- * metric pairs one enhancement row with each enhanced baseline row.
+ * metric pairs one enhancement row with each enhanced baseline row. It
+ * carries every part's comment, so none is lost.
  *
  * A template upload's row kept only by Retained parts is retained by what
  * the service says they keep (baselineHabitatOutcomes), as its Retained
@@ -341,7 +360,11 @@ function keptInParts(layer, row, children, template, outcome) {
   }
   if (enhanced.length > 0) {
     placed.enhanced = sizeOf(enhanced)
-    placed.enhancement = { ...enhanced[0], size: placed.enhanced }
+    placed.enhancement = {
+      ...enhanced[0],
+      size: placed.enhanced,
+      userComments: joinedComments(enhanced)
+    }
   }
   return [placed]
 }

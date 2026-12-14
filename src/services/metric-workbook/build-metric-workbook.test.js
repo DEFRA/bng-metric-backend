@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 
+import { METRIC_SHEETS, readWorkbookValues } from 'bng-library/workbook-writer'
 import { describe, expect, test } from 'vitest'
 
 import { zipEntries } from '../../../test/helpers/zip-entries.js'
@@ -173,6 +174,154 @@ describe('buildMetricWorkbook', () => {
       await expect(
         buildMetricWorkbook(incomplete, { format: 'xlsx' })
       ).resolves.toBeInstanceOf(Buffer)
+    },
+    WRITE_TIMEOUT_MS
+  )
+
+  // BMD-1141: each sheet keeps User comments in a column of its own, so the
+  // comments are read back from the cells the metric shows them in.
+  test.each(Object.keys(METRIC_FORMATS))(
+    'writes each habitat’s comment into its sheet’s User comments cell, as written, in the %s workbook',
+    async (format) => {
+      const XML_TEXT = 'Ditch & bank <north> "east" \'side\''
+      const area = (featureId, ref, comment) => ({
+        featureId,
+        ref,
+        broadType: 'Grassland',
+        type: 'Modified grassland',
+        condition: 'Poor',
+        strategicSignificance: 'Low',
+        sizeSquareMetres: 15_000,
+        comment
+      })
+      const proposed = {
+        broadType: 'Grassland',
+        type: 'Other neutral grassland',
+        condition: 'Moderate',
+        strategicSignificanceCategory: 'Low'
+      }
+      const hedge = {
+        featureId: 'g1',
+        ref: 'HG1',
+        type: 'Native hedgerow',
+        condition: 'Poor',
+        strategicSignificance: 'Low',
+        sizeMetres: 400,
+        comment: 'Gappy hedge'
+      }
+      const ditch = {
+        featureId: 'w1',
+        ref: 'R1',
+        type: 'Ditches',
+        condition: 'Moderate',
+        strategicSignificance: 'Low',
+        watercourseEncroachment: 'No Encroachment',
+        riparianEncroachment: 'No Encroachment/No Encroachment',
+        sizeMetres: 100,
+        comment: XML_TEXT
+      }
+      const workbook = await buildMetricWorkbook(
+        {
+          ...project,
+          baseline: {
+            habitats: [
+              area('a1', 'H1', 'First line\nsecond line'),
+              area('a2', 'H2', XML_TEXT)
+            ],
+            hedgerows: [hedge],
+            watercourses: [ditch]
+          },
+          postIntervention: {
+            template: { name: 'bng-service', version: '1.0' },
+            habitats: [
+              {
+                ref: 'H1',
+                parentFeatureId: 'a1',
+                retentionCategory: 'Retained',
+                sizeSquareMetres: 15_000
+              },
+              {
+                ref: 'H2',
+                parentFeatureId: 'a2',
+                retentionCategory: 'Enhanced',
+                sizeSquareMetres: 15_000,
+                comment: 'Reseeded',
+                proposed
+              },
+              {
+                ref: 'H3',
+                retentionCategory: 'Created',
+                sizeSquareMetres: 1000,
+                comment: XML_TEXT,
+                proposed
+              }
+            ],
+            hedgerows: [
+              {
+                ref: 'HG1a',
+                parentFeatureId: 'g1',
+                retentionCategory: 'Enhanced',
+                sizeMetres: 200,
+                comment: 'Laid',
+                proposed: { type: 'Native hedgerow', condition: 'Good' }
+              },
+              {
+                ref: 'HG1b',
+                parentFeatureId: 'g1',
+                retentionCategory: 'Enhanced',
+                sizeMetres: 200,
+                comment: 'Gapped up',
+                proposed: { type: 'Native hedgerow', condition: 'Good' }
+              },
+              {
+                ref: 'HG2',
+                retentionCategory: 'Created',
+                sizeMetres: 50,
+                comment: 'New hedge',
+                proposed: { type: 'Native hedgerow', condition: 'Good' }
+              }
+            ],
+            watercourses: [
+              {
+                ref: 'R1',
+                parentFeatureId: 'w1',
+                retentionCategory: 'Enhanced',
+                sizeMetres: 130,
+                comment: 'Re-meandered',
+                proposed: { type: 'Ditches', condition: 'Good' }
+              },
+              {
+                ref: 'R2',
+                retentionCategory: 'Created',
+                sizeMetres: 60,
+                comment: 'New ditch',
+                proposed: { type: 'Ditches', condition: 'Good' }
+              }
+            ]
+          }
+        },
+        { format }
+      )
+      const sheets = readWorkbookValues(
+        workbook,
+        Object.values(METRIC_SHEETS).map((layout) => layout.sheet)
+      ).Sheets
+      const comment = (key, index) => {
+        const layout = METRIC_SHEETS[key]
+        const row = layout.firstRow + index
+        return sheets[layout.sheet][`${layout.columns.userComments}${row}`]?.v
+      }
+
+      expect(comment('habitatBaseline', 0)).toBe('First line\nsecond line')
+      expect(comment('habitatBaseline', 1)).toBe(XML_TEXT)
+      expect(comment('habitatCreation', 0)).toBe(XML_TEXT)
+      expect(comment('habitatEnhancement', 0)).toBe('Reseeded')
+      expect(comment('hedgerowBaseline', 0)).toBe('Gappy hedge')
+      expect(comment('hedgerowCreation', 0)).toBe('New hedge')
+      expect(comment('hedgerowEnhancement', 0)).toBe('Laid\nGapped up')
+      expect(comment('watercourseBaseline', 0)).toBe(XML_TEXT)
+      expect(comment('watercourseCreation', 0)).toBe('New ditch')
+      expect(comment('watercourseEnhancement', 0)).toBe('Re-meandered')
     },
     WRITE_TIMEOUT_MS
   )
