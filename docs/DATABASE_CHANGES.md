@@ -401,6 +401,25 @@ For each selected project the changeset, in one transaction:
 It cannot be rolled back: the deleted projects are kept in `bng.audit_log`.
 Run again, or where no project is legacy-shaped, it changes nothing.
 
+**Turn legacy uploads off first.** The changeset deletes the legacy-shaped
+projects once; Liquibase does not run it again. Between the migration and the
+deploy the older backend still serves requests, and with its
+`SERVICE_TEMPLATE_ENABLED` flag off it would still save a legacy file, which
+the new backend cannot read. So, in each environment, before running the
+migration, check in cdp-app-config that the backend has
+`SERVICE_TEMPLATE_ENABLED=true`, and set it (and the frontend's) if not. With
+it on, the older backend refuses a legacy file (`LEGACY_TEMPLATE_NOT_ACCEPTED`)
+and no legacy project can be saved in that window. After the deploy, this
+returns 0 in every environment:
+
+```sql
+SELECT count(*) FROM bng.projects
+WHERE (jsonb_typeof(project -> 'baseline') = 'object'
+       AND project -> 'baseline' -> 'template' IS NULL)
+   OR (jsonb_typeof(project -> 'postIntervention') = 'object'
+       AND project -> 'postIntervention' -> 'template' IS NULL);
+```
+
 **Run the migration before deploying the backend that needs it.**
 `REQUIRED_CHANGESET` now names changeset 44. The new backend cannot read a
 legacy-shaped project: a baseline edit, a post-intervention edit, the report

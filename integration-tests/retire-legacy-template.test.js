@@ -56,6 +56,12 @@ const templateProject = {
   baseline: document({ template: TEMPLATE }),
   postIntervention: document({ template: TEMPLATE })
 }
+// A legacy baseline and no post-intervention document: only the baseline
+// condition selects it.
+const legacyBaselineOnlyProject = {
+  name: 'Legacy baseline only',
+  baseline: document()
+}
 const emptyProject = { name: 'No upload yet' }
 // A baseline in the template's shape beside a legacy post-intervention
 // document: the project is still legacy-shaped.
@@ -122,6 +128,7 @@ beforeAll(async () => {
   await truncateTestData(dbClient)
   for (const [key, project] of Object.entries({
     legacy: legacyProject,
+    legacyBaselineOnly: legacyBaselineOnlyProject,
     template: templateProject,
     empty: emptyProject,
     halfLegacy: halfLegacyProject
@@ -145,7 +152,7 @@ afterAll(async () => {
 })
 
 describe('retiring the projects saved in the legacy template', () => {
-  it.each(['legacy', 'halfLegacy'])(
+  it.each(['legacy', 'legacyBaselineOnly', 'halfLegacy'])(
     'deletes the %s project, with its feature and uploads rows',
     async (key) => {
       expect(await projectExists(ids[key])).toBe(false)
@@ -176,6 +183,21 @@ describe('retiring the projects saved in the legacy template', () => {
       previous_project: stored,
       bng_project_version: 1
     })
+  })
+
+  it('keeps the baseline-only project whole in bng.audit_log', async () => {
+    const { rows } = await dbClient.query(
+      `SELECT project, previous_project, user_id FROM bng.audit_log
+        WHERE project_id = $1 AND operation = 'DELETE'`,
+      [ids.legacyBaselineOnly]
+    )
+    expect(rows).toEqual([
+      {
+        project: legacyBaselineOnlyProject,
+        previous_project: legacyBaselineOnlyProject,
+        user_id: SYSTEM_ACTOR
+      }
+    ])
   })
 
   it.each(['template', 'empty'])(

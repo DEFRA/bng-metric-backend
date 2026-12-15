@@ -167,9 +167,9 @@ integration-tests/
 ├── route-manifest.json              ← every endpoint that should exist
 ├── global-setup.js                  ← DB probe + Liquibase + reset route-hits.json
 ├── fixtures/
-│   ├── baseline-complete.gpkg       ← valid 1.2MB GeoPackage
-│   ├── baseline-no-rlb.gpkg         ← valid GeoPackage missing red line boundary layer
-│   └── not-a-valid-geopackage.gpkg  ← 26-byte junk
+│   ├── baseline-complete.gpkg       ← a legacy Natural England file, which the gate refuses
+│   ├── not-a-valid-geopackage.gpkg  ← 26-byte junk
+│   └── service-template/            ← BNG Service template files (see its README)
 └── helpers/
     ├── server.js                    ← startServer + stopServer (registers routeRecorder)
     ├── db.js                        ← raw pg.Client factory for assertions

@@ -18,8 +18,8 @@ import { HTTP_OK } from './http-status.js'
 
 export const BNG_SRID = 27700
 export const BUCKET = 'baseline-files'
-export const FIXTURE = 'baseline-complete.gpkg'
-export const NULL_AREA_CONDITION_FIXTURE = 'baseline-null-area-condition.gpkg'
+// A legacy Natural England file, which the format gate refuses.
+export const LEGACY_FIXTURE = 'baseline-complete.gpkg'
 
 /** @type {import('@hapi/hapi').Server} */
 let server

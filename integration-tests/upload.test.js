@@ -28,7 +28,7 @@ const S3_PATH = config.get('cdpUploader.s3Path')
 const UPLOAD_INITIATE_URL = '/upload/initiate'
 const CDP_UPLOADER_URL_KEY = 'cdpUploader.url'
 const READY_TIMEOUT_MS = 20_000
-const FIXTURE = 'baseline-complete.gpkg'
+const FIXTURE = 'service-template/plain-site.gpkg'
 
 // Jo Smith can open Riverside Farm; Sam Patel, who has Hill Farm, cannot.
 const JO = `it-jo-${randomUUID()}`
