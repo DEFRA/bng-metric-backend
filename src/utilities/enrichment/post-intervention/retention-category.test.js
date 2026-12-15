@@ -64,27 +64,10 @@ describe('retention-category', () => {
     ).toBe('Enhanced')
   })
 
-  it('derives from legacy baseline.retentionCategory when top-level field is absent', () => {
-    expect(
-      resolveRetentionCategory({
-        baseline: { retentionCategory: '1. Retained' }
-      })
-    ).toBe('Retained')
-  })
-
   it('returns null when neither top-level nor baseline retention is present', () => {
     expect(resolveRetentionCategory({})).toBeNull()
     expect(resolveRetentionCategory({ baseline: {} })).toBeNull()
     expect(resolveRetentionCategory(null)).toBeNull()
     expect(resolveRetentionCategory(undefined)).toBeNull()
-  })
-
-  it('ignores an unrecognised top-level value and falls back to baseline', () => {
-    expect(
-      resolveRetentionCategory({
-        retentionCategory: 'Partial',
-        baseline: { retentionCategory: 'Enhanced' }
-      })
-    ).toBe('Enhanced')
   })
 })

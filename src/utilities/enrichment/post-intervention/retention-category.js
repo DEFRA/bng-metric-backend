@@ -67,21 +67,18 @@ export function isLostRetentionCategory(rawRetentionCategory) {
 }
 
 /**
- * Resolve the retention category for enrichment. Prefer the top-level
- * `retentionCategory`; fall back to legacy `baseline.retentionCategory`
- * for stored projects imported before the field moved to the feature root.
+ * The retention category a post-intervention feature is enriched by: its
+ * top-level `retentionCategory`, which every upload stores, or null when it
+ * holds none of the three.
  *
- * @param {{ retentionCategory?: string, baseline?: { retentionCategory?: unknown } } | null | undefined} feature
+ * @param {{ retentionCategory?: string } | null | undefined} feature
  * @returns {'Retained' | 'Created' | 'Enhanced' | null}
  */
 export function resolveRetentionCategory(feature) {
-  if (
-    typeof feature?.retentionCategory === 'string' &&
+  return typeof feature?.retentionCategory === 'string' &&
     RETENTION_CATEGORY_VALUES.includes(feature.retentionCategory)
-  ) {
-    return feature.retentionCategory
-  }
-  return deriveRetentionCategory(feature?.baseline?.retentionCategory)
+    ? feature.retentionCategory
+    : null
 }
 
 /** The original import category, before an area Lost row becomes Created. */
@@ -89,9 +86,6 @@ export function importedRetentionCategory(feature) {
   return (
     normaliseRetentionCategory(
       pickProp(feature?.properties ?? {}, PROP_KEYS.retentionCategory)
-    ) ??
-    normaliseRetentionCategory(feature?.baseline?.retentionCategory) ??
-    normaliseRetentionCategory(feature?.retentionCategory) ??
-    resolveRetentionCategory(feature)
+    ) ?? normaliseRetentionCategory(feature?.retentionCategory)
   )
 }

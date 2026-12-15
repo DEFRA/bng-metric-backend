@@ -441,9 +441,9 @@ can still download and then be refused; below 21 and above 64 it cannot.
 The section above describes a ceiling nothing enforced. The order of work was
 the wrong way round. The route does ask the pool `hasCapacity()` before doing
 anything, but that answer is **advisory**; the refusal that actually sticks is
-raised inside the pool, and `validateAndReadGpkgFile` runs before it. So a
-request that lost the race had already parsed its own copy of every feature in
-the file — and held it until the response was sent. Twenty concurrent 5,000-parcel
+raised inside the pool, and the read that parsed the layers (then
+`validateAndReadGpkgFile`, since removed) ran before it. So a request that lost
+the race had already parsed its own copy of every feature in the file — and held it until the response was sent. Twenty concurrent 5,000-parcel
 uploads therefore pinned their parsed layers no matter what
 `VALIDATION_WORKER_QUEUE_LIMIT` said, because the queue limit counts requests
 waiting for a worker and every one of them is already holding its layers. On

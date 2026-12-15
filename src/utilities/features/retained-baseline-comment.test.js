@@ -39,11 +39,6 @@ function retainedRow(overrides = {}) {
 describe('sharesBaselineComment', () => {
   test.each([
     ['a Retained feature', { retentionCategory: 'Retained' }, true],
-    [
-      'a feature whose Retained category an older import stored under baseline',
-      { baseline: { retentionCategory: 'Retained' } },
-      true
-    ],
     ['an Enhanced feature', { retentionCategory: 'Enhanced' }, false],
     ['a Created feature', { retentionCategory: 'Created' }, false],
     ['a feature with no retention category', {}, false]

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="44" author="bng-team">
+        <comment>
+            Delete the projects saved in the legacy Natural England template's
+            shape, which the service no longer reads (BMD-1097): those with a
+            baseline or post-intervention document that records no template.
+            Only test and demonstration projects were saved that way. Each is
+            kept whole in bng.audit_log first, as a DELETE row by the actor
+            'system:retire-legacy-template', the audited deletion that
+            projects_reject_unaudited_delete (changeSet 35) asks for, with that
+            trigger disabled for this changeSet only. Their bng.uploads rows are
+            deleted too: that table references bng.projects without a cascade
+            and its rows are otherwise never deleted (changeSet 42). Feature
+            rows cascade. A no-op where no project is legacy-shaped.
+            The SQL lives in sql/retire-legacy-template-projects.sql so the
+            integration tests run exactly what this changeSet runs.
+        </comment>
+        <sqlFile path="sql/retire-legacy-template-projects.sql"
+                 relativeToChangelogFile="true"
+                 splitStatements="false"
+                 stripComments="false"/>
+        <rollback>
+            <!-- Irreversible: the deleted projects are kept in bng.audit_log
+                 (operation 'DELETE', user_id 'system:retire-legacy-template'). -->
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

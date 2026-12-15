@@ -59,16 +59,6 @@ describe('postInterventionFeatureOrangeFlags', () => {
       'FLAG8'
     ])
   })
-
-  it('reads a retention category stored only on the baseline side', () => {
-    const habitat = {
-      baseline: { retentionCategory: 'Created' },
-      proposed: { type: 'Watercourse footprint' }
-    }
-    expect(postInterventionFeatureOrangeFlags(habitat, 'habitats')).toEqual([
-      'FLAG10'
-    ])
-  })
 })
 
 describe('enrichPostInterventionDocumentWithUnits', () => {

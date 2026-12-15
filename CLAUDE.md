@@ -91,13 +91,16 @@ The pipeline is therefore file-based end to end:
 - `services/s3/download-file.js` — `downloadFileToTemp()` streams the S3 body
   chunk by chunk into a temp file and returns `{ path, size, cleanup }`. There
   is deliberately **no** buffer-returning download; do not add one back.
-- `validation/geopackage/geopackage.js` — `validateAndReadGpkgFile(path)` opens
-  that file in place with better-sqlite3. Nothing is copied or re-staged.
+- `validation/geopackage/format-gate.js` — `runFormatGate(path, documentKey)`
+  checks the file in place with better-sqlite3
+  (`service-template/service-template-gate.js`), and
+  `geopackage.js`'s `readGeoPackage(path, mode, source)` reads it in place
+  later. Nothing is copied or re-staged.
 - `routes/validate-geopackage-route.js` — owns the file and `cleanup()`s it in a
   `finally`, whatever the outcome.
 
-`validateGpkg(buffer)` still takes a Buffer, but only the unit tests use it —
-fixtures are built in memory. Production paths take a path.
+Unit tests build their fixtures in memory and write them to a temporary file
+(`withTempGpkgFile`); every production path takes a path.
 
 What this does **not** bound is the parsed geometry: the layers stay on the
 heap while the geometry checks run, so concurrent validations still add up.

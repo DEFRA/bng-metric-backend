@@ -291,7 +291,7 @@ function resolveHedgerowProposedCalculate(
   skipUnrecognisedRetentionCategory(
     hedgerow,
     category,
-    hedgerow.retentionCategory ?? baseline.retentionCategory,
+    hedgerow.retentionCategory,
     HEDGEROW_PROPOSED_LABEL,
     logger
   )

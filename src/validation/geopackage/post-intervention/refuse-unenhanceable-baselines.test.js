@@ -226,14 +226,6 @@ describe('refuseUnenhanceableBaselines', () => {
     expect(error.details.sample[0].condition).toBe('Good')
   })
 
-  it('reads the intervention type from the baseline when the feature has none at its root', () => {
-    const habitat = area('H1', 'Other neutral grassland', 'Good')
-    delete habitat.retentionCategory
-    habitat.baseline.retentionCategory = 'Enhanced'
-
-    expect(refuseUnenhanceableBaselines({ habitats: [habitat] })).not.toBeNull()
-  })
-
   it('lists every offending habitat in one error', () => {
     const error = refuseUnenhanceableBaselines({
       habitats: [

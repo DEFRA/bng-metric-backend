@@ -274,7 +274,7 @@ function resolveWatercourseProposedCalculate(
   skipUnrecognisedRetentionCategory(
     watercourse,
     category,
-    watercourse.retentionCategory ?? baseline.retentionCategory,
+    watercourse.retentionCategory,
     WATERCOURSE_PROPOSED_LABEL,
     logger
   )

@@ -78,12 +78,10 @@ import {
  *       frontend address any post-intervention feature by featureId alone.
  *
  *       A Retained feature also carries `baselineComment`: the comment saved
- *       on the baseline feature it is joined to (BMD-1187), which is the
- *       comment a Retained habitat shows. The join is the re-derive's: by
- *       the parent a BNG Service template row names, otherwise by ref, with
- *       the row's imported baseline values breaking a tie. The row's own
- *       `comment`, which only a template upload sets and a baseline edit
- *       leaves as imported, is not it.
+ *       on the baseline feature it is linked to (BMD-1187), which is the
+ *       comment a Retained habitat shows. The link is the parent the row
+ *       names (parentFeatureId), never its ref. The row's own `comment`,
+ *       which a baseline edit leaves as imported, is not it.
  *     parameters:
  *       - $ref: '#/components/parameters/ProjectId'
  *       - $ref: '#/components/parameters/FeatureId'

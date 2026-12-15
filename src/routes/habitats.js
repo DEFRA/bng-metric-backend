@@ -486,10 +486,10 @@ export const updatePostInterventionHedgerow = createUpdateFeatureRoute({
  *       keeps its baseline tree's setting, so its habitatType must be the one
  *       stored, and its target condition must be better than its baseline
  *       condition (the options /reference/tree-enhancement gives). A blank condition
- *       saves the tree Incomplete with zero units. The tree's size is its size
- *       class times its Count. A BNG Service template upload's Created tree
- *       can be given another size class (`treeSize`), and is priced at its
- *       area; an Enhanced tree keeps its baseline tree's. A change of size
+ *       saves the tree Incomplete with zero units. Each tree point is one
+ *       tree, and its size is its size class's area. A Created tree can be
+ *       given another size class (`treeSize`), and is priced at its area; an
+ *       Enhanced tree keeps its baseline tree's. A change of size
  *       class, or between Urban tree and Rural tree, moves the tree sizes. Omitted timing fields retain
  *       the stored values; explicit null clears them. New timing selections
  *       must be integer years 0 to 30 or 30+.
