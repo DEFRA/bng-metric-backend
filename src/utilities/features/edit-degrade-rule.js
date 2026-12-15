@@ -88,9 +88,8 @@ function createdOverParent(found, baseline, proposed) {
  * its parent's, has no score, such as "N/A - Other", has no lower or higher:
  * neither is refused, as an upload of one is not.
  *
- * Only a BNG Service template upload's features are held, as only its upload
- * is (lineage-rules.js): a legacy file links no row to its parent, and a
- * legacy edit that finds one by its ref is not a degrade the file recorded.
+ * A feature is held to them through the parent it names (parentFeatureId), as
+ * its upload is (lineage-rules.js).
  *
  * A rule the feature already broke before the edit, while held to the steps,
  * such as after its parent was edited to the same condition, refuses only an
