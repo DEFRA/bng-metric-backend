@@ -1,6 +1,5 @@
 import {
   baselineHabitatOutcomes,
-  isTemplateUpload,
   lostBaselineHabitats
 } from '../enrichment/post-intervention/lineage-outcomes.js'
 import { enrichPostInterventionAreaTradingRules } from '../enrichment/post-intervention/enrich-post-intervention-area-trading-rules.js'
@@ -13,10 +12,8 @@ import {
 } from './feature-set-units.js'
 
 function refreshPostInterventionFigures(featureSet, baseline, logger) {
-  if (isTemplateUpload(featureSet)) {
-    featureSet.lostHabitats = lostBaselineHabitats(featureSet, baseline)
-    featureSet.baselineOutcomes = baselineHabitatOutcomes(featureSet, baseline)
-  }
+  featureSet.lostHabitats = lostBaselineHabitats(featureSet, baseline)
+  featureSet.baselineOutcomes = baselineHabitatOutcomes(featureSet, baseline)
   addPostInterventionNetUnitChanges(featureSet, baseline?.units)
   enrichPostInterventionAreaTradingRules(featureSet, baseline, logger)
   enrichPostInterventionWatercourseTradingRules(
@@ -29,19 +26,15 @@ function refreshPostInterventionFigures(featureSet, baseline, logger) {
 
 /**
  * Refresh only the edited document's figures for post-intervention edits.
- * Template watercourse edits are the exception: lineage can change siblings,
+ * Watercourse edits are the exception: lineage can change siblings,
  * so their complete post-intervention document is rederived and returned.
  * A baseline edit always rederives the document that measured against it.
  */
 export function refreshFiguresDownstreamOfEdit(
   updatedFeatureSet,
-  { project, documentKey, previousFeatureSet, editedType, logger }
+  { project, documentKey, editedType, logger }
 ) {
-  if (
-    documentKey === 'postIntervention' &&
-    editedType === 'watercourse' &&
-    isTemplateUpload(updatedFeatureSet)
-  ) {
+  if (documentKey === 'postIntervention' && editedType === 'watercourse') {
     const rederived = rederivePostInterventionFromBaseline(
       updatedFeatureSet,
       { baseline: project.baseline },
@@ -57,7 +50,7 @@ export function refreshFiguresDownstreamOfEdit(
   }
   return rederivePostInterventionFromBaseline(
     project.postIntervention,
-    { baseline: updatedFeatureSet, previousBaseline: previousFeatureSet },
+    { baseline: updatedFeatureSet },
     logger
   )
 }

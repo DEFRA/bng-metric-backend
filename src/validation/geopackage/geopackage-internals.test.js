@@ -8,7 +8,6 @@ import * as internals from './geopackage-internals.js'
 import * as schemaCompare from './geopackage-internals-schema-compare.js'
 import * as schemaCompareSrs from './geopackage-internals-schema-compare-srs.js'
 import * as sqliteInternals from './geopackage-internals-sqlite.js'
-import * as validateFeatures from './geopackage-internals-validate-features.js'
 
 describe('geopackage-internals.js (barrel)', () => {
   it('re-exports layer keys from geopackage-constants', () => {
@@ -47,17 +46,6 @@ describe('geopackage-internals.js (barrel)', () => {
     )
   })
 
-  it('re-exports feature validators from geopackage-internals-validate-features', () => {
-    expect(internals.validateRedLineBoundary).toBe(
-      validateFeatures.validateRedLineBoundary
-    )
-    expect(internals.validateHabitats).toBe(validateFeatures.validateHabitats)
-    expect(internals.validateHedgerows).toBe(validateFeatures.validateHedgerows)
-    expect(internals.validateWatercourses).toBe(
-      validateFeatures.validateWatercourses
-    )
-  })
-
   it('does not advertise unexpected exports', () => {
     const allowed = new Set([
       'RLB_LYR',
@@ -69,12 +57,7 @@ describe('geopackage-internals.js (barrel)', () => {
       'compareGpkgToBaselineSchema',
       'compareOneLayerToBaselineSchema',
       'formatSrsIdForError',
-      'pragmaTableInfoByLowerName',
-      'validateFeatureCount',
-      'validateHabitats',
-      'validateHedgerows',
-      'validateRedLineBoundary',
-      'validateWatercourses'
+      'pragmaTableInfoByLowerName'
     ])
     expect(new Set(Object.keys(internals))).toEqual(allowed)
   })

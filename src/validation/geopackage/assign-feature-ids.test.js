@@ -181,19 +181,6 @@ describe('assignFeatureIds', () => {
       expect(result.trees[0].featureId).toBe(STORED_ID)
     })
 
-    it('matches refs case-insensitively across column-name variants', () => {
-      const featureIdByRef = new Map([
-        [refLookupKey('habitats', 'PR-1'), STORED_ID]
-      ])
-
-      const result = assignFeatureIds(
-        { areas: [{ properties: { parcel_ref: 'PR-1' } }] },
-        featureIdByRef
-      )
-
-      expect(result.areas[0].featureId).toBe(STORED_ID)
-    })
-
     it('carries the red line id onto the first feature only', () => {
       const featureIdByRef = new Map([[RED_LINE_KEY, STORED_RED_LINE_ID]])
 

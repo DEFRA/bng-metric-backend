@@ -32,8 +32,8 @@ const HIGH_MULTIPLIER = 1.15
 const LOW_MULTIPLIER = 1
 const DECIMAL_PLACES = 10
 
-// Enhanced linear features price their baseline side from the baseline length
-// of the same ref (the fixtures use HW1 and R1).
+// Enhanced linear features price their baseline side from their parent's
+// baseline length (the fixtures name parents HW1 and R1).
 const BASELINE_LENGTH_BY_REF = new Map([
   ['HW1', 1],
   ['R1', 1]

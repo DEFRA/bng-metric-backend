@@ -125,8 +125,7 @@ featureId where it can be identified unambiguously. A null parent explicitly
 records no link. Later baseline edits cannot attach it to another parcel just
 because the user chose the same reference; valid Lost replacements and split
 parcels retain their original baseline association. `referenceEdited` confines
-this protection to user-renamed Created areas; untouched template and legacy
-rows keep their baseline-reference rename behaviour.
+this protection to user-renamed Created areas.
 
 Incomplete Created-area saves retain the entered attributes but clear all
 engine-derived pricing fields, with null units and Incomplete status. Baseline

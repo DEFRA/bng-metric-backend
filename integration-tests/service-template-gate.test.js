@@ -1,6 +1,5 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import { describeServiceTemplate } from '../test/helpers/template-mode.js'
 import { ERROR_CODES } from '../src/validation/geopackage/errors.js'
 import { supportedTemplateVersions } from '../src/validation/geopackage/service-template/supported-versions.js'
 import { HTTP_OK } from './helpers/http-status.js'
@@ -81,25 +80,22 @@ const CASES = ENDPOINTS.flatMap(([endpoint, call]) =>
   ])
 )
 
-describeServiceTemplate(
-  'BNG Service template format gate — with the service-template flag on',
-  () => {
-    it.each(CASES)(
-      'the %s endpoint refuses %s, and stores nothing',
-      async (_endpoint, _what, fixture, error, call) => {
-        const project = await createProject('Service template gate')
-        const uploadId = await uploadFixture(fixture)
+describe('BNG Service template format gate — with the service-template flag on', () => {
+  it.each(CASES)(
+    'the %s endpoint refuses %s, and stores nothing',
+    async (_endpoint, _what, fixture, error, call) => {
+      const project = await createProject('Service template gate')
+      const uploadId = await uploadFixture(fixture)
 
-        const res = await call(uploadId, { projectId: project.id })
+      const res = await call(uploadId, { projectId: project.id })
 
-        expect(res.statusCode).toBe(HTTP_OK)
-        expect(res.result.valid).toBe(false)
-        expect(res.result.errors).toContainEqual(expect.objectContaining(error))
+      expect(res.statusCode).toBe(HTTP_OK)
+      expect(res.result.valid).toBe(false)
+      expect(res.result.errors).toContainEqual(expect.objectContaining(error))
 
-        const stored = await fetchProject(project.id)
-        expect(stored.baseline).toBeUndefined()
-        expect(stored.postIntervention).toBeUndefined()
-      }
-    )
-  }
-)
+      const stored = await fetchProject(project.id)
+      expect(stored.baseline).toBeUndefined()
+      expect(stored.postIntervention).toBeUndefined()
+    }
+  )
+})

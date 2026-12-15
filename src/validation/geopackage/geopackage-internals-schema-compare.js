@@ -265,7 +265,7 @@ export function compareOneLayerToBaselineSchema(
 }
 
 /**
- * Uploaded feature layers must match gpkg-template.schema.json columns, crs, geometry.
+ * Uploaded feature layers must match the template schema's columns, crs, geometry.
  *
  * @param {import('better-sqlite3').Database} db
  * @param {{ layers: Array<{ tableName: string }> }} schema
@@ -287,7 +287,7 @@ export function compareGpkgToBaselineSchema(db, schema, errors) {
     const lowerTable = layerDef.tableName.toLowerCase()
     if (!uploadedFeatureLowerKeys.has(lowerTable)) {
       // Layer not present in the uploaded GeoPackage — missing layers are not an error here;
-      // GPKG_MISSING_LAYER is reported upstream by validateGpkg before this function is called.
+      // GPKG_MISSING_LAYER is reported upstream by checkRequiredLayersFromSchema before this function is called.
       continue
     }
 

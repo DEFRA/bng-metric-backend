@@ -130,26 +130,6 @@ describe('enrichPostInterventionHedgerowTradingRules', () => {
     expect(postIntervention.tradingRules.hedgerows.low.netUnitChange).toBe(0.4)
   })
 
-  test('skips a legacy stored hedgerow whose baseline still says Lost', () => {
-    const legacyLost = {
-      featureId: 'legacy',
-      units: 0,
-      baseline: { type: NATIVE, retentionCategory: 'Lost' },
-      proposed: { type: LINE_OF_TREES }
-    }
-    const postIntervention = { hedgerows: [legacyLost] }
-
-    enrichPostInterventionHedgerowTradingRules(postIntervention, {
-      hedgerows: [{ type: NATIVE, units: 1 }]
-    })
-
-    expect(
-      postIntervention.tradingRules.hedgerows.habitatTypes.map(
-        (habitat) => habitat.habitatType
-      )
-    ).toEqual([NATIVE])
-  })
-
   test('warns on, and excludes, a type the reference data does not know', () => {
     const logger = { warn: vi.fn() }
     const postIntervention = {

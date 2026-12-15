@@ -14,7 +14,6 @@ import {
   hasPositiveLinearSize,
   applyProposedResult,
   finalizePostInterventionFeatureStatus,
-  handleLostLinearCategory,
   runProposedCalculation,
   prepareProposedUnitCalculation,
   skipUnrecognisedRetentionCategory,
@@ -23,8 +22,6 @@ import {
   RETENTION_CREATED,
   RETENTION_ENHANCED,
   resolveRetentionCategory,
-  isLegacyLostLinear,
-  GPKG_RETENTION_LOST,
   skipProposedEnrichment
 } from './enrich-post-intervention-shared.js'
 
@@ -314,10 +311,6 @@ export function enrichPostInterventionHedgerowProposedSide(
   logger,
   baselineLengthByRef
 ) {
-  if (isLegacyLostLinear(hedgerow)) {
-    handleLostLinearCategory(hedgerow, GPKG_RETENTION_LOST)
-    return
-  }
   if (
     !prepareProposedUnitCalculation(hedgerow, HEDGEROW_PROPOSED_LABEL, logger)
   ) {

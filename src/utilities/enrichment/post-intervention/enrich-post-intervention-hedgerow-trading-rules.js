@@ -19,7 +19,6 @@ import {
 } from 'bng-library/metric'
 
 import { NO_OP_LOGGER } from '../shared/enrich-units-shared.js'
-import { isLegacyLostLinear } from './retention-category.js'
 import { deliveredSideOf, sumUnitsByType } from './sum-units-by-type.js'
 
 const LOG_PREFIX = 'enrichHedgerowTradingRules: '
@@ -71,9 +70,7 @@ export function enrichPostInterventionHedgerowTradingRules(
   logger = NO_OP_LOGGER
 ) {
   const hedgerows = postInterventionDocument?.hedgerows
-  const deliveredHedgerows = Array.isArray(hedgerows)
-    ? hedgerows.filter((feature) => !isLegacyLostLinear(feature))
-    : []
+  const deliveredHedgerows = Array.isArray(hedgerows) ? hedgerows : []
 
   const deliveredUnitsByType = sumUnitsByType(
     [deliveredHedgerows],

@@ -11,11 +11,3 @@ export {
   compareOneLayerToBaselineSchema,
   compareGpkgToBaselineSchema
 } from './geopackage-internals-schema-compare.js'
-
-export {
-  validateRedLineBoundary,
-  validateHabitats,
-  validateHedgerows,
-  validateWatercourses,
-  validateFeatureCount
-} from './geopackage-internals-validate-features.js'

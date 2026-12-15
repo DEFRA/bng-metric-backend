@@ -42,7 +42,7 @@ export function quoteIdent(name) {
 }
 
 /**
- * @param {object} layerDef Baseline schema layer descriptor (matches `gpkg-template.schema.json`).
+ * @param {object} layerDef Baseline schema layer descriptor (matches `test/fixtures/legacy-template.schema.json`).
  */
 export function createLayerTableDDL(layerDef) {
   const parts = layerDef.columns.map((c) => {

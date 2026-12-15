@@ -18,7 +18,6 @@ import { createdTimingSelectionFields } from './project-timing-fields.js'
 
 import { BASELINE_STRATEGIC_SIGNIFICANCE_DESCRIPTION } from '../project-shared-schemas.js'
 import { listedFileText, shortFileText } from '../text-joi.js'
-import { BNG_SERVICE_ONLY, LEGACY_ONLY } from '../template-applicability.js'
 
 function treeSideCommonFields() {
   return {
@@ -44,12 +43,12 @@ function treeSideCommonFields() {
     sizeSquareMetres: Joi.number()
       .allow(null)
       .description(
-        'Notional tree area in square metres: the per-size reference area times the Count column.'
+        'Notional tree area in square metres: the reference area for its size class.'
       ),
     area: Joi.number()
       .allow(null)
       .description(
-        'Notional tree area in square metres: the per-size reference area times the Count column, rounded.'
+        'Notional tree area in square metres: the reference area for its size class, rounded.'
       )
   }
 }
@@ -80,39 +79,31 @@ const postInterventionTreeProposedSubSchema = Joi.object({
 export const postInterventionTreeSchema = Joi.object({
   ...postInterventionAreaFeatureFields({
     geometryRow: 'bng.post_intervention_trees',
-    refDescription: 'Tree reference from the GeoPackage (Tree Ref column).',
+    refDescription: 'Tree reference from the GeoPackage (Habitat Ref column).',
     areaDescription:
       'Notional tree area in square metres (proposed side), rounded.',
     sizeDescription: 'Notional tree area in square metres (proposed side).',
     unitsDescription:
       'Post-intervention biodiversity units for the tree, calculated from proposed values.'
   }),
-  count: Joi.number()
-    .allow(null)
-    .description(
-      'Count column from the GeoPackage: the number of trees the point stands for. Both sides are priced for that many trees; a blank count is priced as one tree, and any other value that is not a whole number of trees is refused at upload (TREE_COUNT_NOT_WHOLE). A BNG Service template file has no Count: each of its points is one tree, and has none.'
-    )
-    .meta(LEGACY_ONLY),
   ...invalidEnhancementField(
     'trees',
-    "The enhancement rule an Enhanced tree from a BNG Service template upload broke on import, when its proposed condition was not better than its baseline one: a record of why its proposed condition was nulled and the tree saved Incomplete. Its size, type and setting are its baseline tree's, so they are kept. Absent when the imported enhancement was valid or could not be checked, and on a legacy upload's trees."
+    "The enhancement rule an Enhanced tree from a BNG Service template upload broke on import, when its proposed condition was not better than its baseline one: a record of why its proposed condition was nulled and the tree saved Incomplete. Its size, type and setting are its baseline tree's, so they are kept. Absent when the imported enhancement was valid or could not be checked."
   ),
   ...parentFeatureIdField({ editableCreated: true }),
   ...parentUuidField(),
   referenceEdited: Joi.boolean().description(
     'Whether the user changed a Created or Enhanced tree reference. Its explicit parentFeatureId is then independent of the editable ref, as a Created area habitat is.'
   ),
-  irreplaceable: Joi.boolean()
-    .description(
-      "Whether the tree is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for 'Yes'. A file with a tree whose Irreplaceable Habitat is not 'No' is refused (IRREPLACEABLE_HABITAT), so it is false for every tree uploaded since that check; one uploaded before it can still be true. Absent on a legacy upload, whose template has no such column."
-    )
-    .meta(BNG_SERVICE_ONLY),
+  irreplaceable: Joi.boolean().description(
+    "Whether the tree is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for 'Yes'. A file with a tree whose Irreplaceable Habitat is not 'No' is refused (IRREPLACEABLE_HABITAT), so it is false for every tree uploaded since that check; one uploaded before it can still be true."
+  ),
   baseline: postInterventionTreeBaselineSubSchema,
   proposed: postInterventionTreeProposedSubSchema,
   properties: Joi.object()
     .unknown(true)
     .description(
-      'Raw attribute columns copied verbatim from the GeoPackage Urban Trees layer.'
+      'Raw attribute columns copied verbatim from the GeoPackage Individual Trees table, keyed by the template column names.'
     )
 }).description(
   'A post-intervention individual tree (point) with nested baseline and proposed sub-objects.'

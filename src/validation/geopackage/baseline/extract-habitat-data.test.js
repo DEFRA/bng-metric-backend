@@ -186,31 +186,6 @@ describe('extractHabitatData — individual trees', () => {
     expect(tree.featureId).toMatch(UUID_REGEX)
   })
 
-  it('prices a tree point for the number of trees its Count column says it stands for', () => {
-    const out = extractHabitatData({
-      redline: [],
-      areas: [],
-      hedgerows: [],
-      watercourses: [],
-      trees: [
-        treeFeature({
-          'Tree Ref': 'T003',
-          'Baseline Tree Size': 'Medium',
-          'Baseline Condition': 'Good',
-          'Baseline Rural or Urban Tree': 'Urban',
-          Count: 3
-        })
-      ]
-    })
-
-    const tree = out.document.trees[0]
-    // Three Medium trees: 3 × 163 m². The raw count is kept alongside.
-    expect(tree.count).toBe(3)
-    expect(tree.sizeSquareMetres).toBe(489)
-    expect(tree.area).toBe(489)
-    expect(tree.status).toBe('Complete')
-  })
-
   it('leaves area null and status Incomplete for an unrecognised tree size', () => {
     const out = extractHabitatData({
       redline: [],
@@ -503,7 +478,7 @@ describe('extractHabitatData — featureId join keys', () => {
 })
 
 describe('extractHabitatData — habitat document fields and shape', () => {
-  it('extracts habitat fields per parcel: ref, type, condition, retention, and strategic significance fixed at Low', () => {
+  it('extracts habitat fields per parcel: ref, type, condition, and strategic significance fixed at Low', () => {
     const out = extractHabitatData({
       redline: [],
       areas: [
@@ -529,7 +504,6 @@ describe('extractHabitatData — habitat document fields and shape', () => {
         broadType: 'Grassland',
         condition: 'Good',
         strategicSignificance: 'Low',
-        retentionCategory: 'Retain',
         properties: expect.objectContaining({
           Area: 1.23,
           'Baseline Strategic Significance': 'High'
@@ -615,31 +589,6 @@ describe('extractHabitatData — habitat document fields and shape', () => {
 })
 
 describe('extractHabitatData — document property key fallbacks', () => {
-  it('falls back to alternative property keys (underscored / lowercased)', () => {
-    const out = extractHabitatData({
-      redline: [],
-      areas: [
-        feature({
-          parcel_ref: 'P-alt',
-          Baseline_Habitat_Type: LOWLAND_MEADOWS,
-          Baseline_Condition: 'Moderate'
-        })
-      ],
-      hedgerows: [],
-      watercourses: []
-    })
-
-    expect(out.document.habitats[0]).toEqual(
-      expect.objectContaining({
-        ref: 'P-alt',
-        type: LOWLAND_MEADOWS,
-        condition: 'Moderate'
-      })
-    )
-    expect(out.document.habitats[0]).not.toHaveProperty('distinctiveness')
-    expect(out.document.habitats[0]).not.toHaveProperty('distinctivenessScore')
-  })
-
   // Real QGIS-authored GeoPackages put the broad name in
   // "Baseline Broad Habitat Type" and the type alone in "Baseline Habitat Type".
   it('extracts separate broad and type columns for real GeoPackage shape', () => {
@@ -1044,260 +993,6 @@ describe('extractHabitatData — habitat status', () => {
       'watercoursEncroachment'
     )
   })
-
-  it('reads underscored watercourse encroachment columns', () => {
-    const out = extractHabitatData({
-      redline: [],
-      areas: [],
-      hedgerows: [],
-      watercourses: [
-        feature(
-          {
-            [PARCEL_REF]: 'W1',
-            [RIVER_TYPE]: 'Watercourse footprint - Watercourse footprint',
-            [CONDITION]: 'Moderate',
-            Baseline_Encroachment_into_riparian_zone: 'Low',
-            Baseline_Encroachment_into_Watercourse: 'High'
-          },
-          SAMPLE_LINESTRING
-        )
-      ]
-    })
-
-    expect(out.document.watercourses[0]).toEqual(
-      expect.objectContaining({
-        riparianEncroachment: 'Low',
-        watercourseEncroachment: 'High',
-        status: 'Complete'
-      })
-    )
-  })
-})
-
-describe('extractHabitatData — promoted survey/provenance metadata (BMD-498)', () => {
-  const METADATA_ROW = {
-    'Site Name': 'Meadow Farm',
-    'Survey Date': '2026-01-15',
-    'Survey Details': 'Walkover survey',
-    'Mapped by': 'A. Surveyor',
-    Company: 'Ecology Ltd',
-    'Base Map': 'OS MasterMap',
-    Location: 'Field 3',
-    'Spatial risk category': 'Low',
-    'Habitat created in advance/years': '2',
-    'Delay in starting habitat creation/years': '1',
-    'Baseline Distinctiveness': 'Medium'
-  }
-
-  const EXPECTED_METADATA = {
-    siteName: 'Meadow Farm',
-    surveyDate: '2026-01-15',
-    surveyDetails: 'Walkover survey',
-    mappedBy: 'A. Surveyor',
-    company: 'Ecology Ltd',
-    baseMap: 'OS MasterMap',
-    location: 'Field 3',
-    spatialRiskCategory: 'Low',
-    habitatCreatedInAdvanceYears: '2',
-    delayInStartingHabitatCreationYears: '1',
-    rawDistinctiveness: 'Medium'
-  }
-
-  it('promotes metadata onto area habitats (Comment column)', () => {
-    const out = extractHabitatData({
-      redline: [],
-      areas: [
-        feature({ [PARCEL_REF]: 'P1', ...METADATA_ROW, Comment: 'Note' })
-      ],
-      hedgerows: [],
-      watercourses: []
-    })
-
-    expect(out.document.habitats[0]).toEqual(
-      expect.objectContaining({ ...EXPECTED_METADATA, comment: 'Note' })
-    )
-  })
-
-  it('promotes metadata, Low strategic significance and retention onto hedgerows (Comments column)', () => {
-    const out = extractHabitatData({
-      redline: [],
-      areas: [],
-      hedgerows: [
-        feature(
-          {
-            [PARCEL_REF]: 'H1',
-            'Baseline Strategic Significance': 'High',
-            'Retention Category': 'Retained',
-            Comments: 'Hedge note',
-            ...METADATA_ROW
-          },
-          SAMPLE_LINESTRING
-        )
-      ],
-      watercourses: []
-    })
-
-    expect(out.document.hedgerows[0]).toEqual(
-      expect.objectContaining({
-        ...EXPECTED_METADATA,
-        comment: 'Hedge note',
-        strategicSignificance: 'Low',
-        retentionCategory: 'Retained'
-      })
-    )
-  })
-
-  it('promotes metadata, Low strategic significance, retention and enhancement type onto watercourses', () => {
-    const out = extractHabitatData({
-      redline: [],
-      areas: [],
-      hedgerows: [],
-      watercourses: [
-        feature(
-          {
-            [PARCEL_REF]: 'W1',
-            'Baseline Strategic Significance': 'High',
-            'Retention Category': 'Retained',
-            'Enhancement Type': 'Enhanced by Realignment',
-            Comments: 'River note',
-            ...METADATA_ROW
-          },
-          SAMPLE_LINESTRING
-        )
-      ]
-    })
-
-    expect(out.document.watercourses[0]).toEqual(
-      expect.objectContaining({
-        ...EXPECTED_METADATA,
-        comment: 'River note',
-        strategicSignificance: 'Low',
-        retentionCategory: 'Retained',
-        enhancementType: 'Enhanced by Realignment'
-      })
-    )
-  })
-
-  it('promotes siteName and area onto the red line, leaving them null when absent', () => {
-    const withValues = extractHabitatData({
-      redline: [feature({ 'Site Name': 'Meadow Farm', Area: 12345 })],
-      areas: [],
-      hedgerows: [],
-      watercourses: []
-    })
-    expect(withValues.document.redLine).toEqual(
-      expect.objectContaining({ siteName: 'Meadow Farm', area: 12345 })
-    )
-
-    const withoutValues = extractHabitatData({
-      redline: [feature({ name: 'r' })],
-      areas: [],
-      hedgerows: [],
-      watercourses: []
-    })
-    expect(withoutValues.document.redLine).toEqual(
-      expect.objectContaining({ siteName: null, area: null })
-    )
-  })
-
-  it('defaults promoted metadata to null when the columns are absent', () => {
-    const out = extractHabitatData({
-      redline: [],
-      areas: [feature({ [PARCEL_REF]: 'P1' })],
-      hedgerows: [],
-      watercourses: []
-    })
-
-    expect(out.document.habitats[0]).toEqual(
-      expect.objectContaining({
-        siteName: null,
-        surveyDate: null,
-        comment: null,
-        rawDistinctiveness: null
-      })
-    )
-  })
-
-  it('trims a comment and keeps the spaces inside it', () => {
-    const out = extractHabitatData({
-      redline: [],
-      areas: [
-        feature({
-          [PARCEL_REF]: 'P1',
-          Comment: '  kept  note \n'
-        })
-      ],
-      hedgerows: [],
-      watercourses: []
-    })
-
-    expect(out.document.habitats[0].comment).toBe('kept  note')
-  })
-
-  it('stores no comment when the cell is only whitespace', () => {
-    const out = extractHabitatData({
-      redline: [],
-      areas: [feature({ [PARCEL_REF]: 'P1', Comment: ' \t\n ' })],
-      hedgerows: [],
-      watercourses: []
-    })
-
-    expect(out.document.habitats[0].comment).toBeNull()
-  })
-
-  it('leaves an Enhanced or Created comment off the baseline habitat of a legacy combined upload', () => {
-    const out = extractHabitatData(
-      {
-        redline: [],
-        areas: [
-          feature({
-            [PARCEL_REF]: 'P1',
-            'Retention Category': '1. Enhanced',
-            Comment: 'enhanced note'
-          }),
-          feature({
-            [PARCEL_REF]: 'P2',
-            'Retention Category': 'Created',
-            Comment: 'created note'
-          }),
-          feature({
-            [PARCEL_REF]: 'P3',
-            'Retention Category': '4. Lost',
-            Comment: 'lost note'
-          })
-        ],
-        hedgerows: [],
-        watercourses: []
-      },
-      { commentStaysWithPostIntervention: true }
-    )
-
-    const byRef = Object.fromEntries(
-      out.document.habitats.map((habitat) => [habitat.ref, habitat.comment])
-    )
-    expect(byRef).toEqual({
-      P1: null,
-      P2: null,
-      P3: 'lost note'
-    })
-  })
-
-  it('keeps an Enhanced comment when the upload does not also save a post-intervention document', () => {
-    const out = extractHabitatData({
-      redline: [],
-      areas: [
-        feature({
-          [PARCEL_REF]: 'P1',
-          'Retention Category': 'Enhanced',
-          Comment: '  enhanced note  '
-        })
-      ],
-      hedgerows: [],
-      watercourses: []
-    })
-
-    expect(out.document.habitats[0].comment).toBe('enhanced note')
-  })
 })
 
 describe('extractHabitatData — post-intervention reads Proposed columns (variant)', () => {
@@ -1337,9 +1032,7 @@ describe('extractHabitatData — post-intervention reads Proposed columns (varia
         broadType: 'Woodland and forest',
         type: 'Other woodland; broadleaved',
         condition: 'Good',
-        strategicSignificance: 'High',
-        rawDistinctiveness: 'Medium',
-        retentionCategory: 'Created'
+        strategicSignificance: 'High'
       })
     )
   })

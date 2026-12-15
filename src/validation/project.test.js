@@ -108,7 +108,6 @@ describe('#projectSchema', () => {
           treeSize: 'Medium',
           treeSpecies: 'Native',
           ruralOrUrban: 'Urban tree',
-          count: 1,
           condition: 'Good',
           distinctiveness: 'Medium',
           distinctivenessScore: 4,
@@ -142,38 +141,6 @@ describe('#projectSchema', () => {
         treesUrbanTotal: 0.1956,
         treesRuralTotal: 0
       }
-    })
-    expect(error).toBeUndefined()
-  })
-
-  test('Should allow redLine with siteName and area from the GeoPackage', () => {
-    const { error } = habitatDataSchema.validate({
-      importedAt: '2026-01-01T00:00:00.000Z',
-      redLine: {
-        featureId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
-        siteName: 'Meadow Farm',
-        area: 12345,
-        properties: {}
-      },
-      habitats: [],
-      hedgerows: [],
-      watercourses: []
-    })
-    expect(error).toBeUndefined()
-  })
-
-  test('Should allow redLine siteName as empty string and null area', () => {
-    const { error } = habitatDataSchema.validate({
-      importedAt: '2026-01-01T00:00:00.000Z',
-      redLine: {
-        featureId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
-        siteName: '',
-        area: null,
-        properties: {}
-      },
-      habitats: [],
-      hedgerows: [],
-      watercourses: []
     })
     expect(error).toBeUndefined()
   })
@@ -631,7 +598,6 @@ describe('#postInterventionDataSchema', () => {
           sizeSquareMetres: 41,
           units: 0.05,
           status: 'Complete',
-          count: 1,
           baseline: {
             type: 'Urban tree',
             broadType: 'Individual trees',

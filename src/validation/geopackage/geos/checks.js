@@ -4,9 +4,7 @@
  * Every function here began as a transliteration of one CTE in the PostGIS
  * statement this engine replaced — same tolerance, same predicate, same choice
  * between the geometry as supplied and its MakeValid repair. That statement is
- * gone now, so this file is the only remaining statement of what each rule is;
- * the verdicts the SQL used to produce are preserved as a regression fixture
- * (integration-tests/fixtures/postgis-geometry-verdicts.json).
+ * gone now, so this file is the only remaining statement of what each rule is.
  *
  * The raw/repaired split is the subtlest of them, and it is not arbitrary:
  *
@@ -39,7 +37,6 @@ import {
   hasNoBaselineType,
   isBaselineRow
 } from '../../../services/upload/baseline-rows.js'
-import { isLostRetentionCategory } from '../../../utilities/enrichment/post-intervention/retention-category.js'
 import { EXTRACT_VARIANT, pickProp, PROP_KEYS } from '../properties.js'
 import { englandGeometry } from './england.js'
 import { candidatePairs } from './geometry.js'
@@ -400,9 +397,6 @@ function checkLinearOutside(context, emit, layerName, code) {
   }
 }
 
-/** The raw layer key the baseline rows of a watercourse are filtered under. */
-const WATERCOURSES_LAYER = 'watercourses'
-
 /**
  * A watercourse's type under `keys`, trimmed and in lower case; '' if it has
  * none. A placeholder a legacy file writes where nothing was chosen, such as
@@ -440,7 +434,7 @@ function typeToleranceOf(type) {
  * habitat.
  */
 function unproposedToleranceOf(feature, baseline) {
-  return isBaselineRow(WATERCOURSES_LAYER, feature)
+  return isBaselineRow(feature)
     ? baseline
     : WATERCOURSE_UNSPECIFIED_OUTSIDE_TOLERANCE_M
 }
@@ -448,30 +442,14 @@ function unproposedToleranceOf(feature, baseline) {
 /**
  * How far outside the redline this watercourse may lie, in metres (BMD-1109).
  *
- * A baseline upload reads the baseline type alone: a legacy file carries the
- * proposed design in the same layer, and it says nothing about the site as it
- * stands. A post-intervention upload holds the watercourse to the type it is
+ * A baseline upload reads the baseline type alone. A post-intervention upload
+ * holds the watercourse to the type it is
  * proposed to be, and to its baseline type if that is missing or blank and
  * the row has a baseline habitat (see {@link unproposedToleranceOf}).
  *
  * A watercourse left with no type at all is given the widest distance, as
  * the file cannot say which applies; a type the table does not list is given
  * none.
- *
- * A legacy post-intervention upload is saved twice: as the post-intervention
- * document, and as the baseline derived from the same rows
- * (`context.derivesBaseline`). One line is then drawn for both, so it is held
- * to the type of each document it is saved to, by the rules that save it. A
- * Lost row is in the baseline alone, and gets its baseline type's distance
- * whatever it is proposed as. A Retained or Enhanced row is in both, and gets
- * the shorter of the two. A Created row is in the post-intervention document
- * alone.
- *
- * One row is saved to neither: a Lost row with no baseline type. It is still
- * checked, against its proposed type, and the file refused if it is too far
- * out. That is deliberate: every line drawn in the file is checked, as it
- * always was, so a watercourse well outside the site is reported to the
- * surveyor rather than dropped without a word.
  */
 function watercourseToleranceOf(feature, context) {
   const { properties } = feature
@@ -480,25 +458,9 @@ function watercourseToleranceOf(feature, context) {
     return baseline
   }
   const proposedType = riverTypeOf(properties, PROP_KEYS.proposedRiverType)
-  const proposed =
-    proposedType === ''
-      ? unproposedToleranceOf(feature, baseline)
-      : typeToleranceOf(proposedType)
-  if (!context.derivesBaseline) {
-    return proposed
-  }
-  const inBaseline = isBaselineRow(WATERCOURSES_LAYER, feature, {
-    strict: true
-  })
-  const inPostIntervention = !isLostRetentionCategory(
-    pickProp(properties ?? {}, PROP_KEYS.retentionCategory)
-  )
-  if (inBaseline && inPostIntervention) {
-    return Math.min(baseline, proposed)
-  }
-  // In the baseline alone, or in the post-intervention document alone, or,
-  // for a Lost row with no baseline type, in neither: see above.
-  return inBaseline ? baseline : proposed
+  return proposedType === ''
+    ? unproposedToleranceOf(feature, baseline)
+    : typeToleranceOf(proposedType)
 }
 
 /**
@@ -580,19 +542,6 @@ function checkWatercoursesOutside(context, emit) {
   }
 }
 
-/** IGGIS_OUTSIDE_REDLINE — polygons, so flagged on area like the parcels are. */
-function checkIggisOutside(context, emit) {
-  const offenders = context.layers.iggis.filter(
-    (feature) =>
-      !coveredByRedline(context, feature.valid) &&
-      escapeArea(feature.valid, context.redlineUnion, context.runtime) >
-        PARCEL_OUTSIDE_TOLERANCE_SQ_M
-  )
-  if (offenders.length > 0) {
-    emit(ERROR_CODES.IGGIS_OUTSIDE_REDLINE, featureListPayload(offenders))
-  }
-}
-
 /**
  * TREES_OUTSIDE_REDLINE — points, so flagged on DISTANCE. A tree exactly on the
  * boundary passes: a point has no interior to intersect the polygon's, so a
@@ -652,7 +601,6 @@ function runRedlineDependentChecks(context, emit) {
     ERROR_CODES.HEDGEROWS_OUTSIDE_REDLINE
   )
   checkWatercoursesOutside(context, emit)
-  checkIggisOutside(context, emit)
   checkTreesOutside(context, emit)
   checkLinearOutside(
     context,
@@ -669,18 +617,9 @@ function runRedlineDependentChecks(context, emit) {
  * @param {import('./geos-runtime.js').GeosRuntime} runtime
  * @param {string} [variant] the stage the layers are read at, one of
  *   EXTRACT_VARIANT; defaults to baseline
- * @param {object} [options]
- * @param {boolean} [options.derivesBaseline] the upload's baseline is derived
- *   from these same rows, as a legacy post-intervention file's is, so a
- *   watercourse is held to the type of each document it is saved to
  * @returns {Map<string, object>} error code -> payload, for the codes that fired
  */
-export function runChecks(
-  layers,
-  runtime,
-  variant,
-  { derivesBaseline = false } = {}
-) {
+export function runChecks(layers, runtime, variant) {
   const payloads = new Map()
   const emit = (code, payload) => payloads.set(code, payload)
 
@@ -688,7 +627,6 @@ export function runChecks(
     runtime,
     layers,
     variant,
-    derivesBaseline,
     redlineTotal: totalArea(layers.redline, runtime),
     habitatsTotal: totalArea(layers.areas, runtime),
     redlineUnion: null,

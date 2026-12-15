@@ -5,9 +5,7 @@ import {
   STAGE_POST_INTERVENTION
 } from 'bng-library/bng-service'
 
-import { config } from '../../config.js'
 import { ERROR_CODES, makeError } from './errors.js'
-import { validateGpkgFile } from './geopackage.js'
 import { EXTRACT_VARIANT } from './properties.js'
 import { hasPostInterventionFeatures } from './service-template/post-intervention-rows.js'
 import { validateServiceTemplateGpkgFile } from './service-template/service-template-gate.js'
@@ -45,13 +43,12 @@ const baselineTables = (table) =>
 const everyTable = () => true
 
 /**
- * The format gate the service-template flag selects. With the flag on, only a
- * BNG Service template file in a supported version passes; with it off, only
- * a legacy file, exactly as before the flag. Nothing switches between the two
- * by looking at the file. Read per request, so a test can set the flag.
+ * The format gate: only a BNG Service template file in a supported version
+ * passes. A legacy Natural England file, or one with a missing or unsupported
+ * version, is refused (service-template-gate.js).
  *
- * A BNG Service template file that passes comes back with `readSource`, which
- * tells the reads that follow which version and stage to read:
+ * A file that passes comes back with `readSource`, which tells the reads that
+ * follow which version and stage to read:
  *
  * - at the baseline endpoint, the Baseline tables;
  * - at the baseline + post-intervention endpoint, the Post-Intervention
@@ -59,7 +56,7 @@ const everyTable = () => true
  *   the baseline the same upload saves. That endpoint refuses a file whose
  *   Post-Intervention tables are all empty.
  *
- * Either gate checks the text values of the tables the upload reads
+ * The gate checks the text values of the tables the upload reads
  * (text-values-gate.js) once the structure passes, before anything else
  * reads a value.
  *
@@ -80,9 +77,6 @@ export function runFormatGate(filePath, documentKey) {
   const textValueOptions = {
     interventionCheckedOnImport:
       documentKey === EXTRACT_VARIANT.POST_INTERVENTION
-  }
-  if (!config.get('serviceTemplate.enabled')) {
-    return validateGpkgFile(filePath, undefined, textValueOptions)
   }
   const result = validateServiceTemplateGpkgFile(
     filePath,

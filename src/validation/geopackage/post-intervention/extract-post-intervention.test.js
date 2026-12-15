@@ -871,48 +871,9 @@ describe('extractPostIntervention — individual tree nested structure', () => {
     // Top-level area/size reflect the proposed side, like the area-habitat parcels.
     expect(tree.area).toBe(MEDIUM_TREE_SQM)
     expect(tree.sizeSquareMetres).toBe(MEDIUM_TREE_SQM)
-    expect(tree.count).toBe(1)
+    expect(tree).not.toHaveProperty('count')
     expect(tree).not.toHaveProperty('type')
     expect(tree).not.toHaveProperty('treeSize')
-  })
-
-  it('prices both sides of a tree point for the number of trees its Count column says it stands for', () => {
-    const TREE_COUNT = 3
-    const out = extractPostIntervention({
-      redline: [],
-      areas: [],
-      hedgerows: [],
-      watercourses: [],
-      trees: [
-        treeFeature({
-          'Tree Ref': 'T1',
-          'Baseline Tree Size': 'Small',
-          'Baseline Rural or Urban Tree': 'Urban tree',
-          'Baseline Condition': '2. Moderate',
-          'Proposed Tree Size': 'Medium',
-          'Proposed Rural or Urban Tree': 'Urban tree',
-          'Proposed Condition': '2. Moderate',
-          Count: TREE_COUNT
-        })
-      ]
-    })
-
-    const tree = out.document.trees[0]
-    expect(tree.count).toBe(TREE_COUNT)
-    expect(tree.baseline).toEqual(
-      expect.objectContaining({
-        sizeSquareMetres: SMALL_TREE_SQM * TREE_COUNT,
-        area: SMALL_TREE_SQM * TREE_COUNT
-      })
-    )
-    expect(tree.proposed).toEqual(
-      expect.objectContaining({
-        sizeSquareMetres: MEDIUM_TREE_SQM * TREE_COUNT,
-        area: MEDIUM_TREE_SQM * TREE_COUNT
-      })
-    )
-    expect(tree.area).toBe(MEDIUM_TREE_SQM * TREE_COUNT)
-    expect(tree.sizeSquareMetres).toBe(MEDIUM_TREE_SQM * TREE_COUNT)
   })
 
   it('excludes Lost trees from the document and geometries', () => {
@@ -1248,82 +1209,6 @@ describe('extractPostIntervention — baseline strategic significance (BMD-1086)
 })
 
 describe('extractPostIntervention — comments', () => {
-  it('keeps a trimmed comment on Enhanced and Created habitats only', () => {
-    const out = extractPostIntervention({
-      redline: [],
-      areas: [
-        feature({
-          [PARCEL_REF]: 'H-enhanced',
-          'Retention Category': 'Enhanced',
-          Comment: '  enhanced note  '
-        }),
-        feature({
-          [PARCEL_REF]: 'H-created',
-          'Retention Category': '1. Created',
-          Comment: 'created note'
-        }),
-        feature({
-          [PARCEL_REF]: 'H-retained',
-          'Retention Category': 'Retained',
-          Comment: 'retained note'
-        }),
-        feature({
-          [PARCEL_REF]: 'H-lost',
-          'Retention Category': 'Lost',
-          Comment: 'lost note'
-        })
-      ],
-      hedgerows: [
-        feature(
-          {
-            [PARCEL_REF]: 'HG1',
-            'Retention Category': 'Enhanced',
-            Comments: ' \n '
-          },
-          SAMPLE_LINESTRING
-        )
-      ],
-      watercourses: [
-        feature(
-          {
-            [PARCEL_REF]: 'W1',
-            'Retention Category': 'Created',
-            Comments: 'river note'
-          },
-          SAMPLE_LINESTRING
-        )
-      ],
-      trees: [
-        treeFeature({
-          'Tree Ref': 'T1',
-          'Retention Category': 'Enhanced',
-          Comment: 'tree note'
-        })
-      ],
-      verticalHabitats: [
-        feature(
-          {
-            [PARCEL_REF]: 'V1',
-            'Retention Category': 'Retained',
-            Comment: 'wall note'
-          },
-          SAMPLE_LINESTRING
-        )
-      ]
-    })
-
-    const area = (ref) =>
-      out.document.habitats.find((habitat) => habitat.ref === ref)
-    expect(area('H-enhanced').comment).toBe('enhanced note')
-    expect(area('H-created').comment).toBe('created note')
-    expect(area('H-retained').comment).toBeNull()
-    expect(area('H-lost').comment).toBeNull()
-    expect(out.document.hedgerows[0].comment).toBeNull()
-    expect(out.document.watercourses[0].comment).toBe('river note')
-    expect(out.document.trees[0].comment).toBe('tree note')
-    expect(out.document.verticalHabitats[0].comment).toBeNull()
-  })
-
   it('keeps a comment on every retention category of a BNG Service template file', () => {
     const out = extractPostIntervention(
       {

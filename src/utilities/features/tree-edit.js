@@ -92,18 +92,18 @@ const sizeAsRead = (size) =>
 
 /**
  * Whether an edit may make the size change it asks for: none asked, or one to
- * a template upload's baseline tree or Created tree.
+ * a baseline tree or a Created tree.
  *
  * @param {{ type: string, feature: object }} found the feature as stored
  * @param {{ treeSize?: string }} edits normalised
- * @param {{ documentKey: string, serviceTemplate: boolean }} context
+ * @param {{ documentKey: string }} context
  * @returns {boolean}
  */
 export function allowsTreeSizeEdit(found, edits, context) {
   if (!changesTreeSize(found.feature, edits, context.documentKey)) {
     return true
   }
-  if (found.type !== 'tree' || !context.serviceTemplate) {
+  if (found.type !== 'tree') {
     return false
   }
   return (
@@ -130,8 +130,7 @@ export function withEditedTreeSize(tree, edits, documentKey) {
   if (!changesTreeSize(tree, edits, documentKey)) {
     return tree
   }
-  const size =
-    edits.treeSize === null ? {} : treeAreaFields(edits.treeSize, tree.count)
+  const size = edits.treeSize === null ? {} : treeAreaFields(edits.treeSize)
   const sized = { ...tree, ...size }
   if (documentKey === 'postIntervention') {
     sized.proposed = { ...tree.proposed, treeSize: edits.treeSize, ...size }

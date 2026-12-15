@@ -1,4 +1,4 @@
-import { describe, test, expect, vi } from 'vitest'
+import { describe, test, expect } from 'vitest'
 
 import {
   RETAINED_REF_RESULT,
@@ -13,22 +13,11 @@ const PI_HEDGEROW_ID = 'ee0e8400-e29b-41d4-a716-446655440005'
 const PI_WATERCOURSE_ID = 'ff0e8400-e29b-41d4-a716-446655440006'
 const PI_SPLIT_ID = 'aa1e8400-e29b-41d4-a716-446655440007'
 const SECOND_BASELINE_HABITAT_ID = 'aa2e8400-e29b-41d4-a716-446655440008'
-const BASELINE_TREE_ID = 'aa3e8400-e29b-41d4-a716-446655440009'
-const PI_TREE_ID = 'aa4e8400-e29b-41d4-a716-44665544000a'
-
-const MAX_REF_LENGTH = 99
 
 const AREA_IDENTITY = {
   type: 'Modified grassland',
   broadType: 'Grassland',
   condition: 'Poor'
-}
-
-const TREE_IDENTITY = {
-  type: 'Urban tree',
-  broadType: 'Individual trees',
-  condition: 'Moderate',
-  treeSize: 'Small'
 }
 
 function retainedHabitat(featureId, ref, identity = AREA_IDENTITY) {
@@ -128,208 +117,6 @@ function projectFixture() {
   }
 }
 
-function stubLogger() {
-  return { warn: vi.fn() }
-}
-
-describe('applyRetainedRefEdit — renaming through the baseline parcel', () => {
-  test('renames the baseline parcel and the retained area habitat joined to it', () => {
-    const result = applyRetainedRefEdit(projectFixture(), {
-      featureId: PI_HABITAT_ID,
-      ref: 'P-A1'
-    })
-
-    expect(result).toMatchObject({
-      status: RETAINED_REF_RESULT.OK,
-      type: 'habitat',
-      documentKey: 'baseline',
-      layer: 'habitats',
-      index: 0
-    })
-    expect(result.feature).toMatchObject({
-      featureId: BASELINE_HABITAT_ID,
-      ref: 'P-A1',
-      ...AREA_IDENTITY
-    })
-    expect(result.postIntervention.habitats[0].ref).toBe('P-A1')
-    expect(result.postInterventionFeature).toMatchObject({
-      featureId: PI_HABITAT_ID,
-      ref: 'P-A1'
-    })
-  })
-
-  test('carries the rename onto every post-intervention row split from the parcel', () => {
-    const project = projectFixture()
-    project.postIntervention.habitats.push(retainedHabitat(PI_SPLIT_ID, 'A1'))
-
-    const result = applyRetainedRefEdit(project, {
-      featureId: PI_HABITAT_ID,
-      ref: 'P-A1'
-    })
-
-    expect(result.postIntervention.habitats.map((row) => row.ref)).toEqual([
-      'P-A1',
-      'P-A1'
-    ])
-  })
-
-  test('renames a retained hedgerow and its baseline hedgerow', () => {
-    const result = applyRetainedRefEdit(projectFixture(), {
-      featureId: PI_HEDGEROW_ID,
-      ref: 'P-H1'
-    })
-
-    expect(result).toMatchObject({
-      type: 'hedgerow',
-      documentKey: 'baseline',
-      layer: 'hedgerows'
-    })
-    expect(result.feature).toMatchObject({
-      featureId: BASELINE_HEDGEROW_ID,
-      ref: 'P-H1'
-    })
-    expect(result.postInterventionFeature.ref).toBe('P-H1')
-  })
-
-  test('renames a retained watercourse and its baseline watercourse', () => {
-    const result = applyRetainedRefEdit(projectFixture(), {
-      featureId: PI_WATERCOURSE_ID,
-      ref: 'P-W1'
-    })
-
-    expect(result).toMatchObject({
-      type: 'watercourse',
-      documentKey: 'baseline',
-      layer: 'watercourses'
-    })
-    expect(result.feature.ref).toBe('P-W1')
-    expect(result.postInterventionFeature.ref).toBe('P-W1')
-  })
-
-  test('renames a retained tree and its baseline tree', () => {
-    const project = projectFixture()
-    project.baseline.trees.push({
-      featureId: BASELINE_TREE_ID,
-      ref: 'T1',
-      ...TREE_IDENTITY,
-      sizeSquareMetres: 41,
-      units: 0.2
-    })
-    project.postIntervention.trees.push(
-      retainedHabitat(PI_TREE_ID, 'T1', TREE_IDENTITY)
-    )
-
-    const result = applyRetainedRefEdit(project, {
-      featureId: PI_TREE_ID,
-      ref: 'P-T1'
-    })
-
-    expect(result).toMatchObject({
-      status: RETAINED_REF_RESULT.OK,
-      type: 'tree',
-      documentKey: 'baseline',
-      layer: 'trees'
-    })
-    expect(result.feature).toMatchObject({
-      featureId: BASELINE_TREE_ID,
-      ref: 'P-T1'
-    })
-    expect(result.postInterventionFeature.ref).toBe('P-T1')
-  })
-
-  test('renames a retained tree linked to its parent alone', () => {
-    const project = projectFixture()
-    project.postIntervention.trees.push({
-      ...retainedHabitat(PI_TREE_ID, 'T1', TREE_IDENTITY),
-      parentFeatureId: BASELINE_TREE_ID
-    })
-
-    const result = applyRetainedRefEdit(project, {
-      featureId: PI_TREE_ID,
-      ref: 'P-T1'
-    })
-
-    expect(result).toMatchObject({
-      status: RETAINED_REF_RESULT.OK,
-      type: 'tree',
-      documentKey: 'postIntervention',
-      layer: 'trees',
-      index: 0
-    })
-    expect(result.feature).toMatchObject({ featureId: PI_TREE_ID, ref: 'P-T1' })
-  })
-
-  test('leaves the other layers and the stored project untouched', () => {
-    const project = projectFixture()
-    const before = structuredClone(project)
-
-    const result = applyRetainedRefEdit(project, {
-      featureId: PI_HABITAT_ID,
-      ref: 'P-A1'
-    })
-
-    expect(project).toEqual(before)
-    expect(result.postIntervention.hedgerows[0].ref).toBe('H1')
-    expect(result.postIntervention.watercourses[0].ref).toBe('W1')
-  })
-
-  test('hands back the baseline unit totals to write with the parcel', () => {
-    const result = applyRetainedRefEdit(projectFixture(), {
-      featureId: PI_HABITAT_ID,
-      ref: 'P-A1'
-    })
-
-    expect(result.unitsTotals).toMatchObject({
-      totalUnits: 13,
-      habitatsTotal: 4,
-      hedgerowsTotal: 6,
-      watercoursesTotal: 3
-    })
-  })
-
-  test('trims the reference, as an import does (BMD-1058)', () => {
-    const result = applyRetainedRefEdit(projectFixture(), {
-      featureId: PI_HABITAT_ID,
-      ref: `  ${'x'.repeat(MAX_REF_LENGTH)}  `
-    })
-
-    expect(result.feature.ref).toBe('x'.repeat(MAX_REF_LENGTH))
-    expect(result.postInterventionFeature.ref).toBe('x'.repeat(MAX_REF_LENGTH))
-  })
-
-  test('picks out a parcel that shares its ref by the row’s imported values', () => {
-    const project = projectFixture()
-    const otherIdentity = {
-      type: 'Other neutral grassland',
-      broadType: 'Grassland',
-      condition: 'Good'
-    }
-    project.baseline.habitats.push({
-      featureId: SECOND_BASELINE_HABITAT_ID,
-      ref: 'A1',
-      ...otherIdentity,
-      sizeSquareMetres: 10_000,
-      units: 8
-    })
-    project.postIntervention.habitats.push(
-      retainedHabitat(PI_SPLIT_ID, 'A1', otherIdentity)
-    )
-
-    const result = applyRetainedRefEdit(project, {
-      featureId: PI_SPLIT_ID,
-      ref: 'P-A1'
-    })
-
-    expect(result.documentKey).toBe('baseline')
-    expect(result.feature.featureId).toBe(SECOND_BASELINE_HABITAT_ID)
-    expect(result.index).toBe(1)
-    expect(result.postIntervention.habitats.map((row) => row.ref)).toEqual([
-      'A1',
-      'P-A1'
-    ])
-  })
-})
-
 describe('applyRetainedRefEdit — renaming the row alone', () => {
   test('renames only the row when it is linked to its parent by id (BNG Service template)', () => {
     const project = projectFixture()
@@ -353,45 +140,6 @@ describe('applyRetainedRefEdit — renaming the row alone', () => {
       parentFeatureId: BASELINE_HABITAT_ID
     })
     expect(result.postInterventionFeature).toBe(result.feature)
-  })
-
-  test('renames only the row, and says so, when no baseline parcel carries its ref', () => {
-    const project = projectFixture()
-    project.baseline.habitats[0].ref = 'Z9'
-    const logger = stubLogger()
-
-    const result = applyRetainedRefEdit(project, {
-      featureId: PI_HABITAT_ID,
-      ref: 'P-A1',
-      logger
-    })
-
-    expect(result.documentKey).toBe('postIntervention')
-    expect(result.feature.ref).toBe('P-A1')
-    expect(logger.warn).toHaveBeenCalledWith(
-      expect.stringContaining('no baseline feature carries ref "A1"')
-    )
-  })
-
-  test('renames only the row when parcels sharing its ref cannot be told apart', () => {
-    const project = projectFixture()
-    project.baseline.habitats.push({
-      ...project.baseline.habitats[0],
-      featureId: SECOND_BASELINE_HABITAT_ID
-    })
-    const logger = stubLogger()
-
-    const result = applyRetainedRefEdit(project, {
-      featureId: PI_HABITAT_ID,
-      ref: 'P-A1',
-      logger
-    })
-
-    expect(result.documentKey).toBe('postIntervention')
-    expect(result.feature.ref).toBe('P-A1')
-    expect(logger.warn).toHaveBeenCalledWith(
-      expect.stringContaining('so only this post-intervention row is renamed')
-    )
   })
 
   test('renames only the row when the project has no baseline document', () => {
@@ -521,36 +269,6 @@ describe('applyRetainedRefEdit — a reference another baseline habitat carries'
     return project
   }
 
-  test('refuses to rename an area habitat onto another area habitat’s reference', () => {
-    const project = withSecondArea(projectFixture())
-    const before = structuredClone(project)
-
-    const result = applyRetainedRefEdit(project, {
-      featureId: PI_HABITAT_ID,
-      ref: ' A2 '
-    })
-
-    expect(result).toEqual({
-      status: RETAINED_REF_RESULT.REF_IN_USE,
-      type: 'habitat',
-      ref: 'A2'
-    })
-    expect(project).toEqual(before)
-  })
-
-  test('refuses to rename a hedgerow onto a watercourse’s reference: their lengths share one map', () => {
-    const result = applyRetainedRefEdit(projectFixture(), {
-      featureId: PI_HEDGEROW_ID,
-      ref: 'W1'
-    })
-
-    expect(result).toEqual({
-      status: RETAINED_REF_RESULT.REF_IN_USE,
-      type: 'hedgerow',
-      ref: 'W1'
-    })
-  })
-
   test('lets a row with no parcel be renamed onto a parcel’s reference, repairing its join', () => {
     const project = withSecondArea(projectFixture())
     project.baseline.habitats[0].ref = 'Z9'
@@ -654,45 +372,5 @@ describe('applyRetainedRefEdit — a BNG Service template upload', () => {
     })
 
     expect(result.status).toBe(RETAINED_REF_RESULT.OK)
-  })
-})
-
-describe('applyRetainedRefEdit — a row stored with its category under baseline', () => {
-  function legacyRow(project) {
-    const row = project.postIntervention.habitats[0]
-    delete row.retentionCategory
-    row.baseline.retentionCategory = '1. Retained'
-    return project
-  }
-
-  test('moves the category to the root of a row renamed alone', () => {
-    const project = legacyRow(projectFixture())
-    project.baseline.habitats[0].ref = 'Z9'
-
-    const result = applyRetainedRefEdit(project, {
-      featureId: PI_HABITAT_ID,
-      ref: 'P-A1'
-    })
-
-    expect(result.feature.retentionCategory).toBe('Retained')
-    expect(result.feature.baseline).not.toHaveProperty('retentionCategory')
-  })
-
-  test('moves the category to the root of every row re-derived through the baseline', () => {
-    const project = legacyRow(projectFixture())
-
-    const result = applyRetainedRefEdit(project, {
-      featureId: PI_HABITAT_ID,
-      ref: 'P-A1'
-    })
-
-    expect(result.documentKey).toBe('baseline')
-    expect(result.postInterventionFeature).toMatchObject({
-      ref: 'P-A1',
-      retentionCategory: 'Retained'
-    })
-    expect(result.postInterventionFeature.baseline).not.toHaveProperty(
-      'retentionCategory'
-    )
   })
 })

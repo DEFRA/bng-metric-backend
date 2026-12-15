@@ -7,7 +7,6 @@ import {
   makeCreatedWatercourse,
   makeDoc,
   makeEnhancedWatercourse,
-  makeLostWatercourse,
   makeWatercourse
 } from './enrich-post-intervention-units.fixtures.js'
 
@@ -262,28 +261,6 @@ describe('watercourse — Enhanced', () => {
     expect(logger.warn).toHaveBeenCalledWith(
       expect.stringContaining('is missing')
     )
-  })
-})
-
-describe('watercourse — legacy Lost linear', () => {
-  it('marks Complete with 0 units and does not warn about unrecognised category', () => {
-    const doc = makeDoc({ watercourses: [makeLostWatercourse()] })
-    const logger = { warn: vi.fn() }
-    enrichPostInterventionDocumentWithUnits(doc, logger)
-
-    const wc = doc.watercourses[0]
-    expect(wc.units).toBe(0)
-    expect(wc.status).toBe('Complete')
-    expect(logger.warn).not.toHaveBeenCalledWith(
-      expect.stringContaining('unrecognised retention category')
-    )
-  })
-
-  it('contributes 0 to the rolled-up watercourse totals', () => {
-    const doc = makeDoc({ watercourses: [makeLostWatercourse()] })
-    enrichPostInterventionDocumentWithUnits(doc)
-
-    expect(doc.units.watercoursesTotal).toBe(0)
   })
 })
 

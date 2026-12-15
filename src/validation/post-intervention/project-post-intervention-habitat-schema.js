@@ -18,7 +18,6 @@ import {
 
 import { BASELINE_STRATEGIC_SIGNIFICANCE_DESCRIPTION } from '../project-shared-schemas.js'
 import { listedFileText, shortFileText } from '../text-joi.js'
-import { BNG_SERVICE_ONLY } from '../template-applicability.js'
 
 const postInterventionHabitatBaselineSubSchema = Joi.object({
   type: shortFileText().description(
@@ -54,7 +53,8 @@ const postInterventionHabitatProposedSubSchema = Joi.object({
 export const postInterventionHabitatSchema = Joi.object({
   ...postInterventionAreaFeatureFields({
     geometryRow: 'bng.post_intervention_habitats',
-    refDescription: 'Parcel reference from the GeoPackage (Parcel Ref column).',
+    refDescription:
+      'Habitat reference from the GeoPackage (Habitat Ref column).',
     areaDescription:
       'Parcel area in square metres, rounded to the nearest integer, for display.',
     sizeDescription:
@@ -68,17 +68,15 @@ export const postInterventionHabitatSchema = Joi.object({
   referenceEdited: Joi.boolean().description(
     'Whether the user changed a Created or Enhanced area reference. Its explicit parentFeatureId is then independent of the editable ref; untouched imported rows retain the existing baseline-ref rename behaviour.'
   ),
-  irreplaceable: Joi.boolean()
-    .description(
-      "Whether the habitat is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for 'Yes'. A file with a habitat marked 'Yes', or with one whose habitat type can be irreplaceable that is not marked 'No', is refused (IRREPLACEABLE_HABITAT), so it is false for every habitat uploaded since that check; one uploaded before it can still be true. Absent on a legacy upload, whose template has no such column."
-    )
-    .meta(BNG_SERVICE_ONLY),
+  irreplaceable: Joi.boolean().description(
+    "Whether the habitat is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for 'Yes'. A file with a habitat marked 'Yes', or with one whose habitat type can be irreplaceable that is not marked 'No', is refused (IRREPLACEABLE_HABITAT), so it is false for every habitat uploaded since that check; one uploaded before it can still be true."
+  ),
   baseline: postInterventionHabitatBaselineSubSchema,
   proposed: postInterventionHabitatProposedSubSchema,
   properties: Joi.object()
     .unknown(true)
     .description(
-      'Raw attribute columns copied verbatim from the GeoPackage Habitats layer.'
+      'Raw attribute columns copied verbatim from the GeoPackage Area Habitats table, keyed by the template column names.'
     )
 }).description(
   'A post-intervention area (polygon) habitat parcel with nested baseline and proposed sub-objects.'
@@ -99,11 +97,9 @@ export const postInterventionVerticalHabitatSchema = Joi.object({
   ...invalidEnhancementField('verticalHabitats'),
   ...parentFeatureIdField(),
   ...parentUuidField(),
-  irreplaceable: Joi.boolean()
-    .description(
-      "Whether the habitat is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for 'Yes'. A file with a habitat marked 'Yes', or with one whose habitat type can be irreplaceable that is not marked 'No', is refused (IRREPLACEABLE_HABITAT), so it is false for every habitat uploaded since that check; one uploaded before it can still be true. Absent on a legacy upload, whose template has no such column."
-    )
-    .meta(BNG_SERVICE_ONLY),
+  irreplaceable: Joi.boolean().description(
+    "Whether the habitat is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for 'Yes'. A file with a habitat marked 'Yes', or with one whose habitat type can be irreplaceable that is not marked 'No', is refused (IRREPLACEABLE_HABITAT), so it is false for every habitat uploaded since that check; one uploaded before it can still be true."
+  ),
   baseline: postInterventionHabitatBaselineSubSchema,
   proposed: postInterventionHabitatProposedSubSchema,
   properties: Joi.object()

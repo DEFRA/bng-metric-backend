@@ -338,7 +338,13 @@ describe('importing a post-intervention file', () => {
       },
       storedProject: {
         baseline: {
-          watercourses: [{ ref: 'W1', sizeMetres: WATERCOURSE_M }]
+          watercourses: [
+            {
+              featureId: '11111111-1111-4111-8111-000000000004',
+              ref: 'W1',
+              sizeMetres: WATERCOURSE_M
+            }
+          ]
         }
       },
       context: {
@@ -592,13 +598,5 @@ describe('rejectInvalidEnhancements — a BNG Service template upload’s indivi
     expect(rejectInvalidEnhancements(document)).toBe(0)
     expect(retained.proposed.condition).toBe('Poor')
     expect(unscored.proposed.condition).toBe('N/A')
-  })
-
-  it('leaves a legacy upload’s trees as they were', () => {
-    const tree = enhancedTree('Moderate', 'Moderate')
-
-    expect(rejectInvalidEnhancements({ trees: [tree] })).toBe(0)
-    expect(tree.proposed.condition).toBe('Moderate')
-    expect(tree).not.toHaveProperty('invalidEnhancement')
   })
 })

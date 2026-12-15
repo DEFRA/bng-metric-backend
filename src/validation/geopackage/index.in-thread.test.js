@@ -9,15 +9,19 @@ import { readGeoPackage } from './geopackage.js'
 import { getGeosWorkerPool } from './geos/worker-pool.js'
 import { validateGeoPackageLayers } from './index.js'
 import { FEATURE_READ_MODE } from './read-feature-tables.js'
+import { templateReadSource } from './service-template/template-tables.js'
 
 vi.mock('./geos/worker-pool.js', () => ({ getGeosWorkerPool: vi.fn() }))
 
 const scratch = mkdtempSync(path.join(tmpdir(), 'in-thread-'))
 afterAll(() => rmSync(scratch, { recursive: true, force: true }))
 
+const BASELINE = templateReadSource('1.0', 'baseline')
+const TABLE = 'Area Habitats Baseline'
+
 const FIXTURE = path.resolve(
   import.meta.dirname,
-  '../../../integration-tests/fixtures/baseline-complete.gpkg'
+  '../../../integration-tests/fixtures/service-template/plain-site.gpkg'
 )
 
 /**
@@ -29,24 +33,16 @@ function brokenCopy() {
   copyFileSync(FIXTURE, file)
   const db = new Database(file)
   try {
-    // The R-tree triggers call spatial functions plain SQLite lacks; the
-    // checks never read the index.
-    const triggers = db
-      .prepare(
-        `SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'rtree_Habitats_%'`
-      )
-      .all()
-    for (const { name } of triggers) {
-      db.exec(`DROP TRIGGER "${name}"`)
-    }
     const [first, second, third] = db
-      .prepare('SELECT fid FROM Habitats ORDER BY fid')
+      .prepare(`SELECT fid FROM "${TABLE}" ORDER BY fid`)
       .all()
       .map((row) => row.fid)
     db.prepare(
-      'UPDATE Habitats SET geom = (SELECT geom FROM Habitats WHERE fid = ?) WHERE fid = ?'
+      `UPDATE "${TABLE}" SET geom = (SELECT geom FROM "${TABLE}" WHERE fid = ?) WHERE fid = ?`
     ).run(first, second)
-    db.prepare(`UPDATE Habitats SET "Parcel Ref" = '' WHERE fid = ?`).run(third)
+    db.prepare(`UPDATE "${TABLE}" SET "Habitat Ref" = '' WHERE fid = ?`).run(
+      third
+    )
   } finally {
     db.close()
   }
@@ -58,9 +54,14 @@ function brokenCopy() {
 describe('validateGeoPackageLayers in thread', () => {
   it('runs the geometry checks without the worker pool', async () => {
     const result = await validateGeoPackageLayers(
-      () => readGeoPackage(FIXTURE, FEATURE_READ_MODE.properties),
+      () => readGeoPackage(FIXTURE, FEATURE_READ_MODE.properties, BASELINE),
       'baseline',
-      { filePath: FIXTURE, includeSizes: true, inThread: true }
+      {
+        filePath: FIXTURE,
+        includeSizes: true,
+        source: BASELINE,
+        inThread: true
+      }
     )
 
     expect(getGeosWorkerPool).not.toHaveBeenCalled()
@@ -73,9 +74,9 @@ describe('validateGeoPackageLayers in thread', () => {
     const file = brokenCopy()
 
     const result = await validateGeoPackageLayers(
-      () => readGeoPackage(file, FEATURE_READ_MODE.properties),
+      () => readGeoPackage(file, FEATURE_READ_MODE.properties, BASELINE),
       'baseline',
-      { filePath: file, inThread: true }
+      { filePath: file, source: BASELINE, inThread: true }
     )
 
     expect(result.valid).toBe(false)

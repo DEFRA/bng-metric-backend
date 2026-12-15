@@ -7,8 +7,7 @@ import { truncateTestData } from './helpers/db-cleanup.js'
 import {
   HTTP_OK,
   HTTP_BAD_REQUEST,
-  HTTP_NOT_FOUND,
-  HTTP_UNPROCESSABLE
+  HTTP_NOT_FOUND
 } from './helpers/http-status.js'
 import { mintToken, authHeaders } from './helpers/auth-tokens.js'
 
@@ -854,39 +853,6 @@ describe('PUT /projects/{projectId}/post-intervention/features/{featureId}', () 
     )
     expect(rows[0].project.postIntervention.trees[0].ref).toBe('P-T1')
     expect(rows[0].project.baseline.trees[0].ref).toBe('T1')
-  })
-
-  it('returns 422 HABITAT_REF_IN_USE for a reference another baseline habitat carries, and saves nothing', async () => {
-    const { projectId, retainedRow } = await seedRetainedProject({
-      otherBaselineHabitats: [
-        {
-          featureId: randomUUID(),
-          ref: 'A2',
-          type: 'Other neutral grassland',
-          broadType: 'Grassland',
-          condition: 'Good',
-          sizeSquareMetres: 10_000,
-          units: 8,
-          status: 'Complete'
-        }
-      ]
-    })
-
-    const res = await server.inject({
-      headers,
-      method: 'PUT',
-      url: `/projects/${projectId}/post-intervention/features/${retainedRow.featureId}`,
-      payload: { ref: 'A2' }
-    })
-
-    expect(res.statusCode).toBe(HTTP_UNPROCESSABLE)
-    expect(res.result.code).toBe('HABITAT_REF_IN_USE')
-    const { rows } = await dbClient.query(
-      `SELECT project FROM bng.projects WHERE id = $1`,
-      [projectId]
-    )
-    expect(rows[0].project.baseline.habitats[0].ref).toBe('A1')
-    expect(rows[0].project.postIntervention.habitats[0].ref).toBe('A1')
   })
 
   it('renames a row stored with its category under baseline, writing it at the root', async () => {

@@ -1,11 +1,6 @@
-import { mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ERROR_CODES } from './errors.js'
-import { FEATURE_READ_MODE } from './read-feature-tables.js'
 
 vi.mock('./geopackage.js', () => ({
   readGeoPackage: vi.fn(() => ({
@@ -24,8 +19,6 @@ vi.mock('./distinctiveness-check.js', () => ({
   checkHabitatDistinctiveness: vi.fn(() => null)
 }))
 
-const BASELINE_WIRE_MKDTEMP_PREFIX = 'bng-baseline-wire-test-'
-
 /** Point the mocked pool at one behaviour for the length of a test. */
 function poolRuns(getGeosWorkerPool, implementation) {
   const run = vi.fn(implementation)
@@ -35,52 +28,6 @@ function poolRuns(getGeosWorkerPool, implementation) {
   })
   return run
 }
-
-describe('validateBaselineFile wired to the worker pool', () => {
-  let validateBaselineFile
-  let readGeoPackage
-  let getGeosWorkerPool
-
-  beforeEach(async () => {
-    vi.clearAllMocks()
-    ;({ validateBaselineFile } = await import('./index.js'))
-    ;({ readGeoPackage } = await import('./geopackage.js'))
-    ;({ getGeosWorkerPool } = await import('./geos/worker-pool.js'))
-  })
-
-  it('reads the GeoPackage, then hands its PATH to a worker', async () => {
-    const run = poolRuns(getGeosWorkerPool, async () => ({
-      valid: false,
-      errors: [{ code: 'X', message: 'y' }]
-    }))
-
-    const isolateDir = await mkdtemp(
-      join(tmpdir(), BASELINE_WIRE_MKDTEMP_PREFIX)
-    )
-    const filePath = join(isolateDir, 'test.gpkg')
-    try {
-      const out = await validateBaselineFile(filePath)
-
-      // The main thread still reads for the data-quality checks — attributes
-      // only, since those checks never look at a coordinate; the worker gets
-      // the path and parses its own copy off the event loop.
-      expect(readGeoPackage).toHaveBeenCalledWith(
-        filePath,
-        FEATURE_READ_MODE.properties
-      )
-      expect(run).toHaveBeenCalledWith(filePath, {
-        includeSizes: false,
-        derivesBaseline: false
-      })
-      expect(out).toMatchObject({
-        valid: false,
-        errors: [{ code: 'X', message: 'y' }]
-      })
-    } finally {
-      await rm(isolateDir, { recursive: true, force: true })
-    }
-  })
-})
 
 describe('validateGeoPackageLayers wired to the worker pool', () => {
   let validateGeoPackageLayers
@@ -114,8 +61,7 @@ describe('validateGeoPackageLayers wired to the worker pool', () => {
     expect(readGeoPackage).not.toHaveBeenCalled()
     expect(run).toHaveBeenCalledWith(FILE, {
       includeSizes: false,
-      variant: 'baseline',
-      derivesBaseline: false
+      variant: 'baseline'
     })
     expect(out).toMatchObject({ valid: true, errors: [] })
   })
@@ -134,28 +80,7 @@ describe('validateGeoPackageLayers wired to the worker pool', () => {
 
     expect(run).toHaveBeenCalledWith(FILE, {
       includeSizes: false,
-      variant: 'postIntervention',
-      derivesBaseline: false
-    })
-  })
-
-  // BMD-1109: a legacy post-intervention file's baseline is derived from the
-  // rows being checked, so the worker must hold a watercourse to both types.
-  it('tells the worker when the baseline will be derived from the same rows', async () => {
-    const run = poolRuns(getGeosWorkerPool, async () => ({
-      valid: true,
-      errors: []
-    }))
-
-    await validateGeoPackageLayers({ areas: [] }, 'postIntervention', {
-      filePath: FILE,
-      derivesBaseline: true
-    })
-
-    expect(run).toHaveBeenCalledWith(FILE, {
-      includeSizes: false,
-      variant: 'postIntervention',
-      derivesBaseline: true
+      variant: 'postIntervention'
     })
   })
 
@@ -173,8 +98,7 @@ describe('validateGeoPackageLayers wired to the worker pool', () => {
 
     expect(run).toHaveBeenCalledWith(FILE, {
       includeSizes: true,
-      variant: 'baseline',
-      derivesBaseline: false
+      variant: 'baseline'
     })
     expect(out.sizes).toEqual({ areas: [{ idx: 0, value: 10 }] })
   })
@@ -254,8 +178,7 @@ describe('validateGeoPackageLayers wired to the worker pool', () => {
     expect(run).toHaveBeenCalledWith('/tmp/upload.gpkg', {
       includeSizes: true,
       source,
-      variant: 'baseline',
-      derivesBaseline: false
+      variant: 'baseline'
     })
   })
 })

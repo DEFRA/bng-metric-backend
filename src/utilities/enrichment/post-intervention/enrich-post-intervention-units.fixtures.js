@@ -138,23 +138,10 @@ export function makeCreatedHedgerow() {
   })
 }
 
-/** Legacy stored hedgerow imported before Lost-linear exclusion. */
-export function makeLostHedgerow() {
-  return makeHedgerow({
-    retentionCategory: undefined,
-    baseline: {
-      type: HEDGE_TYPE_HIGH,
-      retentionCategory: 'Lost',
-      condition: 'Good',
-      conditionScore: null,
-      distinctiveness: null,
-      distinctivenessScore: null
-    }
-  })
-}
-
 export function makeEnhancedHedgerow() {
   return makeHedgerow({
+    // The baseline lengths are keyed by the parent's featureId.
+    parentFeatureId: 'HW1',
     retentionCategory: 'Enhanced',
     baseline: {
       type: HEDGE_TYPE_MEDIUM,
@@ -248,26 +235,10 @@ export function makeCreatedWatercourse() {
   })
 }
 
-/** Legacy stored watercourse imported before Lost-linear exclusion. */
-export function makeLostWatercourse() {
-  return makeWatercourse({
-    retentionCategory: undefined,
-    baseline: {
-      type: WC_TYPE,
-      retentionCategory: 'Lost',
-      condition: 'Good',
-      conditionScore: null,
-      distinctiveness: null,
-      distinctivenessScore: null,
-      riparianEncroachment: WC_RIPARIAN_ENCROACHMENT_MINOR,
-      watercourseEncroachment: WC_WATERCOURSE_ENCROACHMENT_MINOR,
-      strategicSignificance: null
-    }
-  })
-}
-
 export function makeEnhancedWatercourse() {
   return makeWatercourse({
+    // The baseline lengths are keyed by the parent's featureId.
+    parentFeatureId: 'R1',
     retentionCategory: 'Enhanced',
     baseline: {
       type: WC_TYPE,

@@ -122,13 +122,11 @@ exactly when capacity got tight. Instead a full queue returns **503
 `VALIDATION_BUSY`** with a `Retry-After` — the file was never looked at, so the
 frontend says "try again" rather than sending the user to the file-problem page.
 
-Its correctness was kept without keeping its code:
-`integration-tests/fixtures/postgis-geometry-verdicts.json` records what the SQL
-engine said about all 98 readable GeoPackages in the harness's `example-files/`,
-and `geometry-verdict-regression.test.js` replays every one through the real
-worker pool. `geometry-validate-baseline-layers.test.js` is the rule-by-rule spec
-and was written against the old engine — the fixtures are unchanged, it was just
-pointed at the new one.
+`geometry-validate-baseline-layers.test.js` is the rule-by-rule spec and was
+written against the old engine — the fixtures are unchanged, it was just pointed
+at the new one. The verdicts the old engine gave for the harness's legacy
+`example-files/` corpus were replayed until the legacy template was retired;
+that corpus, and the reader for it, have gone.
 
 Three things to know before touching this code:
 

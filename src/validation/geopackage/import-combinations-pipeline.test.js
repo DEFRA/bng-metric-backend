@@ -7,6 +7,10 @@ import {
 import { runDataQualityChecks } from './index.js'
 import { PROPOSED_PROP_KEYS, TREE_ADVANCE_DELAY_KEYS } from './properties.js'
 
+// Every row names the one stored baseline hedgerow and watercourse as its
+// parent, so an Enhanced linear row is priced against its length.
+const PARENT_UUID = '0b6f1b7e-5d1c-4c8e-9a3e-2f1d5c6b7a80'
+
 const LAYERS = [
   ['areas', 'habitats'],
   ['hedgerows', 'hedgerows'],
@@ -19,6 +23,7 @@ function row(retention = 'Created', overrides = {}) {
     featureId: randomUUID(),
     nativeGeometry: { type: 'Polygon', coordinates: [] },
     properties: {
+      parent_uuid: PARENT_UUID,
       'Parcel Ref': 'P1',
       'Tree Ref': 'T1',
       'Retention Category': retention,
@@ -72,8 +77,22 @@ function importRows(rawLayer, rows, documentKey = 'postIntervention') {
     config,
     storedProject: {
       baseline: {
-        hedgerows: [{ ref: 'P1', sizeMetres: 100 }],
-        watercourses: [{ ref: 'P1', sizeMetres: 100 }]
+        hedgerows: [
+          {
+            featureId: randomUUID(),
+            ref: 'P1',
+            sizeMetres: 100,
+            properties: { feature_uuid: PARENT_UUID }
+          }
+        ],
+        watercourses: [
+          {
+            featureId: randomUUID(),
+            ref: 'P1',
+            sizeMetres: 100,
+            properties: { feature_uuid: PARENT_UUID }
+          }
+        ]
       }
     },
     logger: { info: vi.fn(), warn: vi.fn() },
@@ -129,7 +148,7 @@ function timingColumns(rawLayer, advance, delay) {
 }
 
 describe('BMD-1060 full extraction, combination validation and enrichment', () => {
-  it('AC1 clears actual baseline timing fields rather than only proposed field names', () => {
+  it('AC1 stores no timing fields on a baseline habitat', () => {
     const feature = row('Lost', {
       'Baseline Broad Habitat Type': 'Urban',
       'Habitat created in advance/years': '2',
@@ -139,10 +158,11 @@ describe('BMD-1060 full extraction, combination validation and enrichment', () =
     expect(document.habitats[0]).toMatchObject({
       broadType: 'Urban',
       type: null,
-      condition: null,
-      habitatCreatedInAdvanceYears: null,
-      delayInStartingHabitatCreationYears: null
+      condition: null
     })
+    expect(document.habitats[0]).not.toHaveProperty(
+      'habitatCreatedInAdvanceYears'
+    )
     expect(document.habitats[0].properties).toEqual(feature.properties)
   })
 

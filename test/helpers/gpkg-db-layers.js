@@ -79,7 +79,7 @@ function registerOneFeatureLayer(
   )
   if (!layerDef) {
     throw new Error(
-      `Test layer "${layerKey}" must exist in gpkg-template.schema.json`
+      `Test layer "${layerKey}" must exist in legacy-template.schema.json`
     )
   }
 

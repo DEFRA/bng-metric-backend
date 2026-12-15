@@ -12,12 +12,6 @@
 // up in the contract automatically — or fails the build if it lands somewhere
 // the layout does not account for (see assignPathToTable).
 
-import {
-  TEMPLATES,
-  eitherTemplate,
-  templateOf
-} from '../src/validation/template-applicability.js'
-
 const DOCUMENT_KEYS = Object.freeze(['baseline', 'postIntervention'])
 
 /**
@@ -259,7 +253,7 @@ const TABLES = Object.freeze([
     many: true,
     highlight: ['layer', 'feature_id', 'outcome', 'recreated_as'],
     description:
-      'The baseline habitats a BNG Service template upload loses, in full or in part (BMD-1083). One row per lost baseline feature; `feature_id` is that baseline feature, and `recreated_as` lists the post-intervention features that re-create it. None for a legacy upload.'
+      'The baseline habitats a BNG Service template upload loses, in full or in part (BMD-1083). One row per lost baseline feature; `feature_id` is that baseline feature, and `recreated_as` lists the post-intervention features that re-create it.'
   },
   {
     table: 'feature_set_baseline_outcomes',
@@ -273,7 +267,7 @@ const TABLES = Object.freeze([
     many: true,
     highlight: ['layer', 'feature_id', 'lost_units'],
     description:
-      'What a BNG Service template upload does to each of its baseline habitats: the size and baseline units retained, enhanced and lost (BMD-1206). One row per baseline feature; `feature_id` is that baseline feature. None for a legacy upload.'
+      'What a BNG Service template upload does to each of its baseline habitats: the size and baseline units retained, enhanced and lost (BMD-1206). One row per baseline feature; `feature_id` is that baseline feature.'
   }
 ])
 
@@ -409,23 +403,16 @@ function childPath(basePath, key) {
  *
  * @param {object} node
  * @param {string} path
- * @param {Array<{path: string, type: string, openMap: boolean, template: string}>} out
- * @param {string} [inherited] the enclosing field's template, Both at the root
+ * @param {Array<{path: string, type: string, openMap: boolean}>} out
  */
-export function schemaLeaves(
-  node,
-  path = '',
-  out = [],
-  inherited = TEMPLATES.BOTH
-) {
-  const template = templateOf(node, inherited)
+export function schemaLeaves(node, path = '', out = []) {
   if (isOpenMap(node)) {
-    out.push({ path, type: 'jsonb', openMap: true, template })
+    out.push({ path, type: 'jsonb', openMap: true })
     return out
   }
   if (node.type === 'object' && node.keys) {
     for (const [key, child] of Object.entries(node.keys)) {
-      schemaLeaves(child, childPath(path, key), out, template)
+      schemaLeaves(child, childPath(path, key), out)
     }
     return out
   }
@@ -436,16 +423,15 @@ export function schemaLeaves(
     out.push({
       path: `${path}[]`,
       type: `${sqlType(item)}[]`,
-      openMap: false,
-      template: templateOf(item, template)
+      openMap: false
     })
     return out
   }
   if (item) {
-    schemaLeaves(item, `${path}[]`, out, template)
+    schemaLeaves(item, `${path}[]`, out)
     return out
   }
-  out.push({ path, type: sqlType(node), openMap: false, template })
+  out.push({ path, type: sqlType(node), openMap: false })
   return out
 }
 
@@ -568,7 +554,7 @@ function isPrimaryKeyPath(table, columnName) {
  *
  * @param {object} target the table the leaf belongs to
  * @param {string} name the derived column name
- * @param {{path: string, type: string, openMap: boolean, template: string}} leaf
+ * @param {{path: string, type: string, openMap: boolean}} leaf
  */
 function addLeafColumn(target, name, leaf) {
   // Feature tables key on the JSON featureId, so it is already the PK.
@@ -578,12 +564,10 @@ function addLeafColumn(target, name, leaf) {
   // feature_set and friends are shared between the two document subtrees, so
   // the same column arrives twice. Record both source paths against the one
   // column rather than dropping the second — the contract has to name every
-  // place a value can come from — and say which templates fill it from
-  // either, rather than only the first path's.
+  // place a value can come from.
   const existing = target.columns.find((column) => column.name === name)
   if (existing) {
     existing.jsonPaths.push(leaf.path)
-    existing.template = eitherTemplate(existing.template, leaf.template)
     return
   }
   target.columns.push({
@@ -591,7 +575,6 @@ function addLeafColumn(target, name, leaf) {
     type: leaf.type,
     key: null,
     note: leaf.openMap ? 'verbatim GeoPackage attribute columns' : null,
-    template: leaf.template,
     jsonPaths: [leaf.path]
   })
 }

@@ -20,7 +20,7 @@ const PROPOSED_METRES = 200
 const PROPOSED_KM = 0.2
 
 // BMD-1046: an Enhanced Native hedgerow at Moderate, enhanced to Good, linked
-// by ref to its baseline hedgerow.
+// to its baseline hedgerow as its parent.
 const baseline = { type: 'Native hedgerow', condition: 'Moderate' }
 const baselineHedgerow = {
   featureId: 'dddddddd-dddd-dddd-dddd-dddddddddddd',
@@ -31,6 +31,7 @@ const baselineHedgerow = {
 const feature = {
   featureId,
   ref: 'HG-1',
+  parentFeatureId: baselineHedgerow.featureId,
   retentionCategory: 'Enhanced',
   sizeMetres: PROPOSED_METRES,
   units: 1,
@@ -181,36 +182,6 @@ describe('BMD-1046 Enhanced hedgerow edits', () => {
     expect(again.unitsTotals.hedgerowsTotal).toBe(unitsAt(LENGTH_KM))
   })
 
-  test('a BNG Service template hedgerow that names no parent is priced by its new ref when renamed, as later re-derives price it', () => {
-    // A template row that names no parent finds none by its old ref. The
-    // baseline hedgerow carrying its old ref must not price the rename.
-    const template = {
-      ...feature,
-      templateTable: 'Hedgerows'
-    }
-    const result = applyFeatureUpdate(
-      {
-        baseline: { hedgerows: [baselineHedgerow] },
-        postIntervention: { template: 'bng-service', hedgerows: [template] }
-      },
-      {
-        featureId,
-        edits: { ...edits, ref: 'HG-1 renamed' },
-        documentKey: 'postIntervention',
-        expectedType: 'hedgerow',
-        baseline: { hedgerows: [baselineHedgerow] }
-      }
-    )
-    expect(result.status).toBe('ok')
-    expect(result.feature).toMatchObject({
-      ref: 'HG-1 renamed',
-      referenceEdited: true,
-      units: 0,
-      status: 'Incomplete'
-    })
-    expect(result.feature).not.toHaveProperty('parentFeatureId')
-  })
-
   test.each([
     [
       'the baseline condition again',
@@ -310,29 +281,6 @@ describe('BMD-1046 Enhanced hedgerow edits', () => {
     expect(again.feature.units).toBe(result.feature.units)
   })
 
-  test('a rename whose old ref two identical baseline hedgerows share keeps the price it had', () => {
-    // Both match the stored snapshot alike, so neither is told apart. Until
-    // the rename the hedgerow was priced by ref, against the last of them; it
-    // keeps that price, and that one becomes its parent, rather than being
-    // left with no baseline and zero units.
-    const twin = {
-      ...baselineHedgerow,
-      featureId: 'ffffffff-ffff-ffff-ffff-ffffffffffff',
-      sizeMetres: SIZE_METRES / 2
-    }
-    const hedgerows = [baselineHedgerow, twin]
-    const before = update({}, feature, hedgerows)
-    expect(before.feature.units).toBe(unitsAt(LENGTH_KM / 2))
-
-    const renamed = update({ ref: 'HG-1 renamed' }, feature, hedgerows)
-    expect(renamed.feature).toMatchObject({
-      ref: 'HG-1 renamed',
-      status: 'Complete',
-      parentFeatureId: twin.featureId,
-      units: before.feature.units
-    })
-  })
-
   test('a rename passes over the one baseline hedgerow its snapshot matches when that one has no length', () => {
     // The snapshot (Poor) picks out the second row, which has no length; the
     // length index priced the hedgerow against the first. It keeps that price.
@@ -413,52 +361,6 @@ describe('BMD-1046 Enhanced hedgerow edits', () => {
       parentFeatureId: baselineHedgerow.featureId,
       units: unitsAt(LENGTH_KM)
     })
-  })
-
-  test('a rename picks the last baseline hedgerow that matches the stored snapshot, not the last of all', () => {
-    // Two rows match the snapshot (Moderate) alike; a third, last, does not
-    // (Poor) and is shorter still.
-    const secondMatch = {
-      ...baselineHedgerow,
-      featureId: 'ffffffff-ffff-ffff-ffff-ffffffffffff',
-      sizeMetres: SIZE_METRES / 2
-    }
-    const otherCondition = {
-      ...baselineHedgerow,
-      featureId: '99999999-9999-9999-9999-999999999999',
-      sizeMetres: 100,
-      condition: 'Poor'
-    }
-    const renamed = update({ ref: 'HG-1 renamed' }, feature, [
-      baselineHedgerow,
-      secondMatch,
-      otherCondition
-    ])
-    expect(renamed.feature).toMatchObject({
-      parentFeatureId: secondMatch.featureId,
-      units: unitsAt(LENGTH_KM / 2)
-    })
-  })
-
-  test('a rename whose old ref no baseline hedgerow matches by snapshot keeps the price the ref gave it', () => {
-    // Both baseline rows were edited up to Good after the import, so neither
-    // matches the stored Moderate snapshot. Priced by ref, against the last,
-    // it keeps that price when renamed.
-    const good = { ...baselineHedgerow, condition: 'Good' }
-    const lastGood = {
-      ...good,
-      featureId: 'ffffffff-ffff-ffff-ffff-ffffffffffff',
-      sizeMetres: SIZE_METRES / 2
-    }
-    const hedgerows = [good, lastGood]
-    const before = update({}, feature, hedgerows)
-
-    const renamed = update({ ref: 'HG-1 renamed' }, feature, hedgerows)
-    expect(renamed.feature).toMatchObject({
-      parentFeatureId: lastGood.featureId,
-      units: before.feature.units
-    })
-    expect(renamed.feature.units).toBe(unitsAt(LENGTH_KM / 2))
   })
 
   test('a hedgerow renamed with no baseline parent is not priced against a baseline that shares its new ref', () => {

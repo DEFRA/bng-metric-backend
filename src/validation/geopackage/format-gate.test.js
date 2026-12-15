@@ -1,4 +1,3 @@
-import { config } from '../../config.js'
 import { ERROR_CODES } from './errors.js'
 import { runFormatGate } from './format-gate.js'
 import { EXTRACT_VARIANT } from './properties.js'
@@ -24,17 +23,7 @@ const codes = (result) => result.errors.map((error) => error.code)
 const TEMPLATE_1_0 = { name: 'bng-service', version: '1.0' }
 
 describe('runFormatGate', () => {
-  const flagAsSet = config.get('serviceTemplate.enabled')
-
-  afterEach(() => {
-    config.set('serviceTemplate.enabled', flagAsSet)
-  })
-
-  describe('with the service-template flag on', () => {
-    beforeEach(() => {
-      config.set('serviceTemplate.enabled', true)
-    })
-
+  describe('a BNG Service template file', () => {
     test('passes a valid file to the baseline endpoint, to be read from its Baseline tables', async () => {
       const result = await gate(EXTRACT_VARIANT.BASELINE)
 
@@ -113,17 +102,5 @@ describe('runFormatGate', () => {
         expect(result).not.toHaveProperty('readSource')
       }
     )
-  })
-
-  describe('with the service-template flag off', () => {
-    test('checks the file against the legacy template, with no read source', async () => {
-      config.set('serviceTemplate.enabled', false)
-
-      const result = await gate(EXTRACT_VARIANT.BASELINE)
-
-      expect(result.valid).toBe(false)
-      expect(codes(result)).toContain(ERROR_CODES.GPKG_MISSING_LAYER)
-      expect(result).not.toHaveProperty('readSource')
-    })
   })
 })

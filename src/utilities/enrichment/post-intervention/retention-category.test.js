@@ -2,11 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import {
   deriveRetentionCategory,
-  isLegacyLostLinear,
   isLostRetentionCategory,
   normaliseRetentionCategory,
-  resolveRetentionCategory,
-  withRootRetentionCategory
+  resolveRetentionCategory
 } from './retention-category.js'
 
 describe('retention-category', () => {
@@ -88,78 +86,5 @@ describe('retention-category', () => {
         baseline: { retentionCategory: 'Enhanced' }
       })
     ).toBe('Enhanced')
-  })
-
-  describe('isLegacyLostLinear', () => {
-    it('is true only for legacy features with baseline Lost and no top-level category', () => {
-      expect(
-        isLegacyLostLinear({ baseline: { retentionCategory: 'Lost' } })
-      ).toBe(true)
-      expect(
-        isLegacyLostLinear({ baseline: { retentionCategory: '4. Lost' } })
-      ).toBe(true)
-    })
-
-    it('is false once a top-level retentionCategory is present', () => {
-      expect(
-        isLegacyLostLinear({
-          retentionCategory: 'Created',
-          baseline: { retentionCategory: 'Lost' }
-        })
-      ).toBe(false)
-    })
-
-    it('is false for non-Lost or missing baseline retention', () => {
-      expect(
-        isLegacyLostLinear({ baseline: { retentionCategory: 'Retained' } })
-      ).toBe(false)
-      expect(isLegacyLostLinear({ baseline: {} })).toBe(false)
-      expect(isLegacyLostLinear({})).toBe(false)
-      expect(isLegacyLostLinear(null)).toBe(false)
-    })
-  })
-})
-
-describe('withRootRetentionCategory', () => {
-  it('moves a category stored only under baseline to the root', () => {
-    expect(
-      withRootRetentionCategory({
-        ref: 'A1',
-        baseline: {
-          type: 'Modified grassland',
-          retentionCategory: '2. Enhanced'
-        }
-      })
-    ).toEqual({
-      ref: 'A1',
-      retentionCategory: 'Enhanced',
-      baseline: { type: 'Modified grassland' }
-    })
-  })
-
-  it('leaves a feature that already has a root category as it is', () => {
-    const feature = {
-      retentionCategory: 'Retained',
-      baseline: { retentionCategory: 'Retained' }
-    }
-    expect(withRootRetentionCategory(feature)).toBe(feature)
-  })
-
-  it('leaves a legacy Lost row nested, where isLegacyLostLinear reads it', () => {
-    const feature = { baseline: { retentionCategory: 'Lost' } }
-    expect(withRootRetentionCategory(feature)).toBe(feature)
-    expect(isLegacyLostLinear(withRootRetentionCategory(feature))).toBe(true)
-  })
-
-  it.each([
-    ['no baseline', { ref: 'A1' }],
-    ['no nested category', { baseline: { type: 'Ditches' } }],
-    [
-      'an unknown nested category',
-      { baseline: { retentionCategory: 'Other' } }
-    ],
-    ['nothing at all', undefined]
-  ])('leaves a feature with %s as it is', (_label, feature) => {
-    expect(withRootRetentionCategory(feature)).toBe(feature)
   })
 })

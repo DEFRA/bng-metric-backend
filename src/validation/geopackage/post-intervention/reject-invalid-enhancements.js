@@ -7,7 +7,6 @@ import {
   resolveRetentionCategory
 } from '../../../utilities/enrichment/post-intervention/retention-category.js'
 import { NO_OP_LOGGER } from '../../../utilities/enrichment/shared/enrich-units-shared.js'
-import { isTemplateUpload } from '../../../utilities/enrichment/post-intervention/lineage-outcomes.js'
 import {
   ENHANCEMENT_RULE_LAYERS,
   checkFeatureEnhancement,
@@ -51,21 +50,16 @@ function applyInvalidTreeEnhancement(tree, rule) {
 }
 
 /** How each layer's enhancements are checked, and what an invalid one loses. */
-const ENHANCEMENT_CHECKS = Object.freeze(
-  ENHANCEMENT_RULE_LAYERS.map((layer) => ({
+/**
+ * Trees are checked too: their size, type and setting are their parent's
+ * (tree-lineage.js), so a tree enhances its condition alone.
+ */
+const ENHANCEMENT_CHECKS = Object.freeze([
+  ...ENHANCEMENT_RULE_LAYERS.map((layer) => ({
     layer,
     check: (feature) => checkFeatureEnhancement(layer, feature),
     reject: applyInvalidEnhancement
-  }))
-)
-
-/**
- * A BNG Service template upload's trees are checked too: their size, type and
- * setting are their parent's (tree-lineage.js), so a tree enhances its
- * condition alone. A legacy upload's trees are not.
- */
-const TEMPLATE_ENHANCEMENT_CHECKS = Object.freeze([
-  ...ENHANCEMENT_CHECKS,
+  })),
   {
     layer: 'trees',
     check: checkTreeEnhancement,
@@ -110,9 +104,8 @@ function rejectIfInvalid(
 /**
  * Check every enhanced area habitat, hedgerow and watercourse of an imported
  * post-intervention document against the enhancement rules, and null the
- * proposed attributes of each one that breaks them; and, for a BNG Service
- * template upload, every enhanced individual tree, nulling its Proposed
- * Condition only. Runs on import only, before enrichment, so a rejected
+ * proposed attributes of each one that breaks them; and every enhanced
+ * individual tree, nulling its Proposed Condition only. Runs on import only, before enrichment, so a rejected
  * enhancement is never priced. Mutates `document`.
  *
  * @param {object} document the post-intervention document
@@ -121,10 +114,7 @@ function rejectIfInvalid(
  */
 export function rejectInvalidEnhancements(document, logger = NO_OP_LOGGER) {
   let rejected = 0
-  const checks = isTemplateUpload(document)
-    ? TEMPLATE_ENHANCEMENT_CHECKS
-    : ENHANCEMENT_CHECKS
-  for (const layerCheck of checks) {
+  for (const layerCheck of ENHANCEMENT_CHECKS) {
     for (const feature of document?.[layerCheck.layer] ?? []) {
       if (rejectIfInvalid(feature, layerCheck, logger)) {
         rejected += 1

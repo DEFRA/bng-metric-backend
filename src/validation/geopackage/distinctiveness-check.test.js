@@ -132,22 +132,6 @@ describe('checkHabitatDistinctiveness — feature label and property fallbacks',
     const err = checkHabitatDistinctiveness(layers)
     expect(err.message).toMatch(/feature #0/)
   })
-
-  it('accepts underscored Baseline_Habitat_Type property names', () => {
-    const layers = {
-      areas: [
-        {
-          properties: {
-            Baseline_Habitat_Type: HABITAT_HIGH,
-            Parcel_Ref: 'PR-U'
-          }
-        }
-      ]
-    }
-    const err = checkHabitatDistinctiveness(layers)
-    expect(err).not.toBeNull()
-    expect(err.details.sample[0].feature_ref).toBe('PR-U')
-  })
 })
 
 describe('checkHabitatDistinctiveness — real GeoPackage column layout', () => {
@@ -229,8 +213,8 @@ describe('checkHabitatDistinctiveness — hedgerow and watercourse layers', () =
       watercourses: [
         {
           properties: {
-            Baseline_River_Type: 'Other rivers and streams', // High
-            Parcel_Ref: 'WC-2'
+            'Baseline River Type': 'Other rivers and streams', // High
+            'Parcel Ref': 'WC-2'
           }
         }
       ]

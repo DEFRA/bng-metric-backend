@@ -193,10 +193,7 @@ the page to account for them. Each layer is described once, in `pdf/listed-layer
 and both layouts draw from it, so they cannot drift apart on what they list. A tree's
 thumbnail is its point among the parcels; its row adds **Tree size** (Small, Medium,
 Large or Very large) and **Number of trees**, and gives its size to four decimal places,
-as a Small tree is 0.0041 ha. A row is one tree point. In the BNG Service template that
-is one tree; in the legacy template its Count can make it several, and its size is then
-the size class's area times the count, so the count is shown beside the size class, as the
-tree details screens show it (a blank Count is one tree). The side is the parcels' rule:
+as a Small tree is 0.0041 ha. A row is one tree point, and each point is one tree. The side is the parcels' rule:
 the post-intervention trees where the project has them, otherwise the baseline ones.
 
 |                  | `table` (default)                  | `cards`                                     |

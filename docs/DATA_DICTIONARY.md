@@ -24,14 +24,6 @@ The output is committed to the repo so it is reviewable in PRs:
 - [`data-dictionary/data-dictionary.md`](../data-dictionary/data-dictionary.md) — human-readable
 - [`data-dictionary/data-dictionary.json`](../data-dictionary/data-dictionary.json) — machine-readable
 
-While the service-template flag lets either GeoPackage template be uploaded,
-each JSON field says which template's uploads fill it: tag the Joi field with
-`.meta(BNG_SERVICE_ONLY)` or `.meta(LEGACY_ONLY)` from
-`src/validation/template-applicability.js`, or leave it untagged when both do.
-A field under a tagged one takes its tag. The warehouse ERD shows the same
-column. `src/validation/template-applicability.test.js` uploads a file of each
-template and fails when one fills a field tagged for the other.
-
 ## The BNG Service template field mapping
 
 Beside the dictionary, `npm run data-dictionary` writes the **template field

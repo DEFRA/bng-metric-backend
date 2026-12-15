@@ -151,19 +151,10 @@ read from an environment variable and **off by default in every environment**.
 It is set per environment in cdp-app-config, so turning it on needs no release.
 Read it where it is used, with `config.get(...)`, so a test can set it.
 
-The tests run once per state of each flag, and both runs must pass on every
-change: the flag-off run is the existing check, and the flag-on run is a second
-check named after the flag.
-
-| Flag                       | Config key                | What it does                                                                                    |
-| :------------------------- | :------------------------ | :---------------------------------------------------------------------------------------------- |
-| `SERVICE_TEMPLATE_ENABLED` | `serviceTemplate.enabled` | Take uploads in the BNG Service template and refuse the legacy template. Off takes legacy only. |
-
-To run the tests with a flag on locally:
-
-```bash
-SERVICE_TEMPLATE_ENABLED=true npm test
-```
+There are no feature flags at present. When one is added, the tests run once
+per state of the flag, and both runs must pass on every change: the flag-off
+run is the existing check, and the flag-on run is a second check named after
+the flag.
 
 ## API endpoints
 
@@ -194,7 +185,6 @@ validation failure.
 | `VALIDATION_ADMISSION_LIMIT`          |      64 | Requests in flight at once. Reserved, so a burst cannot race it.   |
 | `VALIDATION_WORKER_TIMEOUT_MS`        |    5000 | Per-job budget; the worker is terminated on overrun.               |
 | `VALIDATION_QUEUE_WAIT_LIMIT_MS`      |    5000 | Longest a job may wait to start before it is refused.              |
-| `VALIDATION_MAX_FEATURE_COUNT`        |   25000 | Features the gate accepts. Bigger files cannot finish in time.     |
 | `VALIDATION_PARSE_BUDGET_BYTES`       |  550 MB | Heap rationed across files parsed at once. **The primary shed.**   |
 | `VALIDATION_BUSY_RETRY_AFTER_SECONDS` |       5 | `Retry-After` on the 503; the frontend honours it.                 |
 | `VALIDATION_MAX_RSS_BYTES`            | Derived | RSS above which new requests (not `/health`) get a 503. See below. |

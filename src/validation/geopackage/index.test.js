@@ -3,8 +3,7 @@ import { describe, it, expect } from 'vitest'
 import { validateGeoPackageLayers } from './index.js'
 
 // Behaviour is covered by integration-tests/geometry-validate-baseline-layers.test.js
-// (the rule-by-rule spec) and geometry-verdict-regression.test.js (the whole
-// example-files corpus). This file just guards the API contract.
+// (the rule-by-rule spec). This file just guards the API contract.
 
 describe('validateGeoPackageLayers', () => {
   // The worker parses the GeoPackage itself rather than being handed a clone of

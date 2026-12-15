@@ -260,8 +260,7 @@ describe('project JSONB data-dictionary coverage', () => {
     expect(document.habitats[0]).toEqual(
       expect.objectContaining({
         type: 'Lowland meadows',
-        strategicSignificance: 'High',
-        rawDistinctiveness: 'High'
+        strategicSignificance: 'High'
       })
     )
 

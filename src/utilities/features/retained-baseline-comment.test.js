@@ -10,9 +10,6 @@ import {
 const BASELINE_ID = 'aa0e8400-e29b-41d4-a716-446655440010'
 const OTHER_BASELINE_ID = 'aa0e8400-e29b-41d4-a716-446655440011'
 
-const LEGACY = { templateUpload: false }
-const TEMPLATE = { templateUpload: true }
-
 function baselineHabitat(overrides = {}) {
   return {
     featureId: BASELINE_ID,
@@ -56,98 +53,6 @@ describe('sharesBaselineComment', () => {
 })
 
 describe('retainedBaselineComment', () => {
-  describe('a legacy upload, joined by ref', () => {
-    test('reads the comment of the baseline feature carrying the row’s ref', () => {
-      expect(
-        retainedBaselineComment(
-          retainedRow(),
-          'habitats',
-          [baselineHabitat()],
-          LEGACY
-        )
-      ).toBe('The baseline comment')
-    })
-
-    test('matches a ref the baseline holds with surrounding spaces', () => {
-      expect(
-        retainedBaselineComment(
-          retainedRow(),
-          'habitats',
-          [baselineHabitat({ ref: ' A1 ' })],
-          LEGACY
-        )
-      ).toBe('The baseline comment')
-    })
-
-    test('keeps the line breaks the comment was saved with', () => {
-      expect(
-        retainedBaselineComment(
-          retainedRow(),
-          'habitats',
-          [baselineHabitat({ comment: 'One\nTwo' })],
-          LEGACY
-        )
-      ).toBe('One\nTwo')
-    })
-
-    test('picks the parcel the row’s imported values describe where a ref is shared', () => {
-      const baseline = [
-        baselineHabitat({
-          featureId: OTHER_BASELINE_ID,
-          condition: 'Good',
-          comment: 'Another parcel'
-        }),
-        baselineHabitat()
-      ]
-
-      expect(
-        retainedBaselineComment(retainedRow(), 'habitats', baseline, LEGACY)
-      ).toBe('The baseline comment')
-    })
-
-    test('is null where the shared ref’s parcels cannot be told apart', () => {
-      const baseline = [
-        baselineHabitat({ featureId: OTHER_BASELINE_ID, comment: 'Another' }),
-        baselineHabitat()
-      ]
-
-      expect(
-        retainedBaselineComment(retainedRow(), 'habitats', baseline, LEGACY)
-      ).toBeNull()
-    })
-
-    test('is null when no baseline feature carries the ref', () => {
-      expect(
-        retainedBaselineComment(
-          retainedRow({ ref: 'Z9' }),
-          'habitats',
-          [baselineHabitat()],
-          LEGACY
-        )
-      ).toBeNull()
-    })
-
-    test('is null when the baseline feature has no comment', () => {
-      expect(
-        retainedBaselineComment(
-          retainedRow(),
-          'habitats',
-          [baselineHabitat({ comment: null })],
-          LEGACY
-        )
-      ).toBeNull()
-    })
-
-    test.each([null, undefined])(
-      'is null when the baseline has no such layer (%s)',
-      (features) => {
-        expect(
-          retainedBaselineComment(retainedRow(), 'hedgerows', features, LEGACY)
-        ).toBeNull()
-      }
-    )
-  })
-
   describe('a BNG Service template upload, joined by parent', () => {
     test('reads the named parent’s comment whatever the refs', () => {
       const row = retainedRow({
@@ -157,30 +62,20 @@ describe('retainedBaselineComment', () => {
       })
 
       expect(
-        retainedBaselineComment(
-          row,
-          'verticalHabitats',
-          [
-            baselineHabitat({
-              featureId: OTHER_BASELINE_ID,
-              ref: 'PI-ref',
-              comment: 'Shares the row’s ref only'
-            }),
-            baselineHabitat({ ref: 'Baseline-ref' })
-          ],
-          TEMPLATE
-        )
+        retainedBaselineComment(row, 'verticalHabitats', [
+          baselineHabitat({
+            featureId: OTHER_BASELINE_ID,
+            ref: 'PI-ref',
+            comment: 'Shares the row’s ref only'
+          }),
+          baselineHabitat({ ref: 'Baseline-ref' })
+        ])
       ).toBe('The baseline comment')
     })
 
     test('is null when the row names no parent, even if a ref matches', () => {
       expect(
-        retainedBaselineComment(
-          retainedRow(),
-          'habitats',
-          [baselineHabitat()],
-          TEMPLATE
-        )
+        retainedBaselineComment(retainedRow(), 'habitats', [baselineHabitat()])
       ).toBeNull()
     })
 
@@ -189,8 +84,7 @@ describe('retainedBaselineComment', () => {
         retainedBaselineComment(
           retainedRow({ parentFeatureId: OTHER_BASELINE_ID }),
           'habitats',
-          [baselineHabitat()],
-          TEMPLATE
+          [baselineHabitat()]
         )
       ).toBeNull()
     })

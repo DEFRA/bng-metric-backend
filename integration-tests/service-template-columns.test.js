@@ -2,9 +2,8 @@ import { copyFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import Database from 'better-sqlite3'
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { describe, afterAll, beforeAll, expect, it } from 'vitest'
 
-import { describeServiceTemplate } from '../test/helpers/template-mode.js'
 import { parseProposedAdvanceDelayYears } from '../src/validation/geopackage/post-intervention/extract-post-intervention-sub-objects.js'
 import { ERROR_CODES } from '../src/validation/geopackage/errors.js'
 import { TEMPLATE_MAPPING_1_0 } from '../src/validation/geopackage/service-template/template-mapping.js'
@@ -183,182 +182,178 @@ function withDroppedColumnsChanged() {
   return filePath
 }
 
-describeServiceTemplate(
-  'BNG Service template, every column of every habitat table — with the service-template flag on',
-  () => {
-    let stored
-    beforeAll(async () => {
-      stored = await uploadCombined('Service template every column')
-    })
+describe('BNG Service template, every column of every habitat table — with the service-template flag on', () => {
+  let stored
+  beforeAll(async () => {
+    stored = await uploadCombined('Service template every column')
+  })
 
-    it.each(
-      LAYERS.flatMap((layer) => STAGES.map((stage) => [...layer, ...stage]))
-    )(
-      'keeps each %s column the mapping reads, under its own name with the file’s value, and drops the rest (%s, %s)',
-      (logical, documentKey, stage, documentName) => {
-        const { table, columns } = TEMPLATE_MAPPING_1_0[logical]
-        const rows = rowsOf(fixturePath(EVERY_COLUMN), table(stage))
-        const features = byFid(stored[documentName][documentKey])
-        expect(features.size).toBe(rows.length)
-        for (const row of rows) {
-          const { properties } = features.get(row.fid)
-          for (const column of Object.keys(row)) {
-            if (column === GEOMETRY_COLUMN || column === FID) {
-              continue
-            }
-            // Every column of the table has a decision in the mapping.
-            expect(columns.has(column), `${table(stage)}: ${column}`).toBe(true)
-            const target = columns.get(column)
-            if (target === null) {
+  it.each(
+    LAYERS.flatMap((layer) => STAGES.map((stage) => [...layer, ...stage]))
+  )(
+    'keeps each %s column the mapping reads, under its own name with the file’s value, and drops the rest (%s, %s)',
+    (logical, documentKey, stage, documentName) => {
+      const { table, columns } = TEMPLATE_MAPPING_1_0[logical]
+      const rows = rowsOf(fixturePath(EVERY_COLUMN), table(stage))
+      const features = byFid(stored[documentName][documentKey])
+      expect(features.size).toBe(rows.length)
+      for (const row of rows) {
+        const { properties } = features.get(row.fid)
+        for (const column of Object.keys(row)) {
+          if (column === GEOMETRY_COLUMN || column === FID) {
+            continue
+          }
+          // Every column of the table has a decision in the mapping.
+          expect(columns.has(column), `${table(stage)}: ${column}`).toBe(true)
+          const target = columns.get(column)
+          if (target === null) {
+            expect(properties, `${table(stage)}: ${column}`).not.toHaveProperty(
+              [column]
+            )
+          } else {
+            // Kept under the template's own name, even when the pipeline
+            // reads it under another, as Habitat Ref is read as Parcel Ref.
+            expect(
+              properties[column],
+              `${table(stage)} fid ${row.fid}: ${column}`
+            ).toEqual(asKept(column, row))
+            if (target !== column) {
               expect(
                 properties,
-                `${table(stage)}: ${column}`
-              ).not.toHaveProperty([column])
-            } else {
-              // Kept under the template's own name, even when the pipeline
-              // reads it under another, as Habitat Ref is read as Parcel Ref.
-              expect(
-                properties[column],
-                `${table(stage)} fid ${row.fid}: ${column}`
-              ).toEqual(asKept(column, row))
-              if (target !== column) {
-                expect(
-                  properties,
-                  `${table(stage)}: ${column} read as ${target}`
-                ).not.toHaveProperty([target])
-              }
+                `${table(stage)}: ${column} read as ${target}`
+              ).not.toHaveProperty([target])
             }
           }
         }
       }
+    }
+  )
+
+  it('stores nothing that changes when the columns it drops change', async () => {
+    const changed = await uploadCombined(
+      'Service template dropped columns changed',
+      withDroppedColumnsChanged()
     )
 
-    it('stores nothing that changes when the columns it drops change', async () => {
-      const changed = await uploadCombined(
-        'Service template dropped columns changed',
-        withDroppedColumnsChanged()
+    expect(contents(changed)).toEqual(contents(stored))
+  })
+
+  // A Created or Enhanced habitat is priced once its timing is known: in
+  // years, with a blank column read as 0 (BMD-1207), whether it is the one
+  // the template greys out or both. It is saved Incomplete, for the user
+  // to finish, when a column holds text other than 30+ (BMD-1083).
+  it('prices every post-intervention habitat whose timing is known', () => {
+    for (const [, documentKey] of LAYERS) {
+      for (const feature of stored.postIntervention[documentKey]) {
+        const columns =
+          documentKey === 'trees'
+            ? [TREE_ADVANCE, TREE_DELAY]
+            : [ADVANCE, DELAY]
+        const timing = columns.map((c) => feature.properties[c])
+        const known =
+          !USES_TIMING.has(feature.retentionCategory) || timing.every(isYears)
+        expect(
+          feature.status,
+          `${documentKey} ${feature.ref}: ${timing.join(', ')}`
+        ).toBe(known ? 'Complete' : 'Incomplete')
+      }
+    }
+  })
+
+  it('prices Low and High strategic significance on every post-intervention layer with the metric’s multipliers', () => {
+    for (const [, documentKey] of LAYERS) {
+      const features = stored.postIntervention[documentKey].filter(
+        ({ status }) => status === 'Complete'
       )
-
-      expect(contents(changed)).toEqual(contents(stored))
-    })
-
-    // A Created or Enhanced habitat is priced once its timing is known: in
-    // years, with a blank column read as 0 (BMD-1207), whether it is the one
-    // the template greys out or both. It is saved Incomplete, for the user
-    // to finish, when a column holds text other than 30+ (BMD-1083).
-    it('prices every post-intervention habitat whose timing is known', () => {
-      for (const [, documentKey] of LAYERS) {
-        for (const feature of stored.postIntervention[documentKey]) {
-          const columns =
-            documentKey === 'trees'
-              ? [TREE_ADVANCE, TREE_DELAY]
-              : [ADVANCE, DELAY]
-          const timing = columns.map((c) => feature.properties[c])
-          const known =
-            !USES_TIMING.has(feature.retentionCategory) || timing.every(isYears)
-          expect(
-            feature.status,
-            `${documentKey} ${feature.ref}: ${timing.join(', ')}`
-          ).toBe(known ? 'Complete' : 'Incomplete')
-        }
-      }
-    })
-
-    it('prices Low and High strategic significance on every post-intervention layer with the metric’s multipliers', () => {
-      for (const [, documentKey] of LAYERS) {
-        const features = stored.postIntervention[documentKey].filter(
-          ({ status }) => status === 'Complete'
-        )
-        const seen = new Set()
-        for (const feature of features) {
-          const recorded = feature.properties[PROPOSED_SIGNIFICANCE]
-          seen.add(recorded)
-          expect(feature.proposed.strategicSignificanceScore, documentKey).toBe(
-            MULTIPLIERS[recorded]
-          )
-        }
-        expect([...seen].sort(), documentKey).toEqual(['High', 'Low'])
-      }
-    })
-
-    it('reads the Red Line Boundary for its geometry alone', () => {
-      for (const [, documentName] of STAGES) {
-        const document = stored[documentName]
-        expect(document.redLine.properties).toEqual({ fid: 1 })
-        expect(JSON.stringify(document.redLine)).not.toContain(
-          'Oakwood Regional Development'
+      const seen = new Set()
+      for (const feature of features) {
+        const recorded = feature.properties[PROPOSED_SIGNIFICANCE]
+        seen.add(recorded)
+        expect(feature.proposed.strategicSignificanceScore, documentKey).toBe(
+          MULTIPLIERS[recorded]
         )
       }
-    })
+      expect([...seen].sort(), documentKey).toEqual(['High', 'Low'])
+    }
+  })
 
-    it('reads every tree, at both stages, sized by the tree helper’s area for its size class and priced', () => {
-      // The Metric User Guide's Table 15, in square metres; the file has no
-      // Count column, so each point is one tree.
-      const squareMetres = {
-        Small: 41,
-        Medium: 163,
-        Large: 366,
-        'Very large': 765
-      }
-      for (const [, documentName] of STAGES) {
-        const trees = stored[documentName].trees
-        expect(trees.length, documentName).toBeGreaterThan(0)
-        for (const tree of trees) {
-          const size = tree.proposed?.treeSize ?? tree.treeSize
-          expect(tree.sizeSquareMetres, tree.ref).toBe(squareMetres[size])
-          expect(tree.irreplaceable, tree.ref).toBe(false)
-          expect(tree.status, tree.ref).toBe('Complete')
-          expect(tree.units, tree.ref).toBeGreaterThan(0)
-        }
-      }
-      const linked = stored.postIntervention.trees.filter(
-        (tree) => tree.retentionCategory !== 'Created'
+  it('reads the Red Line Boundary for its geometry alone', () => {
+    for (const [, documentName] of STAGES) {
+      const document = stored[documentName]
+      expect(document.redLine.properties).toEqual({ fid: 1 })
+      expect(JSON.stringify(document.redLine)).not.toContain(
+        'Oakwood Regional Development'
       )
-      expect(linked.every((tree) => tree.parentFeatureId)).toBe(true)
-    })
+    }
+  })
 
-    it('reads each area habitat’s Irreplaceable Habitat, at both stages', () => {
-      for (const [, documentName] of STAGES) {
-        for (const habitat of stored[documentName].habitats) {
-          expect(habitat.irreplaceable, habitat.ref).toBe(false)
-        }
+  it('reads every tree, at both stages, sized by the tree helper’s area for its size class and priced', () => {
+    // The Metric User Guide's Table 15, in square metres; the file has no
+    // Count column, so each point is one tree.
+    const squareMetres = {
+      Small: 41,
+      Medium: 163,
+      Large: 366,
+      'Very large': 765
+    }
+    for (const [, documentName] of STAGES) {
+      const trees = stored[documentName].trees
+      expect(trees.length, documentName).toBeGreaterThan(0)
+      for (const tree of trees) {
+        const size = tree.proposed?.treeSize ?? tree.treeSize
+        expect(tree.sizeSquareMetres, tree.ref).toBe(squareMetres[size])
+        expect(tree.irreplaceable, tree.ref).toBe(false)
+        expect(tree.status, tree.ref).toBe('Complete')
+        expect(tree.units, tree.ref).toBeGreaterThan(0)
       }
-    })
+    }
+    const linked = stored.postIntervention.trees.filter(
+      (tree) => tree.retentionCategory !== 'Created'
+    )
+    expect(linked.every((tree) => tree.parentFeatureId)).toBe(true)
+  })
 
-    it('refuses a file with an area habitat marked irreplaceable, and stores nothing', async () => {
-      const project = await createProject('Service template irreplaceable')
-      const fixture = 'service-template/irreplaceable-area-habitat.gpkg'
+  it('reads each area habitat’s Irreplaceable Habitat, at both stages', () => {
+    for (const [, documentName] of STAGES) {
+      for (const habitat of stored[documentName].habitats) {
+        expect(habitat.irreplaceable, habitat.ref).toBe(false)
+      }
+    }
+  })
 
-      const res = await callPostInterventionValidate(
-        await uploadFixture(fixture),
-        { projectId: project.id }
-      )
+  it('refuses a file with an area habitat marked irreplaceable, and stores nothing', async () => {
+    const project = await createProject('Service template irreplaceable')
+    const fixture = 'service-template/irreplaceable-area-habitat.gpkg'
 
-      expect(res.result.valid).toBe(false)
-      expect(res.result.errors).toContainEqual(
-        expect.objectContaining({
-          code: ERROR_CODES.IRREPLACEABLE_HABITAT,
-          details: expect.objectContaining({
-            sample: expect.arrayContaining([
-              expect.objectContaining({
-                layer: 'areas',
-                habitat_type: expect.any(String)
-              })
-            ])
-          })
+    const res = await callPostInterventionValidate(
+      await uploadFixture(fixture),
+      { projectId: project.id }
+    )
+
+    expect(res.result.valid).toBe(false)
+    expect(res.result.errors).toContainEqual(
+      expect.objectContaining({
+        code: ERROR_CODES.IRREPLACEABLE_HABITAT,
+        details: expect.objectContaining({
+          sample: expect.arrayContaining([
+            expect.objectContaining({
+              layer: 'areas',
+              habitat_type: expect.any(String)
+            })
+          ])
         })
-      )
-      const stored = await fetchProject(project.id)
-      expect(stored.baseline).toBeUndefined()
-      expect(stored.postIntervention).toBeUndefined()
-    })
+      })
+    )
+    const stored = await fetchProject(project.id)
+    expect(stored.baseline).toBeUndefined()
+    expect(stored.postIntervention).toBeUndefined()
+  })
 
-    it('accepts a Habitat Ref that repeats, keeping each row as its own habitat', () => {
-      const shared = stored.postIntervention.habitats.filter(
-        ({ ref }) => ref === 'H003'
-      )
-      expect(shared).toHaveLength(2)
-      expect(new Set(shared.map(({ featureId }) => featureId)).size).toBe(2)
-    })
-  }
-)
+  it('accepts a Habitat Ref that repeats, keeping each row as its own habitat', () => {
+    const shared = stored.postIntervention.habitats.filter(
+      ({ ref }) => ref === 'H003'
+    )
+    expect(shared).toHaveLength(2)
+    expect(new Set(shared.map(({ featureId }) => featureId)).size).toBe(2)
+  })
+})

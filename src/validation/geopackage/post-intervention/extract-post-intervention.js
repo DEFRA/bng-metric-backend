@@ -8,7 +8,7 @@ import {
   PROPOSED_PROP_KEYS,
   pickProp
 } from '../properties.js'
-import { commentForPostIntervention } from '../comment-check.js'
+import { importedComment } from '../comment-check.js'
 import { cleanHabitatRef } from '../habitat-ref-check.js'
 import {
   postInterventionAreaStatus,
@@ -100,7 +100,7 @@ function buildPostInterventionFeature(
   }
 }
 
-function buildPostInterventionHabitat(feature, template) {
+function buildPostInterventionHabitat(feature) {
   return buildPostInterventionFeature(
     feature,
     (featureId, ref, props) => ({
@@ -108,7 +108,7 @@ function buildPostInterventionHabitat(feature, template) {
       ref,
       ...parentUuidField(props),
       retentionCategory: retentionCategoryFromProps(props),
-      comment: commentForPostIntervention(props, { template }),
+      comment: importedComment(props),
       ...irreplaceableField(props),
       area: null,
       sizeSquareMetres: null,
@@ -129,13 +129,13 @@ function buildPostInterventionHabitat(feature, template) {
  * from its parent's
  * when part of a structure is kept.
  */
-function buildPostInterventionVerticalHabitat(feature, template) {
-  const built = buildPostInterventionHabitat(feature, template)
+function buildPostInterventionVerticalHabitat(feature) {
+  const built = buildPostInterventionHabitat(feature)
   Object.assign(built.document, verticalAreaFields(feature.properties))
   return built
 }
 
-function buildPostInterventionHedgerow(feature, template) {
+function buildPostInterventionHedgerow(feature) {
   return buildPostInterventionFeature(
     feature,
     (featureId, ref, props) => ({
@@ -143,7 +143,7 @@ function buildPostInterventionHedgerow(feature, template) {
       ref,
       ...parentUuidField(props),
       retentionCategory: retentionCategoryFromProps(props),
-      comment: commentForPostIntervention(props, { template }),
+      comment: importedComment(props),
       length: null,
       sizeMetres: null,
       units: null,
@@ -182,7 +182,7 @@ function buildWatercourseEncroachmentFields(
   }
 }
 
-function buildPostInterventionWatercourse(feature, template) {
+function buildPostInterventionWatercourse(feature) {
   return buildPostInterventionFeature(
     feature,
     (featureId, ref, props) => {
@@ -202,7 +202,7 @@ function buildPostInterventionWatercourse(feature, template) {
         ref,
         ...parentUuidField(props),
         retentionCategory: retentionCategoryFromProps(props),
-        comment: commentForPostIntervention(props, { template }),
+        comment: importedComment(props),
         length: null,
         sizeMetres: null,
         units: null,
@@ -313,34 +313,24 @@ export function filterLostPostInterventionLayers(layers) {
 export function extractPostIntervention(layers, meta = {}) {
   const filteredLayers = filterLostPostInterventionLayers(layers)
   const redLine = buildRedLine(filteredLayers.redline)
-  const template = Boolean(meta.template)
   const habitats = splitFeatures(
     filteredLayers.areas ?? [],
-    buildPostInterventionHabitat,
-    template
+    buildPostInterventionHabitat
   )
   const hedgerows = splitFeatures(
     filteredLayers.hedgerows ?? [],
-    buildPostInterventionHedgerow,
-    template
+    buildPostInterventionHedgerow
   )
   const watercourses = splitFeatures(
     filteredLayers.watercourses ?? [],
-    buildPostInterventionWatercourse,
-    template
+    buildPostInterventionWatercourse
   )
   const trees = splitFeatures(filteredLayers.trees ?? [], (feature) =>
-    buildPostInterventionTree(
-      feature,
-      initParsedFeature,
-      buildGeometryRow,
-      template
-    )
+    buildPostInterventionTree(feature, initParsedFeature, buildGeometryRow)
   )
   const verticalHabitats = splitFeatures(
     filteredLayers.verticalHabitats ?? [],
-    buildPostInterventionVerticalHabitat,
-    template
+    buildPostInterventionVerticalHabitat
   )
 
   const habitatSizesSummary = meta.habitatSizes

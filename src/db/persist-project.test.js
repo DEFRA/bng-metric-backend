@@ -388,7 +388,6 @@ const validPostInterventionTree = {
   featureId: FEATURE_ID,
   ref: 'T1',
   retentionCategory: 'Created',
-  count: 1,
   area: 41,
   sizeSquareMetres: 41,
   units: 0.1,

@@ -505,13 +505,6 @@ describe('PUT /projects/{projectId}/post-intervention/trees/{featureId}', () => 
     expect(setProjectFeature).not.toHaveBeenCalled()
   })
 
-  test('refuses a legacy upload’s Created tree a new size class, and writes nothing', async () => {
-    await expect(put({ ...edits, treeSize: 'Large' })).rejects.toMatchObject({
-      output: { statusCode: 400 }
-    })
-    expect(setProjectFeature).not.toHaveBeenCalled()
-  })
-
   test('saves the tree re-priced as an Urban tree', async () => {
     const saved = await put(edits)
 

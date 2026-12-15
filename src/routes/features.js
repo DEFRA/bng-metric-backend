@@ -18,7 +18,6 @@ import {
 import { listRenamedRefs } from '../utilities/features/renamed-refs.js'
 import { outOfScopeDistinctivenessError } from './out-of-scope-error.js'
 import { featureNotEditableError } from './feature-not-editable-error.js'
-import { refInUseError } from './ref-in-use-error.js'
 import {
   featureEditPayload,
   projectFeatureIdParams,
@@ -27,14 +26,12 @@ import {
 import {
   baselineLayerColumns,
   featureByIdColumns,
-  postInterventionTemplateColumn,
   readFeatureMatch
 } from '../db/project-features.js'
 import {
   retainedBaselineComment,
   sharesBaselineComment
 } from '../utilities/features/retained-baseline-comment.js'
-import { isTemplateUpload } from '../utilities/enrichment/post-intervention/lineage-outcomes.js'
 
 /**
  * @openapi
@@ -106,10 +103,10 @@ import { isTemplateUpload } from '../utilities/enrichment/post-intervention/line
  *                   type: string
  *                   nullable: true
  *                   description: |
- *                     Present for a Retained feature only. The joined
+ *                     Present for a Retained feature only. The linked
  *                     baseline feature's comment, with line breaks as LF;
- *                     null when it has none, or when no single baseline
- *                     feature can be identified as the row's parcel.
+ *                     null when it has none, or when the baseline holds no
+ *                     parent for the row.
  *       404:
  *         description: Project or feature not found
  */
@@ -118,22 +115,17 @@ import { isTemplateUpload } from '../utilities/enrichment/post-intervention/line
  * parcel's (BMD-1187). Reads only the feature's own baseline layer.
  *
  * @param {import('@hapi/hapi').Request} request
- * @param {{ projectId: string, found: { key: string, feature: object }, templateUpload: boolean }} params
+ * @param {{ projectId: string, found: { key: string, feature: object } }} params
  * @returns {Promise<string | null>}
  */
-async function readRetainedBaselineComment(
-  request,
-  { projectId, found, templateUpload }
-) {
+async function readRetainedBaselineComment(request, { projectId, found }) {
   const rows = await request.drizzle
     .select(baselineLayerColumns({ layer: found.key }))
     .from(projects)
     .where(
       and(eq(projects.id, projectId), visibleToUser(request.auth.credentials))
     )
-  return retainedBaselineComment(found.feature, found.key, rows[0]?.features, {
-    templateUpload
-  })
+  return retainedBaselineComment(found.feature, found.key, rows[0]?.features)
 }
 
 /**
@@ -163,9 +155,6 @@ function createGetFeatureRoute({
       // still returns a row when it holds no such feature, which is what keeps
       // the two 404s apart.
       const columns = featureByIdColumns({ documentKey, featureId })
-      if (withBaselineComment) {
-        columns.template = postInterventionTemplateColumn()
-      }
       const rows = await request.drizzle
         .select(columns)
         .from(projects)
@@ -185,8 +174,7 @@ function createGetFeatureRoute({
       if (withBaselineComment && sharesBaselineComment(found.feature)) {
         response.baselineComment = await readRetainedBaselineComment(request, {
           projectId,
-          found,
-          templateUpload: isTemplateUpload({ template: rows[0].template })
+          found
         })
       }
       return response
@@ -234,15 +222,10 @@ const getPostInterventionFeature = createGetFeatureRoute({
  *
  *       `ref` is optional; leaving it out keeps the stored reference. When
  *       sent it is trimmed, and a blank or whitespace-only value, one that is
- *       not valid UTF-8, or one longer than 99 characters is a 400. On a
- *       legacy upload, renaming onto a reference another baseline habitat in
- *       the same layer already carries (hedgerows and watercourses count as
- *       one layer) is a 422 with code HABITAT_REF_IN_USE, because its
- *       post-intervention rows are joined to the baseline by reference. A BNG
- *       Service template upload joins them by id, so there a reference need
- *       not be unique (BMD-1180 AC7). A renamed reference is carried onto the
- *       post-intervention rows joined to the feature, and onto the stored
- *       geometry rows.
+ *       not valid UTF-8, or one longer than 99 characters is a 400.
+ *       Post-intervention rows are linked to the baseline by id, so a
+ *       reference need not be unique (BMD-1180 AC7). A renamed reference is
+ *       carried onto the stored geometry rows.
  *     parameters:
  *       - $ref: '#/components/parameters/ProjectId'
  *       - $ref: '#/components/parameters/FeatureId'
@@ -255,7 +238,7 @@ const getPostInterventionFeature = createGetFeatureRoute({
  *             properties:
  *               ref:
  *                 type: string
- *                 description: Habitat reference (Parcel Ref)
+ *                 description: Habitat reference (Habitat Ref)
  *               broadType:
  *                 type: string
  *                 nullable: true
@@ -297,11 +280,11 @@ const getPostInterventionFeature = createGetFeatureRoute({
  *       200:
  *         description: Returns the updated feature with its type
  *       400:
- *         description: Invalid payload (e.g. a blank habitat reference), or the edit is not supported for that feature type (e.g. a change that would make a baseline tree a habitat other than an Urban tree or a Rural tree, or a new size class for a legacy upload's tree)
+ *         description: Invalid payload (e.g. a blank habitat reference), or the edit is not supported for that feature type (e.g. a change that would make a baseline tree a habitat other than an Urban tree or a Rural tree)
  *       404:
  *         description: Project or feature not found
  *       422:
- *         description: Habitat distinctiveness is out of scope for the BNG Beta service (High / V.High) (code HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE), or, on a legacy upload, the new reference is already used by another habitat in the same layer (code HABITAT_REF_IN_USE)
+ *         description: Habitat distinctiveness is out of scope for the BNG Beta service (High / V.High) (code HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE)
  *       409:
  *         description: Another edit for this project is in progress
  */
@@ -338,19 +321,9 @@ const updateFeature = {
  *       The reference is trimmed, and a blank or whitespace-only value, one
  *       that is not valid UTF-8, or one longer than 99 characters is a 400.
  *
- *       A Retained habitat is joined to its baseline parcel by reference, so
- *       the rename is made to that parcel and carried onto every
- *       post-intervention row joined to it, as a baseline rename is
- *       (BMD-1061). On a legacy upload that rename is refused with a 422
- *       (code HABITAT_REF_IN_USE) when another baseline habitat in the same
- *       layer already carries the new reference (hedgerows and watercourses
- *       count as one layer), as a baseline rename is.
- *
- *       A BNG Service template habitat, which is linked to its parent by id,
- *       or one whose baseline parcel cannot be told apart is renamed alone.
- *       Renaming such a habitat onto a parcel's reference joins it to that
- *       parcel, which is how a mistyped reference is repaired. The stored
- *       geometry rows follow.
+ *       A Retained habitat is linked to its baseline parent by id, so it is
+ *       renamed alone and its baseline parcel keeps its own reference. The
+ *       stored geometry rows follow.
  *     parameters:
  *       - $ref: '#/components/parameters/ProjectId'
  *       - $ref: '#/components/parameters/FeatureId'
@@ -364,7 +337,7 @@ const updateFeature = {
  *             properties:
  *               ref:
  *                 type: string
- *                 description: Habitat reference (Parcel Ref)
+ *                 description: Habitat reference (Habitat Ref)
  *     responses:
  *       200:
  *         description: Returns the renamed post-intervention feature with its type
@@ -372,8 +345,6 @@ const updateFeature = {
  *         description: Invalid payload (e.g. a blank habitat reference), or the feature is not a Retained area habitat, tree, hedgerow or watercourse
  *       404:
  *         description: Project or feature not found
- *       422:
- *         description: The rename goes through the habitat's baseline parcel and another baseline habitat in the same layer already carries the new reference (code HABITAT_REF_IN_USE)
  *       409:
  *         description: Another edit for this project is in progress
  */
@@ -490,9 +461,6 @@ async function runFeatureUpdate(
   if (result.status === APPLY_RESULT.OUT_OF_SCOPE) {
     throw outOfScopeDistinctivenessError(result.distinctiveness)
   }
-  if (result.status === APPLY_RESULT.REF_IN_USE) {
-    throw refInUseError(result.ref)
-  }
 
   await persistFeatureEdit(tx, {
     projectId,
@@ -507,15 +475,11 @@ async function runFeatureUpdate(
 
 async function runRetainedRefUpdate(
   tx,
-  { projectId, featureId, ref, credentials, logger }
+  { projectId, featureId, ref, credentials }
 ) {
   const row = await lockVisibleProject(tx, projectId, credentials)
 
-  const result = applyRetainedRefEdit(row.project ?? {}, {
-    featureId,
-    ref,
-    logger
-  })
+  const result = applyRetainedRefEdit(row.project ?? {}, { featureId, ref })
   if (result.status === RETAINED_REF_RESULT.FEATURE_NOT_FOUND) {
     throw Boom.notFound(
       `Feature ${featureId} not found in project ${projectId}`
@@ -525,9 +489,6 @@ async function runRetainedRefUpdate(
     throw Boom.badRequest(
       'Only the reference of a Retained area habitat, tree, hedgerow or watercourse can be edited via this endpoint'
     )
-  }
-  if (result.status === RETAINED_REF_RESULT.REF_IN_USE) {
-    throw refInUseError(result.ref)
   }
 
   await persistFeatureEdit(tx, {

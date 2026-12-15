@@ -1,28 +1,31 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  fullReadBuffer,
   mutateSerializedBuffer,
   withTempGpkgFile
 } from '../../../test/helpers/gpkg.js'
 import {
+  buildServiceTemplateBuffer,
+  populatedBaselineRows
+} from '../../../test/helpers/service-template-gpkg.js'
+import { templateReadSource } from './service-template/template-tables.js'
+import {
   checkHabitatComments,
   cleanComment,
-  commentForBaseline,
-  commentForPostIntervention,
   commentLength,
   MAX_COMMENT_LENGTH
 } from './comment-check.js'
 import { ERROR_CODES } from './errors.js'
 import { readGeoPackage } from './geopackage.js'
+import { FEATURE_READ_MODE } from './read-feature-tables.js'
 import { runDataQualityChecks } from './index.js'
 
 // Length is the format gate's to check (text-values-gate.js), so a long
 // comment passes here.
 const LONG_COMMENT = 'a'.repeat(5000)
 
-function feature(comment, extra = {}, column = 'Comment') {
-  return { properties: { [column]: comment, ...extra } }
+function feature(comment, extra = {}) {
+  return { properties: { Comment: comment, ...extra } }
 }
 
 function codesOf(errors) {
@@ -73,72 +76,11 @@ describe('cleanComment', () => {
   })
 })
 
-describe('comment placement', () => {
-  it('keeps a Retained, Lost or uncategorised comment on the baseline habitat', () => {
-    const retained = {
-      'Retention Category': 'Retained',
-      Comment: '  note  '
-    }
-    const lost = { 'Retention Category': '4. Lost', Comment: 'lost' }
-    const plain = { Comment: 'baseline' }
-
-    expect(commentForBaseline(retained)).toBe('note')
-    expect(commentForPostIntervention(retained)).toBeNull()
-    expect(commentForBaseline(lost)).toBe('lost')
-    expect(commentForPostIntervention(lost)).toBeNull()
-    expect(commentForBaseline(plain)).toBe('baseline')
-    expect(commentForPostIntervention(plain)).toBeNull()
-  })
-
-  it('keeps an Enhanced or Created comment on the post-intervention habitat of a legacy combined upload', () => {
-    const enhanced = {
-      'Retention Category': '1. Enhanced',
-      Comment: ' enhanced '
-    }
-    const created = { 'Retention Category': 'Created', Comment: 'created' }
-    const combined = { sharesRowWithPostIntervention: true }
-
-    expect(commentForBaseline(enhanced, combined)).toBeNull()
-    expect(commentForPostIntervention(enhanced)).toBe('enhanced')
-    expect(commentForBaseline(created, combined)).toBeNull()
-    expect(commentForPostIntervention(created)).toBe('created')
-  })
-
-  it('reads the retention category in any case, as the text values gate accepts it', () => {
-    const enhanced = { 'Retention Category': '1. enhanced', Comment: 'e' }
-    const created = { 'Retention Category': 'CREATED', Comment: 'c' }
-    const combined = { sharesRowWithPostIntervention: true }
-
-    expect(commentForBaseline(enhanced, combined)).toBeNull()
-    expect(commentForPostIntervention(enhanced)).toBe('e')
-    expect(commentForPostIntervention(created)).toBe('c')
-  })
-
-  it('keeps an Enhanced comment on a baseline-only upload', () => {
-    const enhanced = {
-      'Retention Category': 'Enhanced',
-      Comment: ' enhanced note '
-    }
-
-    expect(commentForBaseline(enhanced)).toBe('enhanced note')
-  })
-
-  it('keeps every retention category on a BNG Service template post-intervention row', () => {
-    const template = { template: true }
-    const retained = { 'Retention Category': 'Retained', Comment: ' retained ' }
-    const lost = { 'Retention Category': 'Lost', Comment: 'lost note' }
-
-    expect(commentForPostIntervention(retained, template)).toBe('retained')
-    expect(commentForPostIntervention(lost, template)).toBe('lost note')
-    expect(commentForBaseline(retained)).toBe('retained')
-  })
-})
-
 describe('checkHabitatComments', () => {
   it('leaves the length of a comment to the format gate', () => {
     const layers = {
       areas: [feature(`  ${LONG_COMMENT}  `)],
-      hedgerows: [feature(LONG_COMMENT, {}, 'Comments')]
+      hedgerows: [feature(LONG_COMMENT)]
     }
     expect(checkHabitatComments(layers)).toEqual([])
   })
@@ -155,7 +97,7 @@ describe('checkHabitatComments', () => {
   it('ignores a null, empty or whitespace-only comment', () => {
     const layers = {
       areas: [feature(null), feature(''), feature(' \n\t ')],
-      hedgerows: [feature('   ', {}, 'Comments')]
+      hedgerows: [feature('   ')]
     }
     expect(checkHabitatComments(layers)).toEqual([])
   })
@@ -163,7 +105,7 @@ describe('checkHabitatComments', () => {
   it('collates comments that are not valid UTF-8, on every layer', () => {
     const layers = {
       areas: [feature('H�01', { fid: 1 })],
-      hedgerows: [feature(Buffer.from([0xff]), { fid: 3 }, 'Comments')],
+      hedgerows: [feature(Buffer.from([0xff]), { fid: 3 })],
       trees: [feature('fine', { fid: 4 })]
     }
     const [error] = checkHabitatComments(layers)
@@ -175,11 +117,20 @@ describe('checkHabitatComments', () => {
   })
 
   it('catches bytes that are not UTF-8 in a real GeoPackage, as the upload reads it', async () => {
-    const buffer = mutateSerializedBuffer(fullReadBuffer(), (db) => {
-      db.exec(`UPDATE "Habitats" SET "Comment" = CAST(X'48FF3031' AS TEXT)`)
-    })
+    const buffer = mutateSerializedBuffer(
+      buildServiceTemplateBuffer({ rows: populatedBaselineRows() }),
+      (db) => {
+        db.exec(
+          `UPDATE "Area Habitats Baseline" SET "Comment" = CAST(X'48FF3031' AS TEXT)`
+        )
+      }
+    )
     await withTempGpkgFile(buffer, (filePath) => {
-      const layers = readGeoPackage(filePath)
+      const layers = readGeoPackage(
+        filePath,
+        FEATURE_READ_MODE.properties,
+        templateReadSource('1.0', 'baseline')
+      )
       expect(codesOf(checkHabitatComments(layers))).toEqual([
         ERROR_CODES.COMMENT_INVALID_CHARACTERS
       ])

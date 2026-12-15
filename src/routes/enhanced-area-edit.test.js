@@ -558,33 +558,6 @@ describe('BMD-1045 Enhanced area edits', () => {
     ])
   })
 
-  test('a rename through the route records the parent it was renamed from', async () => {
-    const baselineHabitat = {
-      featureId: 'baseline-h1',
-      ref: 'E-1',
-      ...baseline,
-      sizeSquareMetres: 25000,
-      area: 25000
-    }
-    await updatePostInterventionAreaHabitat.handler(
-      routeRequest({ ...edits, ref: 'E-1 renamed' }, feature, {
-        habitats: [baselineHabitat]
-      }),
-      {}
-    )
-    expect(setProjectFeature).toHaveBeenCalledWith(
-      expect.anything(),
-      projectId,
-      expect.objectContaining({
-        feature: expect.objectContaining({
-          ref: 'E-1 renamed',
-          referenceEdited: true,
-          parentFeatureId: 'baseline-h1'
-        })
-      })
-    )
-  })
-
   test('a kept condition under a changed habitat type is checked against the list', () => {
     // Modified grassland does not list Poor, the baseline's own condition, as
     // a target, though Other neutral grassland does.

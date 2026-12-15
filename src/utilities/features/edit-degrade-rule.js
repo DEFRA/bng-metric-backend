@@ -100,18 +100,12 @@ function createdOverParent(found, baseline, proposed) {
  *
  * @param {{ type: string, key: string, feature: object }} found the stored feature
  * @param {{ updatedFeature?: object }} derived
- * @param {{ documentKey: string, baseline?: object, serviceTemplate?: boolean }} context
- *   `serviceTemplate`, whether the post-intervention document is a BNG Service
- *   template upload's
+ * @param {{ documentKey: string, baseline?: object }} context
  * @returns {string | null} one of DEGRADE_RULE
  */
-export function brokenDegradeRule(
-  found,
-  derived,
-  { documentKey, baseline, serviceTemplate }
-) {
+export function brokenDegradeRule(found, derived, { documentKey, baseline }) {
   const edited = derived.updatedFeature
-  if (documentKey !== 'postIntervention' || !serviceTemplate || !edited) {
+  if (documentKey !== 'postIntervention' || !edited) {
     return null
   }
   const before = found.feature.proposed ?? {}

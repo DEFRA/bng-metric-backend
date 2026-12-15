@@ -224,6 +224,7 @@ describe('BMD-1070 post-intervention required inputs', () => {
     '%s baseline edit clears old Retained units and recalculates totals',
     (layer, factory) => {
       const feature = factory()
+      feature.parentFeatureId = 'source'
       feature.units = 99
       feature.status = 'Complete'
       const before = {

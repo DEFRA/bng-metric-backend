@@ -17,10 +17,7 @@ import {
   validatePostInterventionAreaEdit,
   postInterventionAreaEditPayload
 } from './post-intervention-area-edit.js'
-import {
-  resyncPostInterventionBaselineSide,
-  rederivePostInterventionFromBaseline
-} from '../utilities/enrichment/post-intervention/resync-post-intervention-baseline.js'
+import { rederivePostInterventionFromBaseline } from '../utilities/enrichment/post-intervention/resync-post-intervention-baseline.js'
 import { normaliseProposedCombinations } from '../validation/geopackage/post-intervention/normalise-proposed-combinations.js'
 import { updatePostInterventionAreaHabitat } from './habitats.js'
 import { setProjectFeature } from '../db/persist-project.js'
@@ -644,90 +641,6 @@ test('every offered complete creation edit matches the metric and survives resyn
   }
 })
 
-test.each([true, false, 'template', 'legacy empty', 'legacy placeholder'])(
-  'a renamed Created area keeps its original parent association (%s)',
-  (hasParent) => {
-    const originalParentId = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
-    const otherParentId = 'ffffffff-ffff-4fff-8fff-ffffffffffff'
-    const original = {
-      ...feature,
-      ...(hasParent === 'template'
-        ? { parentFeatureId: originalParentId }
-        : {}),
-      baseline:
-        hasParent === 'legacy empty'
-          ? {}
-          : hasParent === 'legacy placeholder'
-            ? { type: 'N/A', broadType: 'N/A', condition: 'N/A' }
-            : hasParent
-              ? {
-                  type: 'Modified grassland',
-                  broadType: 'Grassland',
-                  condition: 'Poor'
-                }
-              : {}
-    }
-    const baseline = {
-      habitats: [
-        ...(hasParent
-          ? [
-              {
-                featureId: originalParentId,
-                ref: 'P-1',
-                type: 'Modified grassland',
-                broadType: 'Grassland',
-                condition: 'Poor'
-              }
-            ]
-          : []),
-        {
-          featureId: otherParentId,
-          ref: 'Other parcel',
-          type: 'Developed land; sealed surface',
-          broadType: 'Urban',
-          condition: 'N/A - Other'
-        }
-      ]
-    }
-    const result = applyFeatureUpdate(
-      { baseline, postIntervention: { habitats: [original] } },
-      {
-        featureId,
-        // A template row linked to a parent of its own type, with no delay,
-        // is held to the steps for a habitat that gets worse; a delay makes
-        // it a habitat put back, so the rename is what is tested here.
-        edits: {
-          ...edits,
-          ref: 'Other parcel',
-          ...(hasParent === 'template' ? { delayYears: 1 } : {})
-        },
-        documentKey: 'postIntervention',
-        expectedType: 'habitat'
-      }
-    )
-    const saved = result.feature
-    expect(saved.parentFeatureId).toBe(hasParent ? originalParentId : null)
-    expect(saved.referenceEdited).toBe(true)
-    const changedBaseline = structuredClone(baseline)
-    if (hasParent) {
-      changedBaseline.habitats[0].ref = 'Baseline renamed'
-      changedBaseline.habitats[0].condition = 'Good'
-    }
-    resyncPostInterventionBaselineSide(
-      { habitats: [saved] },
-      { baseline: changedBaseline, previousBaseline: baseline }
-    )
-    expect(saved.ref).toBe('Other parcel')
-    expect(saved.baseline.broadType).not.toBe('Urban')
-    if (hasParent) {
-      expect(saved.baseline.condition).toBe('Good')
-    } else {
-      expect(saved.baseline).toEqual({})
-    }
-    expect(postInterventionHabitatSchema.validate(saved).error).toBeUndefined()
-  }
-)
-
 test('callers cannot mutate the cached creation reference', () => {
   const reference = getAreaCreationReference()
   const expected = structuredClone(reference)
@@ -843,18 +756,4 @@ test('area omitted timing keeps 30+ metadata and timing without an extended edit
   expect(
     postInterventionAreaEditPayload.validate({ delayYears: 1 }).error
   ).toBeDefined()
-})
-
-test('normalises legacy Created retention before persisting an area edit', async () => {
-  const stored = structuredClone(feature)
-  delete stored.retentionCategory
-  stored.baseline.retentionCategory = 'Created'
-  setProjectFeature.mockImplementationOnce((_tx, _id, { feature: saved }) => {
-    expect(postInterventionHabitatSchema.validate(saved).error).toBeUndefined()
-  })
-  const { request } = routeRequest(edits, stored)
-  const result = await updatePostInterventionAreaHabitat.handler(request)
-  expect(result.retentionCategory).toBe('Created')
-  expect(result.baseline).not.toHaveProperty('retentionCategory')
-  expect(stored.baseline.retentionCategory).toBe('Created')
 })

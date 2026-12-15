@@ -12,7 +12,6 @@ import {
   readWorkbookValues
 } from 'bng-library/workbook-writer'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { skipWithServiceTemplate } from '../test/helpers/template-mode.js'
 
 import { startServer, stopServer } from './helpers/server.js'
 import { connect } from './helpers/db.js'
@@ -81,7 +80,7 @@ async function uploadBaseline(projectId) {
   const { uploadId, uploadUrl } = initiated.result
   await uploadViaCdpUploader({
     uploadUrl,
-    filePath: fixturePath('baseline-complete.gpkg')
+    filePath: fixturePath('service-template/plain-site.gpkg')
   })
   await waitForUploadStatus(server, uploadId, {
     target: 'ready',
@@ -116,8 +115,7 @@ describe('GET /projects/{projectId}/metric.{format}', () => {
     ]
   ])(
     'serves the %s workbook as its own type',
-    async ([format, contentType, hasMacros], { skip }) => {
-      skipWithServiceTemplate(skip)
+    async ([format, contentType, hasMacros]) => {
       const projectId = await createProject()
       await uploadBaseline(projectId)
 
@@ -137,8 +135,7 @@ describe('GET /projects/{projectId}/metric.{format}', () => {
 
   it.for(['xlsm', 'xlsx'])(
     'dates the %s workbook’s completion by the project’s last update, not the download',
-    async (format, { skip }) => {
-      skipWithServiceTemplate(skip)
+    async (format) => {
       const projectId = await createProject()
       await uploadBaseline(projectId)
       await dbClient.query(BYPASS_TRIGGERS)

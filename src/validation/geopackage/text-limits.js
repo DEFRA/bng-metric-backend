@@ -1,13 +1,10 @@
 import { TEMPLATE_ALLOWED_VALUES } from 'bng-library/bng-service'
 
-import { PROP_KEYS, PROPOSED_PROP_KEYS } from './properties.js'
-
 /**
  * The longest text each column of an uploaded GeoPackage may hold, in
  * characters (Unicode code points, not bytes), once leading and trailing
  * whitespace is removed (BMD-1175). SQLite does not enforce a declared width
- * such as TEXT(99), so the service is the real check, for every upload and
- * for both templates.
+ * such as TEXT(99), so the service is the real check, for every upload.
  */
 export const SHORT_TEXT_LIMIT = 99
 export const LONG_TEXT_LIMIT = 999
@@ -19,22 +16,13 @@ export const LONG_TEXT_LIMIT = 999
 export const SPATIAL_RISK_LIMIT = 255
 const SPATIAL_RISK = 'Spatial risk category'
 
-/**
- * The columns that name a feature or its parent: the BNG Service template's,
- * then the legacy template's.
- */
-export const REF_COLUMNS = Object.freeze([
-  'Habitat Ref',
-  'Parcel Ref',
-  'Tree Ref',
-  'Baseline Parcel Ref'
-])
+/** The column that names a feature. */
+export const REF_COLUMNS = Object.freeze(['Habitat Ref'])
 const PARENT_REF = 'Parent Ref'
 
-/** Free-text columns limited to 999 characters. Legacy habitats spell Comment as Comments. */
+/** Free-text columns limited to 999 characters. */
 const LONG_TEXT_COLUMNS = Object.freeze([
   'Comment',
-  'Comments',
   'Site Name',
   'Survey Details',
   'Mapped by',
@@ -50,9 +38,9 @@ const SHORT_TEXT_COLUMNS = Object.freeze([
 ])
 
 /**
- * A column name as the checks compare it. The legacy template has a column
- * whose name ends in a space, and a file written by another tool can differ
- * in case.
+ * A column name as the checks compare it. The template has a column whose
+ * name ends in a space, and a file written by another tool can differ in
+ * case.
  *
  * @param {string} column
  * @returns {string}
@@ -61,12 +49,12 @@ export function columnKey(column) {
   return String(column).trim().toLowerCase()
 }
 
-// A legacy list number, as in "4. Fairly Poor": digits and a full stop not
+// A list number, as in "4. Fairly Poor": digits and a full stop not
 // followed by another digit, so a decimal such as "5.0" keeps its digits.
 const LIST_NUMBER = /^\d+\.(?!\d)\s*/
 
 /**
- * A list value without its legacy list number, as in "Fairly Poor" for
+ * A list value without its list number, as in "Fairly Poor" for
  * "4. Fairly Poor". A decimal such as "5.0" keeps its digits. The one place
  * the list number is recognised: the data dictionary's words and the
  * comparison (normaliseListValue) both use it.
@@ -84,12 +72,12 @@ const WHITESPACE_RUN = /\s+/g
 const SLASH = '/'
 
 /**
- * Every drop-down and filled-in column in either template, with the values
- * any of its lists offers (see allowedValuesOf).
+ * Every drop-down and filled-in column in the template, with the values any
+ * of its lists offers (see allowedValuesOf).
  */
 const ALLOWED_VALUES = new Map()
-// Two names can be one column once compared: the legacy template spells one
-// timing column with a trailing space. Their lists are joined, not replaced.
+// Two names can be one column once compared: the template spells one timing
+// column with a trailing space. Their lists are joined, not replaced.
 for (const [column, values] of Object.entries(TEMPLATE_ALLOWED_VALUES)) {
   const key = columnKey(column)
   const allowed = ALLOWED_VALUES.get(key) ?? new Set()
@@ -106,33 +94,10 @@ const TEXT_LIMITS = new Map([
   [columnKey(SPATIAL_RISK), SPATIAL_RISK_LIMIT]
 ])
 
-// The legacy import reads a value from an alias when its template column is
-// blank (pickProp, PROP_KEYS), such as Baseline_Condition or Comment_s. An
-// alias is checked as its template column is, so no value reaches the import
-// unchecked. An alias that names a column of its own is left as it is.
-for (const aliases of [
-  ...Object.values(PROP_KEYS),
-  ...Object.values(PROPOSED_PROP_KEYS)
-]) {
-  const aliasKeys = aliases.map(columnKey)
-  const known = aliasKeys.find((aliasKey) => TEXT_LIMITS.has(aliasKey))
-  if (known === undefined) {
-    continue
-  }
-  for (const alias of aliasKeys.filter(
-    (aliasKey) => !TEXT_LIMITS.has(aliasKey)
-  )) {
-    TEXT_LIMITS.set(alias, TEXT_LIMITS.get(known))
-    if (ALLOWED_VALUES.has(known)) {
-      ALLOWED_VALUES.set(alias, ALLOWED_VALUES.get(known))
-    }
-  }
-}
-
 /**
  * The longest text a column may hold, or null for a column with no limit:
  * feature_uuid and parent_uuid, which are checked as UUIDs; parent_geom,
- * which is checked as WKT; and a column neither template has.
+ * which is checked as WKT; and a column the template does not have.
  *
  * @param {string} column
  * @returns {number | null}
@@ -142,7 +107,7 @@ export function textLimitOf(column) {
 }
 
 /**
- * A value as the allowed-value check compares it: without a legacy list
+ * A value as the allowed-value check compares it: without a list
  * number, with runs of whitespace as one space and none around a slash, in
  * lower case, and a whole number of years without its decimal places. A list's own values are
  * compared the same way, so "4. Fairly Poor", "Fairly Poor" and

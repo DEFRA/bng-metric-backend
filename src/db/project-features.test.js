@@ -5,7 +5,6 @@ import {
   baselineLayerColumns,
   featureByIdColumns,
   habitatByIdColumns,
-  postInterventionTemplateColumn,
   readFeatureMatch
 } from './project-features.js'
 
@@ -127,16 +126,6 @@ describe('#readFeatureMatch', () => {
     expect(() => readFeatureMatch(row, FEATURE_ID)).toThrow(
       `featureId ${FEATURE_ID} appears in multiple layers: habitat, hedgerow`
     )
-  })
-})
-
-// BMD-1187: what a Retained feature's baseline comment is read from.
-describe('#postInterventionTemplateColumn', () => {
-  test('Should read only the post-intervention template record', () => {
-    const { sql, params } = render(postInterventionTemplateColumn())
-
-    expect(sql).toContain(`-> 'postIntervention' -> 'template'`)
-    expect(params).toEqual([])
   })
 })
 

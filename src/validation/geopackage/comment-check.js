@@ -1,8 +1,3 @@
-import {
-  RETENTION_CREATED,
-  RETENTION_ENHANCED,
-  normaliseRetentionCategory
-} from '../../utilities/enrichment/shared/retention-labels.js'
 import { ERROR_CODES } from './errors.js'
 import { collated, describeOffender, hasInvalidUtf8Text } from './offenders.js'
 import { PROP_KEYS, pickProp } from './properties.js'
@@ -24,12 +19,7 @@ export const MAX_COMMENT_LENGTH = LONG_TEXT_LIMIT
 const INVALID_CHARACTERS_HEADING =
   'One or more comments contain characters that are not valid UTF-8'
 
-/**
- * Layers that carry a comment. Area and tree habitats spell the column
- * Comment; hedgerows and watercourses spell it Comments. A layer with no
- * comment column, such as watercourses through meanders, simply has nothing
- * to check.
- */
+/** Layers that carry a Comment column. */
 const COMMENT_LAYERS = Object.freeze([
   'areas',
   'verticalHabitats',
@@ -63,74 +53,25 @@ export function cleanComment(value) {
 }
 
 /**
- * The comment saved on a baseline habitat.
+ * The comment saved on a habitat: the Comment column of the row's own table,
+ * cleaned (cleanComment). Each stage of the template has its own, so a
+ * Retained post-intervention habitat keeps the comment on its row, and the
+ * baseline habitat it was copied from keeps its own.
  *
- * A legacy row holds both stages. When this upload also saves a
- * post-intervention document, an Enhanced or Created comment belongs there,
- * so the baseline derived from that row has none. A baseline-only upload
- * saves no post-intervention document, so the comment stays here. A BNG
- * Service template file has its own Comment on the Baseline tables, so it
- * always stays.
+ * Editing a baseline habitat's comment writes to the baseline feature alone:
+ * a Retained row's stored copy is deliberately left as imported rather than
+ * overwritten by an edit the user made elsewhere. The details page resolves
+ * the two: GET post-intervention/features/{featureId} returns a Retained
+ * row's `baselineComment`, read from the baseline feature it is linked to
+ * (utilities/features/retained-baseline-comment.js). The PDF report prints
+ * each side's own recorded comment by design (`services/report/site-data.js`
+ * `recorded()`).
  *
  * @param {object} props
- * @param {{ sharesRowWithPostIntervention?: boolean }} [options]
- *   `sharesRowWithPostIntervention` is a legacy combined upload: one row is
- *   saved as both documents.
  * @returns {string | null}
  */
-export function commentForBaseline(
-  props,
-  { sharesRowWithPostIntervention = false } = {}
-) {
-  if (
-    sharesRowWithPostIntervention &&
-    commentBelongsToPostIntervention(props)
-  ) {
-    return null
-  }
+export function importedComment(props) {
   return cleanComment(commentOf(props))
-}
-
-/**
- * The comment saved on a post-intervention habitat.
- *
- * A legacy file has one comment column. Only an Enhanced or Created row's
- * comment belongs here; a Retained habitat shares the comment on its
- * baseline habitat, and a Lost row's comment stays on the baseline. A BNG
- * Service template file has its own Comment on each Post-Intervention
- * table, including a Retained row, so every retention category keeps it.
- *
- * Editing a baseline habitat's comment (BMD-1112) writes to the baseline
- * feature alone: a Retained row's own stored copy, which only a template
- * upload ever sets, is deliberately left as imported rather than overwritten
- * by an edit the user made elsewhere.
- *
- * The details page resolves it: GET post-intervention/features/{featureId}
- * returns a Retained row's `baselineComment`, read from the baseline feature
- * it is joined to (BMD-1187, utilities/features/retained-baseline-comment.js).
- * Elsewhere nothing resolves the two, so a retained habitat's comment is
- * whichever document the reader looked at. In a legacy upload only the
- * baseline carries one, so an edit is the only comment there is. In a
- * template upload both sides carry their own, and after a baseline edit they
- * differ — which is what the template's per-table Comment column is for. The
- * PDF report prints each side's own recorded comment by design
- * (`services/report/site-data.js` `recorded()`), so it shows the imported
- * text on a retained post-intervention card. Any screen or report that should
- * instead echo the edited baseline comment on a retained row has to resolve
- * the post-intervention row's baseline parent, and that join is neither a
- * featureId nor a unique ref — see the header of
- * `utilities/enrichment/post-intervention/resync-post-intervention-baseline.js`
- * for what resolving it actually takes.
- *
- * @param {object} props
- * @param {{ template?: boolean }} [options] `template` is a BNG Service template file
- * @returns {string | null}
- */
-export function commentForPostIntervention(props, { template = false } = {}) {
-  if (template || commentBelongsToPostIntervention(props)) {
-    return cleanComment(commentOf(props))
-  }
-  return null
 }
 
 /**
@@ -233,22 +174,4 @@ function commentText(value) {
  */
 export function commentLength(text) {
   return Array.from(text.replaceAll(CARRIAGE_RETURN, '\n').trim()).length
-}
-
-/**
- * Enhanced and Created comments are the post-intervention habitat's own.
- * Lost is not: an area Lost row is later stored as Created, but its comment
- * describes the baseline habitat that was lost.
- *
- * @param {object | undefined} props
- * @returns {boolean}
- */
-function commentBelongsToPostIntervention(props) {
-  // Read as the import reads it: "Lost" stays "Lost" here, as an area Lost
-  // row is stored as Created later, but that mapping does not decide where
-  // its comment goes.
-  const category = normaliseRetentionCategory(
-    pickProp(props ?? {}, PROP_KEYS.retentionCategory)
-  )
-  return category === RETENTION_ENHANCED || category === RETENTION_CREATED
 }

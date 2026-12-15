@@ -17,15 +17,10 @@ import {
   GPKG_HEADER_BYTES,
   GPKG_ENVELOPE_INDICATOR_MASK,
   GPKG_ENVELOPE_SIZES,
-  GPKG_CONTENTS_FEATURES_DATA_TYPE,
-  RLB_LYR,
-  HABITATS_LYR,
-  HEDGEROWS_LYR,
-  RIVERS_LYR
+  GPKG_CONTENTS_FEATURES_DATA_TYPE
 } from './geopackage-constants.js'
 import {
   SAFE_SQL_IDENTIFIER,
-  getWkbType,
   quoteSqliteIdent
 } from './geopackage-internals-sqlite.js'
 import {
@@ -36,18 +31,11 @@ import {
 const logger = createLogger()
 
 /**
- * Single-pass reader for the feature layers of an open GeoPackage.
- *
- * Every registered feature table we care about is opened, selected and walked
- * exactly once. Each row yields both facts at the same time:
- *
- *  - its WKB geometry type code, which the format gate counts and type-checks
- *    (see geopackage-internals-validate-features.js), and
- *  - its decoded GeoJSON geometry plus attribute columns, which the geometry
- *    and data-quality validation downstream consumes.
- *
- * Reading them together is what removes the second open-and-decode pass the
- * upload route used to pay for (BMD-910).
+ * Single-pass reader for the feature layers of an open BNG Service template
+ * GeoPackage. Every table the template mapping reads at the requested stage
+ * is opened, selected and walked exactly once, each row yielding its
+ * attribute columns and, where wanted, its decoded GeoJSON geometry, which
+ * the geometry and data-quality validation downstream consumes.
  */
 
 /** SRIDs the service can hand on to PostGIS. */
@@ -56,15 +44,13 @@ const SUPPORTED_SRIDS = new Set([EPSG_WGS84, EPSG_BNG])
 /**
  * How much of a feature layer a read should materialise.
  *
- * Four modes rather than a boolean, because the two in the middle are the whole
- * point: decoding a geometry blob into a GeoJSON object graph costs roughly 14x
- * the file size, and almost nothing needs the result. The data-quality checks
- * read `feature.properties` and never touch a coordinate; persistence needs the
- * geometry only as the JSON text it binds into SQL. GEOS is the sole consumer
- * of the object graph, and it opens the file itself in its worker.
+ * Three modes rather than a boolean, because decoding a geometry blob into a
+ * GeoJSON object graph costs roughly 14x the file size, and almost nothing
+ * needs the result. The data-quality checks read `feature.properties` and never
+ * touch a coordinate; persistence needs the geometry only as the JSON text it
+ * binds into SQL. GEOS is the sole consumer of the object graph, and it opens
+ * the file itself in its worker.
  *
- * - `classify`   geometry TYPES only; `features` stays empty. What the format
- *                gate needs to answer valid/invalid without unpacking.
  * - `properties` one feature per row carrying its attribute columns, with the
  *                geometry left as an undecoded blob. What the data-quality
  *                checks need.
@@ -77,72 +63,31 @@ const SUPPORTED_SRIDS = new Set([EPSG_WGS84, EPSG_BNG])
  *                What GEOS needs — it walks coordinates — and nothing else.
  */
 export const FEATURE_READ_MODE = Object.freeze({
-  classify: 'classify',
   properties: 'properties',
   serialised: 'serialised',
   full: 'full'
 })
 
 /**
- * LAYER_ALIASES: underscored + QGIS spaced names; logical layers resolve
- * case-insensitively, first alias wins.
+ * The logical layers a read returns, each an empty list when the file's
+ * template mapping finds no table for it.
  */
-const LAYER_ALIASES = {
-  redline: [
-    'red_line_boundary',
-    'redline_boundary',
-    'redline',
-    'red_line',
-    RLB_LYR
-  ],
-  areas: [
-    'area_habitats',
-    'baseline_area_habitats',
-    'habitat_areas',
-    'areas',
-    'habitats'
-  ],
-  hedgerows: ['hedgerow_habitats', 'baseline_hedgerow_habitats', 'hedgerows'],
-  watercourses: [
-    'watercourse_habitats',
-    'baseline_watercourse_habitats',
-    'watercourses',
-    'rivers'
-  ],
-  iggis: ['iggis', 'iggi', 'integrated_greening_grey_infrastructure'],
-  trees: ['trees', 'baseline_trees', 'tree', 'urban trees']
-}
-
-/**
- * Logical layers only the BNG Service template has (template-mapping.js), so
- * a legacy file never resolves them. Each is still an empty layer then, as
- * every layer the pipeline reads is.
- */
-const TEMPLATE_ONLY_LAYERS = Object.freeze(['verticalHabitats'])
-
-/**
- * Lower-case `gpkg_contents.table_name` keys the format gate counts features
- * for. Read even when no logical layer resolves to them.
- */
-const GATE_LAYER_KEYS = new Set([
-  RLB_LYR,
-  HABITATS_LYR,
-  HEDGEROWS_LYR,
-  RIVERS_LYR
+const LOGICAL_LAYERS = Object.freeze([
+  'redline',
+  'areas',
+  'hedgerows',
+  'watercourses',
+  'trees',
+  'verticalHabitats'
 ])
 
 /**
  * @typedef {object} FeatureTable
  * @property {string} tableName actual `gpkg_contents.table_name`
- * @property {Map<string, string|null>|null} columnMap for a BNG Service
- *   template table, how each column is carried; null for a legacy table
- * @property {boolean} hasGeometryRegistration row present in gpkg_geometry_columns
+ * @property {Map<string, string|null>} columnMap how each of the table's
+ *   columns is carried
  * @property {string|null} geometryColumn registered geometry column name
- * @property {boolean} geometryColumnSafe name usable in dynamic SQL
  * @property {number|null} nativeSrid registered `srs_id`
- * @property {number} rowCount rows in the physical table (0 when unqueryable)
- * @property {Array<number|null>|null} geometryTypes WKB type per non-null
- *   geometry blob (null entry = unreadable); null when the scan never ran
  * @property {object[]} features decoded GeoJSON features (decoded layers only)
  * @property {Error|null} selectFailure table/column could not be read
  * @property {Error|null} decodeFailure first geometry that could not be decoded
@@ -193,47 +138,6 @@ function featureTableNames(db) {
     .map((row) => row.table_name)
 }
 
-const LEGACY_READ_TABLES = new Set(
-  Object.values(LAYER_ALIASES)
-    .flat()
-    .map((name) => name.toLowerCase())
-)
-
-/**
- * Whether the legacy reader reads a table: one named as LAYER_ALIASES names a
- * layer, in any case. A legacy file can hold other layers, which the import
- * ignores, so the checks on its values ignore them too.
- *
- * @param {string} table
- * @returns {boolean}
- */
-export function isLegacyReadTable(table) {
-  return LEGACY_READ_TABLES.has(String(table).toLowerCase())
-}
-
-/**
- * Match each logical layer (e.g. 'redline') to a real table name, using the
- * alias list. Case-insensitive, first alias wins.
- * @param {string[]} tableNames
- * @returns {{ logicalTables: Map<string, string>, missingLayers: string[] }}
- */
-function resolveLogicalTables(tableNames) {
-  const byLowerName = new Map(tableNames.map((t) => [t.toLowerCase(), t]))
-  const logicalTables = new Map()
-  const missingLayers = []
-
-  for (const [logical, aliases] of Object.entries(LAYER_ALIASES)) {
-    const alias = aliases.find((name) => byLowerName.has(name.toLowerCase()))
-    if (alias) {
-      logicalTables.set(logical, byLowerName.get(alias.toLowerCase()))
-    } else {
-      missingLayers.push(logical)
-    }
-  }
-
-  return { logicalTables, missingLayers }
-}
-
 /**
  * @param {import('better-sqlite3').Database} db
  * @param {string} tableName
@@ -245,23 +149,6 @@ function geometryRegistration(db, tableName) {
       'SELECT column_name, srs_id FROM gpkg_geometry_columns WHERE lower(table_name) = ?'
     )
     .get(tableName.toLowerCase())
-}
-
-/**
- * Row count of the physical table, or 0 when it cannot be queried (e.g. the
- * layer is registered in gpkg_contents but the table was never created).
- * @param {import('better-sqlite3').Database} db
- * @param {string} tableName
- * @returns {number}
- */
-function countTableRows(db, tableName) {
-  try {
-    return db
-      .prepare(`SELECT COUNT(*) AS n FROM ${quoteSqliteIdent(tableName)}`)
-      .get().n
-  } catch {
-    return 0
-  }
 }
 
 /**
@@ -294,34 +181,6 @@ function selectAllRows(db, table) {
 }
 
 /**
- * Attribute columns of a row, i.e. everything but the geometry.
- * @param {object} row
- * @param {string} geometryColumn
- */
-function featureProperties(row, geometryColumn) {
-  const properties = {}
-  for (const column of Object.keys(row)) {
-    if (column !== geometryColumn) {
-      properties[column] = row[column]
-    }
-  }
-  return properties
-}
-
-/**
- * A row's attributes as the pipeline reads them: every column but the
- * geometry for a legacy file, or the template's columns under their mapped
- * names for a BNG Service template file.
- * @param {object} row
- * @param {FeatureTable} table
- */
-function propertiesOf(row, table) {
-  return table.columnMap
-    ? templateFeatureProperties(row, table.geometryColumn, table.columnMap)
-    : featureProperties(row, table.geometryColumn)
-}
-
-/**
  * Decode one row into a GeoJSON Feature in its native SRID (PostGIS reprojects
  * to 27700 in-query). Returns null for a blob too short to carry a header.
  * @param {object} row
@@ -347,7 +206,11 @@ function decodeFeature(row, blob, table, keepGeometryObject) {
 
   const feature = {
     type: 'Feature',
-    properties: propertiesOf(row, table),
+    properties: templateFeatureProperties(
+      row,
+      table.geometryColumn,
+      table.columnMap
+    ),
     // Stringified once here so validation, sizing and persist can all reuse
     // it rather than each re-serialising the same geometry. In-memory only.
     geometryJson: JSON.stringify(decoded.geometry),
@@ -362,33 +225,28 @@ function decodeFeature(row, blob, table, keepGeometryObject) {
 }
 
 /**
- * The single pass: classify and (where wanted) decode every geometry once.
- * A row whose geometry cannot be decoded records the failure and leaves the
- * remaining rows undecoded — the caller decides whether the format gate
- * rejected the file first or whether the failure should surface.
+ * The single pass: collect every row with a geometry, decoding it once where
+ * the mode wants it. A row whose geometry cannot be decoded records the
+ * failure and leaves the remaining rows undecoded; toLayers surfaces it.
  *
  * @param {object[]} rows
  * @param {FeatureTable} table
  * @param {string} mode one of {@link FEATURE_READ_MODE}
  */
 function scanRows(rows, table, mode) {
-  const geometryTypes = []
   const keepGeometryObject = mode === FEATURE_READ_MODE.full
   const decode = keepGeometryObject || mode === FEATURE_READ_MODE.serialised
-  const wantFeatures = decode || mode === FEATURE_READ_MODE.properties
 
   for (const row of rows) {
     const blob = row[table.geometryColumn]
     if (blob === null || blob === undefined) {
       continue
     }
-    geometryTypes.push(getWkbType(blob))
-    if (wantFeatures && !table.decodeFailure) {
-      collectRow(row, blob, table, { decode, keepGeometryObject })
+    if (table.decodeFailure) {
+      return
     }
+    collectRow(row, blob, table, { decode, keepGeometryObject })
   }
-
-  table.geometryTypes = geometryTypes
 }
 
 /**
@@ -439,25 +297,25 @@ function collectFeature(row, blob, table, keepGeometryObject) {
 function collectProperties(row, table) {
   table.features.push({
     type: 'Feature',
-    properties: propertiesOf(row, table)
+    properties: templateFeatureProperties(
+      row,
+      table.geometryColumn,
+      table.columnMap
+    )
   })
 }
 
 /**
  * @param {string} tableName
- * @param {Map<string, string | null> | null} columnMap
+ * @param {Map<string, string | null>} columnMap
  * @returns {FeatureTable}
  */
 function emptyFeatureTable(tableName, columnMap) {
   return {
     tableName,
     columnMap,
-    hasGeometryRegistration: false,
     geometryColumn: null,
-    geometryColumnSafe: false,
     nativeSrid: null,
-    rowCount: 0,
-    geometryTypes: null,
     features: [],
     selectFailure: null,
     decodeFailure: null
@@ -469,25 +327,22 @@ function emptyFeatureTable(tableName, columnMap) {
  * @param {import('better-sqlite3').Database} db
  * @param {string} tableName
  * @param {string} mode one of {@link FEATURE_READ_MODE}
- * @param {Map<string, string | null> | null} [columnMap] how a BNG Service
- *   template table's columns are carried; null for a legacy table
+ * @param {Map<string, string | null>} columnMap how the table's columns are
+ *   carried
  * @returns {FeatureTable}
  */
-function readFeatureTable(db, tableName, mode, columnMap = null) {
+function readFeatureTable(db, tableName, mode, columnMap) {
   const table = emptyFeatureTable(tableName, columnMap)
-  table.rowCount = countTableRows(db, tableName)
 
   const registration = geometryRegistration(db, tableName)
   if (!registration) {
     return table
   }
-  table.hasGeometryRegistration = true
   table.geometryColumn = registration.column_name
   table.nativeSrid = registration.srs_id
   if (!SAFE_SQL_IDENTIFIER.test(table.geometryColumn)) {
     return table
   }
-  table.geometryColumnSafe = true
 
   // Heap is sampled either side of each stage so the evidence separates the two
   // costs this read carries: pulling the raw WKB blobs out of SQLite, and
@@ -514,7 +369,7 @@ function readFeatureTable(db, tableName, mode, columnMap = null) {
   const scanStart = perfNow()
   scanRows(rows, table, mode)
   // Evidence (Item 2 — every feature and geometry is loaded synchronously): the
-  // whole table is pulled into memory with .all(), then every blob is classified
+  // whole table is pulled into memory with .all(), then every row is collected
   // (and, when decoding, unpacked to GeoJSON) in this synchronous walk.
   // better-sqlite3 has no async mode, so the event loop is blocked for
   // fetchMs + decodeMs together, and both grow with the row count.
@@ -532,68 +387,42 @@ function readFeatureTable(db, tableName, mode, columnMap = null) {
 }
 
 /**
- * Read every feature layer the service cares about from an open GeoPackage —
- * one open, one SELECT and one walk per layer.
- *
- * Without `decodeGeometry` only the layers the format gate counts are read,
- * and their geometries are classified but not unpacked. With it, the layers
- * that carry data are decoded in the same walk, so nothing has to open the
- * file a second time to get at the shapes.
- *
- * A BNG Service template file is read from the tables its `source` names, at
- * its stage, with each column carried as the template version's mapping says.
- * Without a source, the legacy template's aliases find the tables and every
- * column is carried as it is.
+ * Read the layers of one stage of a BNG Service template file from an open
+ * GeoPackage — one SELECT and one walk per table. Each logical layer comes
+ * from the table its `source` names, with each column carried as the template
+ * version's mapping says.
  *
  * @param {import('better-sqlite3').Database} db
- * @param {{ mode?: string, source?: import('./service-template/template-tables.js').TemplateReadSource }} [options]
+ * @param {{ mode: string, source: import('./service-template/template-tables.js').TemplateReadSource }} options
  *   `mode` is one of {@link FEATURE_READ_MODE}
  * @returns {{
  *   tables: Map<string, FeatureTable>,
  *   logicalTables: Map<string, string>,
  *   missingLayers: string[],
- *   tableNames: string[],
- *   templateRead: boolean
+ *   tableNames: string[]
  * }}
  */
-export function readFeatureTables(
-  db,
-  { mode = FEATURE_READ_MODE.classify, source } = {}
-) {
+export function readFeatureTables(db, { mode, source }) {
   const tableNames = featureTableNames(db)
-  const { logicalTables, missingLayers, columnMaps } = source
-    ? resolveTemplateTables(tableNames, source)
-    : { ...resolveLogicalTables(tableNames), columnMaps: new Map() }
-  // Only the layers that carry data are read at the requested mode; everything
-  // else the gate looks at is classified, which is all it ever wanted.
-  const dataTables =
-    mode === FEATURE_READ_MODE.classify
-      ? new Set()
-      : new Set(logicalTables.values())
+  const { logicalTables, missingLayers, columnMaps } = resolveTemplateTables(
+    tableNames,
+    source
+  )
 
   const tables = new Map()
-  for (const tableName of tableNames) {
-    const isDataTable = dataTables.has(tableName)
-    if (isDataTable || GATE_LAYER_KEYS.has(tableName.toLowerCase())) {
-      tables.set(
-        tableName.toLowerCase(),
-        readFeatureTable(
-          db,
-          tableName,
-          isDataTable ? mode : FEATURE_READ_MODE.classify,
-          columnMaps.get(tableName.toLowerCase()) ?? null
-        )
+  for (const tableName of logicalTables.values()) {
+    tables.set(
+      tableName.toLowerCase(),
+      readFeatureTable(
+        db,
+        tableName,
+        mode,
+        columnMaps.get(tableName.toLowerCase())
       )
-    }
+    )
   }
 
-  return {
-    tables,
-    logicalTables,
-    missingLayers,
-    tableNames,
-    templateRead: Boolean(source)
-  }
+  return { tables, logicalTables, missingLayers, tableNames }
 }
 
 /**
@@ -610,25 +439,16 @@ export function readFeatureTables(
  *   areas: object[],
  *   hedgerows: object[],
  *   watercourses: object[],
- *   iggis: object[],
  *   trees: object[],
  *   verticalHabitats: object[],
  *   missingLayers: string[],
- *   layerTables?: Record<string, string>
- * }} `layerTables`, for a BNG Service template file only, names the table
- *   each layer was read from, so a message can name it
+ *   layerTables: Record<string, string>
+ * }} `layerTables` names the table each layer was read from, so a message
+ *   can name it
  */
-export function toLayers({
-  tables,
-  logicalTables,
-  missingLayers,
-  templateRead
-}) {
+export function toLayers({ tables, logicalTables, missingLayers }) {
   const layers = {}
-  for (const logical of [
-    ...Object.keys(LAYER_ALIASES),
-    ...TEMPLATE_ONLY_LAYERS
-  ]) {
+  for (const logical of LOGICAL_LAYERS) {
     layers[logical] = []
   }
 
@@ -642,8 +462,6 @@ export function toLayers({
   }
 
   layers.missingLayers = missingLayers
-  if (templateRead) {
-    layers.layerTables = Object.fromEntries(logicalTables)
-  }
+  layers.layerTables = Object.fromEntries(logicalTables)
   return layers
 }

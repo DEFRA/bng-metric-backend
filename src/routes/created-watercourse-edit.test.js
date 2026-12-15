@@ -13,10 +13,7 @@ import { applyFeatureUpdate } from '../utilities/features/apply-feature-update.j
 import { setProjectFeature } from '../db/persist-project.js'
 import { setGeometryRefs } from '../db/feature-geometry-refs.js'
 import { postInterventionWatercourseSchema } from '../validation/post-intervention/project-post-intervention-schema.js'
-import {
-  resyncPostInterventionBaselineSide,
-  rederivePostInterventionFromBaseline
-} from '../utilities/enrichment/post-intervention/resync-post-intervention-baseline.js'
+import { rederivePostInterventionFromBaseline } from '../utilities/enrichment/post-intervention/resync-post-intervention-baseline.js'
 
 vi.mock('../db/persist-project.js', () => ({ setProjectFeature: vi.fn() }))
 vi.mock('../db/feature-geometry-refs.js', () => ({ setGeometryRefs: vi.fn() }))
@@ -51,6 +48,18 @@ const edits = {
   delayYears: 0
 }
 const reference = getWatercourseCreationReference()
+// A watercourse edit re-derives the whole post-intervention document, so the
+// unedited sibling is priced again from its own proposed values.
+const siblingUnits = calculateCreatedWatercoursePostIntervention(
+  1.25,
+  'Ditches',
+  'Moderate',
+  'No Encroachment',
+  'No Encroachment/No Encroachment',
+  0,
+  0,
+  'Low'
+).units
 
 function update(overrides = {}, stored = feature, baseline) {
   return applyFeatureUpdate(
@@ -467,7 +476,7 @@ describe('BMD-1050 Created watercourse editing', () => {
         }
       })
       expect(result.unitsTotals.watercoursesTotal).toBeCloseTo(
-        roundToSigFigs(expected.units + 4)
+        roundToSigFigs(expected.units + siblingUnits)
       )
       expect(
         postInterventionWatercourseSchema.validate(result.feature).error
@@ -484,46 +493,24 @@ describe('BMD-1050 Created watercourse editing', () => {
     'delayYears',
     'watercourseEncroachment',
     'riparianEncroachment'
-  ])(
-    'clearing %s saves zero units, Incomplete, with no unit contribution (AC11 Scenario B)',
-    (field) => {
-      const result = update({
-        [field]: null,
-        ...(field === 'habitatType' ? { condition: null } : {})
-      })
-      expect(result.feature.status).toBe('Incomplete')
-      expect(result.feature.units).toBe(0)
-      expect(result.unitsTotals.watercoursesTotal).toBe(4)
-      expect(result.feature.proposed.waterEncroachmentMultiplier).toBeNull()
-      expect(result.feature.proposed.riparianEncroachmentMultiplier).toBeNull()
-      expect(
-        postInterventionWatercourseSchema.validate(result.feature).error
-      ).toBeUndefined()
-    }
-  )
-
-  test.each(['condition', 'strategicSignificance', 'watercourseEncroachment'])(
-    'an Incomplete %s edit stores zero units; a recalculation stores null, with the same status and derived fields (BMD-1070)',
-    (field) => {
-      const edited = update({ [field]: null }).feature
-      const rederived = rederivePostInterventionFromBaseline(
-        { watercourses: [structuredClone(edited)] },
-        { baseline: {} }
-      ).watercourses[0]
-      expect(edited.units).toBe(0)
-      expect(rederived.units).toBeNull()
-      for (const row of [edited, rederived]) {
-        expect(row.status).toBe('Incomplete')
-        expect(row.proposed).toMatchObject({
-          distinctiveness: null,
-          difficulty: null,
-          difficultyMultiplier: null,
-          waterEncroachmentMultiplier: null,
-          riparianEncroachmentMultiplier: null
-        })
-      }
-    }
-  )
+  ])('clearing %s saves it Incomplete, with no unit contribution', (field) => {
+    const result = update({
+      [field]: null,
+      ...(field === 'habitatType' ? { condition: null } : {})
+    })
+    // The edit re-derives the whole document, which stores an Incomplete
+    // watercourse's units as null, as a recalculation does (BMD-1070).
+    expect(result.feature.status).toBe('Incomplete')
+    expect(result.feature.units).toBeNull()
+    expect(result.unitsTotals.watercoursesTotal).toBeCloseTo(
+      roundToSigFigs(siblingUnits)
+    )
+    expect(result.feature.proposed.waterEncroachmentMultiplier).toBeNull()
+    expect(result.feature.proposed.riparianEncroachmentMultiplier).toBeNull()
+    expect(
+      postInterventionWatercourseSchema.validate(result.feature).error
+    ).toBeUndefined()
+  })
 
   // An Enhanced watercourse is edited within its baseline's valid enhancements
   // (BMD-1047, enhanced-watercourse-edit.test.js).
@@ -572,36 +559,6 @@ describe('BMD-1050 Created watercourse editing', () => {
     }
   )
 
-  test('normalises legacy retention and persists all fragments with the verified actor', async () => {
-    const stored = structuredClone(feature)
-    delete stored.retentionCategory
-    stored.baseline.retentionCategory = 'Created'
-    setProjectFeature.mockImplementationOnce((_tx, _id, { feature: saved }) => {
-      expect(
-        postInterventionWatercourseSchema.validate(saved).error
-      ).toBeUndefined()
-    })
-    const saved = await updatePostInterventionWatercourse.handler(
-      request(edits, stored)
-    )
-    expect(saved.retentionCategory).toBe('Created')
-    expect(saved.baseline).not.toHaveProperty('retentionCategory')
-    expect(stored.baseline.retentionCategory).toBe('Created')
-    expect(setProjectFeature).toHaveBeenCalledWith(
-      expect.anything(),
-      projectId,
-      expect.objectContaining({
-        documentKey: 'postIntervention',
-        layer: 'watercourses',
-        feature: saved,
-        actorId: 'test-user',
-        unitsTotals: expect.anything(),
-        tradingRules: expect.anything()
-      })
-    )
-    expect(setGeometryRefs).toHaveBeenCalled()
-  })
-
   test('omitted imported values survive unrelated edits; explicit null still clears', async () => {
     const stored = {
       ...feature,
@@ -640,56 +597,6 @@ describe('BMD-1050 Created watercourse editing', () => {
       feature.proposed.riparianEncroachment
     )
   })
-
-  test.each([true, false])(
-    'renaming preserves original baseline lineage, including no parent: %s',
-    (hasParent) => {
-      const parentId = 'dddddddd-dddd-dddd-dddd-dddddddddddd'
-      const baseline = {
-        watercourses: [
-          ...(hasParent
-            ? [
-                {
-                  featureId: parentId,
-                  ref: 'W-1',
-                  type: 'Ditches',
-                  condition: 'Poor'
-                }
-              ]
-            : []),
-          {
-            featureId: 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
-            ref: 'W-2',
-            type: 'Canals',
-            condition: 'Good'
-          }
-        ]
-      }
-      const result = update({ ref: 'W-2' }, feature, baseline)
-      expect(result.feature).toMatchObject({
-        ref: 'W-2',
-        referenceEdited: true,
-        parentFeatureId: hasParent ? parentId : null
-      })
-      const changed = structuredClone(baseline)
-      if (hasParent) {
-        changed.watercourses[0].ref = 'Baseline renamed'
-        changed.watercourses[0].condition = 'Good'
-      }
-      resyncPostInterventionBaselineSide(
-        { watercourses: [result.feature] },
-        { baseline: changed, previousBaseline: baseline }
-      )
-      expect(result.feature.ref).toBe('W-2')
-      expect(result.feature.baseline.type).toBe('Ditches')
-      expect(result.feature.baseline.condition).toBe(
-        hasParent ? 'Good' : 'Poor'
-      )
-      expect(
-        postInterventionWatercourseSchema.validate(result.feature).error
-      ).toBeUndefined()
-    }
-  )
 })
 
 describe('imported choices and explicit clearing', () => {
@@ -721,10 +628,10 @@ describe('imported choices and explicit clearing', () => {
       advanceYears: 2.5,
       watercourseEncroachment: 'Imported encroachment'
     })
-    // Saved from the edit form, so an Incomplete result stores zero units
-    // (AC11 Scenario B), as a cleared input does.
+    // The edit re-derives the whole document, which stores an Incomplete
+    // watercourse's units as null, as a cleared input does.
     expect(saved.status).toBe('Incomplete')
-    expect(saved.units).toBe(0)
+    expect(saved.units).toBeNull()
     expect(stored).toEqual(snapshot)
   })
 

@@ -223,15 +223,6 @@ export const ERROR_BUILDERS = {
       ),
       p
     ),
-  [ERROR_CODES.IGGIS_OUTSIDE_REDLINE]: (p) =>
-    makeError(
-      ERROR_CODES.IGGIS_OUTSIDE_REDLINE,
-      formatList(
-        'One or more IGGIs are not entirely within the redline boundary',
-        p
-      ),
-      p
-    ),
   [ERROR_CODES.TREES_OUTSIDE_REDLINE]: (p) =>
     makeError(
       ERROR_CODES.TREES_OUTSIDE_REDLINE,

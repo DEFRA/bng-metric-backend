@@ -438,15 +438,6 @@ describe('validateGeoPackageLayersGeos — non-area layers outside the redline',
     ).not.toContain(ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE)
   })
 
-  it('detects an IGGI outside the redline', async () => {
-    expect(
-      await codesFor({
-        ...inside,
-        iggis: [polygon(square(X0 + 200, Y0 + 200, EDGE), { fid: 1 })]
-      })
-    ).toContain(ERROR_CODES.IGGIS_OUTSIDE_REDLINE)
-  })
-
   it('detects a vertical area habitat outside the redline, naming it by its Habitat Ref', async () => {
     const error = await errorFor(
       {
@@ -561,15 +552,6 @@ describe('validateGeoPackageLayersGeos — boundary tolerance', () => {
         trees: [point([X0 + EDGE + 0.5, Y0 + HALF])]
       })
     ).toContain(ERROR_CODES.TREES_OUTSIDE_REDLINE)
-  })
-
-  it('passes an IGGI sharing an edge with the redline', async () => {
-    expect(
-      await codesFor({
-        ...inside,
-        iggis: [polygon(square(X0, Y0, HALF))]
-      })
-    ).toEqual([])
   })
 
   it('accepts a small gap left between the parcels and the redline', async () => {
@@ -893,28 +875,6 @@ describe('validateGeoPackageLayersGeos — watercourse tolerance outside the red
       ).toContain(ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE)
     })
 
-    // A Created row of a legacy file: nothing proposed yet, and a placeholder
-    // where its baseline type would be.
-    it('gives a legacy Created watercourse with no proposed type 10 m, though its baseline type is a placeholder', async () => {
-      const properties = {
-        'Retention Category': 'Created',
-        'Baseline River Type': 'To be created',
-        'Proposed River Type': ''
-      }
-      const legacy = { variant: 'postIntervention', derivesBaseline: true }
-
-      expect(
-        await codesForWatercourse(crossingTo(1), properties, legacy)
-      ).not.toContain(ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE)
-      expect(
-        await codesForWatercourse(
-          crossingTo(CANAL_M + JUST_OVER_M),
-          properties,
-          legacy
-        )
-      ).toContain(ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE)
-    })
-
     it('gives a post-intervention watercourse 10 m only when both its types are blank', async () => {
       expect(
         await codesForWatercourse(
@@ -1017,154 +977,6 @@ describe('validateGeoPackageLayersGeos — watercourse tolerance outside the red
           await codesForWatercourse(crossingTo(DITCH_M), CULVERT_TO_DITCH)
         )
       ).toBe(true)
-    })
-  })
-
-  // A legacy post-intervention file is saved twice: as the post-intervention
-  // document, and as the baseline derived from the same rows. One line serves
-  // both, so it is held to the type of each document it is saved to.
-  describe('a legacy post-intervention file, whose baseline is derived from the same rows', () => {
-    const LEGACY_POST_INTERVENTION = {
-      variant: 'postIntervention',
-      derivesBaseline: true
-    }
-    const EIGHT_M = 8
-    const row = (retention, baselineType, proposedType) => ({
-      'Retention Category': retention,
-      'Baseline River Type': baselineType,
-      'Proposed River Type': proposedType
-    })
-    const refused = async (metres, properties, options) =>
-      (
-        await codesForWatercourse(crossingTo(metres), properties, options)
-      ).includes(ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE)
-
-    it.each([
-      [
-        'a Lost ditch proposed as a canal, 8 m out: saved as a baseline ditch alone',
-        row('Lost', 'Ditches', 'Canals'),
-        EIGHT_M
-      ],
-      [
-        'an Enhanced ditch proposed as a canal, 8 m out: its baseline is a ditch',
-        row('Enhanced', 'Ditches', 'Canals'),
-        EIGHT_M
-      ],
-      [
-        'an Enhanced canal proposed as a ditch, 8 m out: it is saved as a ditch',
-        row('Enhanced', 'Canals', 'Ditches'),
-        EIGHT_M
-      ],
-      [
-        'a Retained culvert proposed as a ditch, 3 m out: its baseline is a culvert',
-        row('Retained', 'Culvert', 'Ditches'),
-        3
-      ],
-      [
-        'a Created ditch 8 m out, whatever its baseline columns hold',
-        row('Created', 'Canals', 'Ditches'),
-        EIGHT_M
-      ]
-    ])('refuses %s', async (_name, properties, metres) => {
-      expect(await refused(metres, properties, LEGACY_POST_INTERVENTION)).toBe(
-        true
-      )
-    })
-
-    it.each([
-      [
-        'a Lost canal proposed as a ditch, 8 m out: no post-intervention document holds it',
-        row('Lost', 'Canals', 'Ditches'),
-        EIGHT_M
-      ],
-      [
-        'an Enhanced canal that stays a canal, 8 m out',
-        row('Enhanced', 'Canals', 'Canals'),
-        EIGHT_M
-      ],
-      [
-        'an Enhanced ditch proposed as a canal, 5 m out: within both',
-        row('Enhanced', 'Ditches', 'Canals'),
-        DITCH_M
-      ],
-      [
-        'a Created canal 8 m out, with a placeholder for its baseline type',
-        row('Created', 'To be created', 'Canals'),
-        EIGHT_M
-      ],
-      // Its baseline columns are saved nowhere, so a ditch's 5 m there must
-      // not shorten the canal's 10 m.
-      [
-        'a Created canal 8 m out, though its baseline columns say ditch',
-        row('Created', 'Ditches', 'Canals'),
-        EIGHT_M
-      ]
-    ])('passes %s', async (_name, properties, metres) => {
-      expect(await refused(metres, properties, LEGACY_POST_INTERVENTION)).toBe(
-        false
-      )
-    })
-
-    // A Lost row with no baseline type is saved to neither document. It is
-    // still checked, against its proposed type: every line in the file is,
-    // so one drawn well outside the site is reported rather than dropped.
-    it('still checks a Lost row that no document saves, against its proposed type', async () => {
-      const unsaved = (proposedType) =>
-        row('Lost', 'To be created', proposedType)
-
-      expect(
-        await refused(1, unsaved('Culvert'), LEGACY_POST_INTERVENTION)
-      ).toBe(true)
-      expect(
-        await refused(EIGHT_M, unsaved('Canals'), LEGACY_POST_INTERVENTION)
-      ).toBe(false)
-    })
-
-    // A Created row has no baseline habitat: its baseline columns are saved
-    // nowhere, whatever they hold. With no proposed type it is saved as a
-    // watercourse with no type, so that is the distance it gets.
-    it('gives a Created row with no proposed type 10 m, though its baseline columns say ditch', async () => {
-      const created = row('Created', 'Ditches', '')
-
-      expect(await refused(EIGHT_M, created, LEGACY_POST_INTERVENTION)).toBe(
-        false
-      )
-      expect(
-        await refused(CANAL_M + JUST_OVER_M, created, LEGACY_POST_INTERVENTION)
-      ).toBe(true)
-      // The same at a post-intervention stage whose baseline is not derived.
-      expect(await refused(EIGHT_M, created, POST_INTERVENTION)).toBe(false)
-    })
-
-    it('still holds an Enhanced row with no proposed type to its baseline type', async () => {
-      const enhanced = row('Enhanced', 'Ditches', '')
-
-      expect(await refused(EIGHT_M, enhanced, LEGACY_POST_INTERVENTION)).toBe(
-        true
-      )
-      expect(await refused(EIGHT_M, enhanced, POST_INTERVENTION)).toBe(true)
-      expect(await refused(DITCH_M, enhanced, POST_INTERVENTION)).toBe(false)
-    })
-
-    // A BNG Service template file's baseline is in tables of its own, checked
-    // as a baseline, so its post-intervention rows answer for themselves.
-    it('does not hold a row to its baseline type when the baseline is not derived from it', async () => {
-      expect(
-        await refused(
-          EIGHT_M,
-          row('Lost', 'Ditches', 'Canals'),
-          POST_INTERVENTION
-        )
-      ).toBe(false)
-    })
-
-    it('does not apply to a baseline upload, which reads the baseline type alone', async () => {
-      expect(
-        await refused(EIGHT_M, row('Lost', 'Canals', 'Ditches'), {
-          variant: 'baseline',
-          derivesBaseline: true
-        })
-      ).toBe(false)
     })
   })
 

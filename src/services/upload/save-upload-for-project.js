@@ -34,10 +34,6 @@ import { normaliseProposedCombinations } from '../../validation/geopackage/post-
 import { normaliseImportedCombinations } from '../../validation/geopackage/normalise-imported-combinations.js'
 import { normaliseImportedDocument } from '../../validation/geopackage/normalise-imported-attributes.js'
 import { enforceRequiredAttributeCompleteness } from '../../utilities/enrichment/shared/required-attribute-completeness.js'
-import {
-  countRowsWithoutBaselineType,
-  filterBaselineLayers
-} from './baseline-rows.js'
 import { persistCombinedUpload, persistUpload } from './persist-upload.js'
 import { metricsMillis } from '../../common/helpers/metrics.js'
 import { PERFORMANCE_METRIC } from '../../common/helpers/metric-names.js'
@@ -139,15 +135,6 @@ async function fetchStoredProject(drizzle, projectId) {
   return row?.project
 }
 
-// The metric comparison in bng-metric-harness (BMD-1036) imports files through
-// importUploadFile, which calls buildUploadDocuments below. Until the
-// harness's main branch calls it, it still calls layersForUpload,
-// derivedBaselineLayers and extractAndValidateDocument, so they stay
-// exported: a backend pull request runs the harness's main comparison. Once
-// it has moved, only the tests need saveHandlersForConfig and
-// extractAndValidateDocument, and layersForUpload and derivedBaselineLayers
-// need not be exported at all.
-
 /**
  * @param {object} config
  */
@@ -192,84 +179,41 @@ export function layersForUpload(
       layersForSizing: filterLostPostInterventionLayers(layersWithSizes)
     }
   }
-  // A combined file uploaded as a baseline ignores Created rows: they are
-  // post-intervention data. A placeholder type such as "N/A" is kept, so a
-  // pure baseline file still shows that parcel for the user to complete.
-  // Ids are assigned after the filter, so uniqueness is counted on the
-  // rows that remain.
   const baselineLayers = assignFeatureIds(
-    filterBaselineLayers(attachGeometrySizes(layers, geometrySizes)),
+    attachGeometrySizes(layers, geometrySizes),
     featureIdByRef
   )
   return { layersWithIds: baselineLayers, layersForSizing: baselineLayers }
 }
 
 /**
- * The baseline a post-intervention file describes, read from its Baseline*
- * columns before the post-intervention Lost filter: a Lost feature is exactly
- * what the baseline must still hold. Created rows are ignored, and so is a
- * Lost row whose Baseline type is blank or a placeholder. A Retained or
- * Enhanced row with no Baseline type is rejected before extraction.
- *
- * Feature ids are carried forward from the stored baseline, not the stored
- * post-intervention document: the two are separate feature sets. They are
- * assigned after Created rows are removed. A Lost row and the Created row
- * that replaces it often share a ref; counted together, that ref is not
- * unique and the Lost row would receive a new id on every upload.
- *
- * @param {object} layers the raw layers of a post-intervention upload
- * @param {object|undefined} storedProject
- * @param {object} [geometrySizes] per-feature measurements, keyed by position
- * @returns {object} layers ready for sizing and baseline extraction
- */
-export function derivedBaselineLayers(layers, storedProject, geometrySizes) {
-  const featureIdByRef = buildFeatureIdByRef(storedProject?.baseline)
-  const baselineLayers = filterBaselineLayers(
-    attachGeometrySizes(layers, geometrySizes),
-    { strict: true }
-  )
-  return assignFeatureIds(baselineLayers, featureIdByRef)
-}
-
-/**
  * The baseline a combined (baseline + post-intervention) upload saves, or
  * undefined for an upload of one document.
  *
- * A BNG Service template file holds its baseline in tables of its own, read
- * at the route as `context.baselineStage`; they are taken exactly as the
- * baseline endpoint takes them, with ids carried forward from the stored
- * baseline. A legacy file's baseline is derived from its post-intervention
- * rows.
+ * The file holds its baseline in tables of its own, read at the route as
+ * `context.baselineStage`; they are taken exactly as the baseline endpoint
+ * takes them, with ids carried forward from the stored baseline.
  *
- * @param {object} layers the post-intervention layers
  * @param {object|undefined} storedProject
- * @param {{ geometrySizes?: object, baselineStage?: { layers: object, geometrySizes?: object } }} context
+ * @param {{ baselineStage?: { layers: object, geometrySizes?: object } }} context
  * @param {string} projectDocumentKey
  * @returns {object|undefined}
  */
-function combinedBaselineLayers(
-  layers,
-  storedProject,
-  context,
-  projectDocumentKey
-) {
+function combinedBaselineLayers(storedProject, context, projectDocumentKey) {
   if (projectDocumentKey !== POST_INTERVENTION_DOCUMENT_KEY) {
     return undefined
   }
   const { baselineStage } = context
-  if (baselineStage) {
-    return layersForUpload(
-      baselineStage.layers,
-      storedProject,
-      BASELINE_DOCUMENT_CONFIG.projectDocumentKey,
-      baselineStage.geometrySizes
-    ).layersWithIds
-  }
-  return derivedBaselineLayers(layers, storedProject, context.geometrySizes)
+  return layersForUpload(
+    baselineStage.layers,
+    storedProject,
+    BASELINE_DOCUMENT_CONFIG.projectDocumentKey,
+    baselineStage.geometrySizes
+  ).layersWithIds
 }
 
 /**
- * Size the upload's layers, and its derived baseline's.
+ * Size the upload's layers, and a combined upload's baseline's.
  *
  * Synchronous now: it reads measurements the validation worker already made,
  * and throws if any are missing rather than persisting a document with half
@@ -308,21 +252,8 @@ export function extractAndValidateDocument({
   habitatSizes,
   baselineDocument = storedProject?.baseline
 }) {
-  const {
-    uploadId,
-    filename,
-    fileSize,
-    template,
-    commentStaysWithPostIntervention
-  } = context
-  const meta = {
-    uploadId,
-    filename,
-    fileSize,
-    template,
-    habitatSizes,
-    commentStaysWithPostIntervention
-  }
+  const { uploadId, filename, fileSize, template } = context
+  const meta = { uploadId, filename, fileSize, template, habitatSizes }
   const { document, geometries } = handlers.extractDocument(layersWithIds, meta)
   normaliseImportedDocument(
     document,
@@ -333,14 +264,10 @@ export function extractAndValidateDocument({
       ? normaliseProposedCombinations
       : normaliseImportedCombinations
   normaliseCombinations(document)
-  // A BNG Service template file names each row's parent, so its
-  // post-intervention features are linked to the baseline saved with them
-  // before they are priced, and what each parent loses is recorded
-  // (BMD-1083). A legacy file names none.
-  if (
-    config.projectDocumentKey === POST_INTERVENTION_DOCUMENT_KEY &&
-    template
-  ) {
+  // The file names each row's parent, so its post-intervention features are
+  // linked to the baseline saved with them before they are priced, and what
+  // each parent loses is recorded (BMD-1083).
+  if (config.projectDocumentKey === POST_INTERVENTION_DOCUMENT_KEY) {
     linkToParents(document, baselineDocument)
     applyLineageOutcomes(document, baselineDocument, logger)
   }
@@ -368,41 +295,26 @@ const BASELINE_DOCUMENT_CONFIG = Object.freeze({
   projectDocumentKey: 'baseline'
 })
 
-const NO_DERIVED_BASELINE_HABITATS_MESSAGE =
-  'This post-intervention file has no baseline area habitats, so it cannot replace the project baseline'
-
-// For a file whose baseline is read from its own tables. The baseline checks
-// refuse an empty Area Habitats Baseline table first (NO_HABITAT_AREAS), so
-// this is a backstop that keeps the stored baseline from being wiped.
+// The baseline checks refuse an empty Area Habitats Baseline table first
+// (NO_HABITAT_AREAS), so this is a backstop that keeps the stored baseline
+// from being wiped.
 const NO_READ_BASELINE_HABITATS_MESSAGE =
   'The Area Habitats Baseline table in this file has no habitats, so it cannot replace the project baseline'
 
-function missingBaselineTypeError(layers) {
-  const count = countRowsWithoutBaselineType(layers)
-  if (count === 0) {
-    return null
-  }
-  return makeError(
-    ERROR_CODES.BASELINE_TYPE_MISSING,
-    `${count} retained or enhanced rows have no baseline habitat type, so the baseline cannot be derived from this file`,
-    { rowCount: count }
-  )
-}
-
-function derivedBaselineHasAreaHabitats(document) {
+function baselineHasAreaHabitats(document) {
   return Array.isArray(document?.habitats) && document.habitats.length > 0
 }
 
 /**
  * Extract, enrich and schema-check the upload. A post-intervention upload
- * yields two documents: the baseline derived from the file, then the
- * post-intervention document enriched against that baseline — not the stored
- * one, which the same transaction is about to replace.
+ * yields two documents: the baseline read from the file's Baseline tables,
+ * then the post-intervention document enriched against that baseline — not
+ * the stored one, which the same transaction is about to replace.
  *
  * @returns {{ schemaError?: object, validationError?: object | object[], document?: object, geometries?: object, baseline?: object, postIntervention?: object }}
  */
 function extractUploadDocuments(sized, context, logger, config) {
-  const { layersWithIds, baselineLayers, baselineRead, storedProject } = sized
+  const { layersWithIds, baselineLayers, storedProject } = sized
   const shared = { storedProject, context, logger }
   if (!baselineLayers) {
     return extractAndValidateDocument({
@@ -413,23 +325,8 @@ function extractUploadDocuments(sized, context, logger, config) {
       habitatSizes: sized.habitatSizes
     })
   }
-  // Only a derived baseline needs every kept row's Baseline type: one read
-  // from its own tables does not come from the post-intervention rows.
-  const missingBaselineType = baselineRead
-    ? null
-    : missingBaselineTypeError(layersWithIds)
-  if (missingBaselineType) {
-    return { validationError: missingBaselineType }
-  }
   const baseline = extractAndValidateDocument({
     ...shared,
-    // A legacy combined file stores one comment per row. An Enhanced or
-    // Created comment is saved on the post-intervention habitat, so the
-    // derived baseline leaves it off. A template file's Baseline tables have
-    // their own Comment, and a baseline-only upload never reaches here.
-    context: context.template
-      ? context
-      : { ...context, commentStaysWithPostIntervention: true },
     handlers: SAVE_HANDLERS_BY_DOCUMENT_KEY.baseline,
     layersWithIds: baselineLayers,
     config: BASELINE_DOCUMENT_CONFIG,
@@ -438,21 +335,15 @@ function extractUploadDocuments(sized, context, logger, config) {
   if (baseline.schemaError) {
     return { schemaError: baseline.schemaError }
   }
-  // A file made only of Created rows, or Lost rows whose Baseline type is
-  // blank or a placeholder, derives no area habitats. Writing that document
-  // would delete the stored baseline and every feature edit on it.
-  if (!derivedBaselineHasAreaHabitats(baseline.document)) {
+  // Writing a baseline with no area habitats would delete the stored
+  // baseline and every feature edit on it.
+  if (!baselineHasAreaHabitats(baseline.document)) {
     return {
-      validationError: baselineRead
-        ? makeError(
-            ERROR_CODES.NO_DERIVED_BASELINE_HABITATS,
-            NO_READ_BASELINE_HABITATS_MESSAGE,
-            { variants: ['read'] }
-          )
-        : makeError(
-            ERROR_CODES.NO_DERIVED_BASELINE_HABITATS,
-            NO_DERIVED_BASELINE_HABITATS_MESSAGE
-          )
+      validationError: makeError(
+        ERROR_CODES.NO_DERIVED_BASELINE_HABITATS,
+        NO_READ_BASELINE_HABITATS_MESSAGE,
+        { variants: ['read'] }
+      )
     }
   }
   // The baseline cannot be edited once a post-intervention file is saved
@@ -552,7 +443,6 @@ export async function buildUploadDocuments(
     context.geometrySizes
   )
   const baselineLayers = combinedBaselineLayers(
-    layers,
     storedProject,
     context,
     projectDocumentKey
@@ -576,7 +466,6 @@ export async function buildUploadDocuments(
       {
         layersWithIds,
         baselineLayers,
-        baselineRead: Boolean(context.baselineStage),
         storedProject,
         habitatSizes: sizing.habitatSizes,
         baselineHabitatSizes: sizing.baselineHabitatSizes

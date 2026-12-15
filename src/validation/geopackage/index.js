@@ -1,12 +1,9 @@
 import { checkHabitatComments } from './comment-check.js'
 import { checkHabitatDistinctiveness } from './distinctiveness-check.js'
-import { readGeoPackage } from './geopackage.js'
 import { checkHabitatRefs } from './habitat-ref-check.js'
 import { checkIrreplaceableHabitats } from './irreplaceable-habitat-check.js'
 import { refuseInvalidInterventions } from './post-intervention/refuse-invalid-interventions.js'
 import { EXTRACT_VARIANT } from './properties.js'
-import { FEATURE_READ_MODE } from './read-feature-tables.js'
-import { checkTreeCountIsWhole } from './tree-count-check.js'
 import { checkVerticalHabitatAreas } from './vertical-area-check.js'
 import { config } from '../../config.js'
 import { createLogger } from '../../common/helpers/logging/logger.js'
@@ -20,8 +17,7 @@ import { validateGeoPackageFileGeos } from './geos/validate-file.js'
 
 const logger = createLogger()
 
-// The geometry checks below assume the format gate already ran and passed —
-// the upload route gets both from validateAndReadGpkg in one read.
+// The geometry checks below assume the format gate already ran and passed.
 
 /**
  * The worker pool, with its settings read from config at first use. Started
@@ -38,9 +34,7 @@ function workerPool() {
 
 /**
  * The data-quality checks: pure JavaScript over the layers' attributes, with no
- * geometry involved. Exported for the tests, and for the metric comparison in
- * bng-metric-harness until its main branch calls importUploadFile, which runs
- * them through validateGeoPackageLayers with `inThread`.
+ * geometry involved. Exported for the tests.
  *
  * @param {object} layers Output of readGeoPackage
  * @param {string} [variant] one of EXTRACT_VARIANT
@@ -51,7 +45,6 @@ export function runDataQualityChecks(layers, variant) {
     checkHabitatDistinctiveness(layers, variant),
     ...checkHabitatRefs(layers),
     ...checkHabitatComments(layers),
-    checkTreeCountIsWhole(layers),
     checkIrreplaceableHabitats(layers),
     checkVerticalHabitatAreas(layers),
     // The post-intervention rows' intervention types (BMD-847). Here, not at
@@ -101,20 +94,6 @@ async function runGeometryChecks(filePath, jobOptions, inThread) {
 }
 
 /**
- * Run every geometry check against an open baseline GeoPackage file.
- *
- * @param {string} filePath
- * @param {string} [variant]
- * @returns {Promise<{ valid: boolean, errors: Array<{ code: string, message: string }> }>}
- */
-export async function validateBaselineFile(filePath, variant) {
-  // Attributes only: the geometry work happens in the worker against the file,
-  // and the data-quality checks below read properties.
-  const layers = readGeoPackage(filePath, FEATURE_READ_MODE.properties)
-  return validateGeoPackageLayers(layers, variant, { filePath })
-}
-
-/**
  * Run the geometry and data-quality checks over already-parsed layers.
  *
  * NO DATABASE CONNECTION IS TAKEN. The geometry work runs on a worker thread
@@ -143,15 +122,11 @@ export async function validateBaselineFile(filePath, variant) {
  * @param {string} options.filePath the same GeoPackage, on local disk
  * @param {boolean} [options.includeSizes] also return per-feature areas and
  *   lengths, so the sizing pass need not re-measure the same geometry
- * @param {import('./service-template/template-tables.js').TemplateReadSource} [options.source]
- *   how the worker reads a BNG Service template file; omitted for a legacy one
+ * @param {import('./service-template/template-tables.js').TemplateReadSource} options.source
+ *   how the worker reads the template file
  * @param {import('./service-template/template-tables.js').TemplateReadSource} [options.lineageSource]
  *   the Baseline tables the `source` rows are linked to, whose parent links
  *   the worker checks too (BMD-1083); omitted when there is no baseline stage
- * @param {boolean} [options.derivesBaseline] the upload's baseline will be
- *   derived from this file's own rows, with the same lines, so a watercourse
- *   is held to the type of each document it is saved to (BMD-1109). The
- *   caller decides it by the save path's rule; see checkUploadLayers
  * @param {boolean} [options.inThread] run the geometry checks on this thread
  *   rather than in the worker pool, for a caller with no pool and no event
  *   loop to keep free: importUploadFile, which the metric comparison in
@@ -168,7 +143,6 @@ export async function validateGeoPackageLayers(
     includeSizes = false,
     source,
     lineageSource,
-    derivesBaseline = false,
     inThread = false
   } = options
   if (!filePath) {
@@ -189,7 +163,7 @@ export async function validateGeoPackageLayers(
 
   const { valid, errors, sizes, poolTelemetry } = await runGeometryChecks(
     filePath,
-    { includeSizes, source, lineageSource, variant, derivesBaseline },
+    { includeSizes, source, lineageSource, variant },
     inThread
   )
 

@@ -75,20 +75,9 @@ function habitatByIdColumns({ featureId }) {
 }
 
 /**
- * The post-intervention document's `template` record, SQL NULL for a legacy
- * upload: what tells a BNG Service template upload apart (isTemplateUpload),
- * selected beside the feature so the document need not be.
- */
-function postInterventionTemplateColumn() {
-  return sql`${projects.project} -> 'postIntervention' -> 'template'`.as(
-    'template'
-  )
-}
-
-/**
  * Select map for one baseline layer, SQL NULL when the baseline holds no such
  * layer. A post-intervention row's baseline parent is resolved within its own
- * layer (resolveJoinedBaselineFeature), so only that layer is read, not the
+ * layer (linkedBaselineFeature), so only that layer is read, not the
  * document. `layer` is bound as a parameter, never interpolated.
  *
  * @param {{ layer: string }} params
@@ -128,6 +117,5 @@ export {
   baselineLayerColumns,
   featureByIdColumns,
   habitatByIdColumns,
-  postInterventionTemplateColumn,
   readFeatureMatch
 }

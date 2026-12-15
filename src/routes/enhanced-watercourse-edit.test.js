@@ -36,6 +36,7 @@ const baselineWatercourse = {
 const feature = {
   featureId,
   ref: 'WC-1',
+  parentFeatureId: baselineWatercourse.featureId,
   retentionCategory: 'Enhanced',
   sizeMetres: PROPOSED_METRES,
   units: 1,
@@ -179,18 +180,17 @@ describe('BMD-1047 Enhanced watercourse edits', () => {
     ['riparian encroachment', { riparianEncroachment: null }],
     ['advance', { advanceYears: null }],
     ['delay', { delayYears: null }]
-  ])(
-    'AC12 Scenario B: a blank %s saves zero units and Incomplete',
-    (_field, overrides) => {
-      const result = update(overrides)
-      expect(result.status).toBe('ok')
-      expect(result.feature).toMatchObject({
-        status: 'Incomplete',
-        units: 0,
-        retentionCategory: 'Enhanced'
-      })
-    }
-  )
+  ])('a blank %s saves it Incomplete, with no units', (_field, overrides) => {
+    const result = update(overrides)
+    expect(result.status).toBe('ok')
+    // The edit re-derives the whole document, which stores an Incomplete
+    // watercourse's units as null, as a recalculation does (BMD-1070).
+    expect(result.feature).toMatchObject({
+      status: 'Incomplete',
+      units: null,
+      retentionCategory: 'Enhanced'
+    })
+  })
 
   test('a Medium baseline keeps its habitat type and moves to a better condition', () => {
     const ditches = {
@@ -314,36 +314,6 @@ describe('BMD-1047 Enhanced watercourse edits', () => {
     const again = update({ ref: 'WC-1 renamed' }, result.feature)
     expect(again.feature.units).toBe(units)
   })
-
-  test('a BNG Service template watercourse that names no parent is priced by its new ref when renamed', () => {
-    // A template row that names no parent finds none by its old ref, so the
-    // baseline watercourse carrying its old ref must not price the rename.
-    const template = { ...feature, templateTable: 'Watercourses' }
-    const watercourses = [baselineWatercourse]
-    const result = applyFeatureUpdate(
-      {
-        baseline: { watercourses },
-        postIntervention: { template: 'bng-service', watercourses: [template] }
-      },
-      {
-        featureId,
-        edits: { ...edits, ref: 'WC-1 renamed' },
-        documentKey: 'postIntervention',
-        expectedType: 'watercourse',
-        baseline: { watercourses }
-      }
-    )
-    expect(result.status).toBe('ok')
-    // A template watercourse edit re-derives the post-intervention document,
-    // which prices the renamed row as an upload would: matched to no baseline,
-    // it is Incomplete with no units.
-    expect(result.feature).toMatchObject({
-      ref: 'WC-1 renamed',
-      units: null,
-      status: 'Incomplete'
-    })
-    expect(result.feature).not.toHaveProperty('parentFeatureId')
-  })
 })
 
 describe('the watercourse enhancement unit loss error after an edit', () => {
@@ -428,34 +398,6 @@ describe('the watercourse enhancement unit loss error after an edit', () => {
     return { baselineDocument, postIntervention }
   }
 
-  /**
-   * A legacy watercourse: the whole 100 m baseline enhanced, matched by ref,
-   * imported with the given encroachment.
-   */
-  function importLegacy(encroachment) {
-    const baselineDocument = { watercourses: [parent] }
-    const enhanced = part(ENHANCED_ID, 'Enhanced', PARENT_METRES, {
-      ...ditches,
-      condition: 'Good',
-      advanceYears: 0,
-      delayYears: 0,
-      ...encroachment
-    })
-    delete enhanced.parentFeatureId
-    delete enhanced.templateTable
-    const postIntervention = {
-      habitats: [],
-      hedgerows: [],
-      watercourses: [enhanced]
-    }
-    enrichPostInterventionDocumentWithUnits(
-      postIntervention,
-      undefined,
-      postInterventionEnrichOptions(baselineDocument)
-    )
-    return { baselineDocument, postIntervention }
-  }
-
   function editEncroachment(imported, encroachment) {
     const { baselineDocument, postIntervention } = imported
     const stored = postIntervention.watercourses.find(
@@ -505,66 +447,5 @@ describe('the watercourse enhancement unit loss error after an edit', () => {
     expect(result.status).toBe('ok')
     expect(result.feature.status).toBe('Complete')
     expect(result.feature.enhancementUnitLoss).toBe(true)
-  })
-
-  describe('on a legacy watercourse, which an edit re-prices alone', () => {
-    test('an edit that lifts the units above the baseline clears it', () => {
-      const imported = importLegacy(MAJOR_ENCROACHMENT)
-      expect(
-        imported.postIntervention.watercourses[0].enhancementUnitLoss
-      ).toBe(true)
-
-      const result = editEncroachment(imported, NO_ENCROACHMENT)
-
-      expect(result.status).toBe('ok')
-      expect(result.feature.status).toBe('Complete')
-      expect(result.feature.units).toBeGreaterThan(parent.units)
-      expect(result.feature.enhancementUnitLoss).toBe(false)
-    })
-
-    test('an edit that takes the units below the baseline raises it', () => {
-      const imported = importLegacy(NO_ENCROACHMENT)
-      expect(
-        imported.postIntervention.watercourses[0].enhancementUnitLoss
-      ).toBe(false)
-
-      const result = editEncroachment(imported, MAJOR_ENCROACHMENT)
-
-      expect(result.status).toBe('ok')
-      expect(result.feature.status).toBe('Complete')
-      expect(result.feature.units).toBeLessThan(parent.units)
-      expect(result.feature.enhancementUnitLoss).toBe(true)
-    })
-
-    test('an edit that makes a rejected enhancement valid, with a loss, raises it', () => {
-      const imported = importLegacy(MAJOR_ENCROACHMENT)
-      const [stored] = imported.postIntervention.watercourses
-      // As an import leaves an enhancement that broke a rule.
-      stored.invalidEnhancement = 'medium-watercourse'
-      stored.status = 'Incomplete'
-      stored.units = null
-      stored.enhancementUnitLoss = false
-
-      const result = editEncroachment(imported, MAJOR_ENCROACHMENT)
-
-      expect(result.status).toBe('ok')
-      expect(result.feature).not.toHaveProperty('invalidEnhancement')
-      expect(result.feature.status).toBe('Complete')
-      expect(result.feature.units).toBeLessThan(parent.units)
-      expect(result.feature.enhancementUnitLoss).toBe(true)
-    })
-
-    test('an edit that leaves the units uncalculated clears it', () => {
-      const imported = importLegacy(MAJOR_ENCROACHMENT)
-
-      const result = editEncroachment(imported, {
-        ...MAJOR_ENCROACHMENT,
-        riparianEncroachment: null
-      })
-
-      expect(result.status).toBe('ok')
-      expect(result.feature).toMatchObject({ status: 'Incomplete', units: 0 })
-      expect(result.feature.enhancementUnitLoss).toBe(false)
-    })
   })
 })

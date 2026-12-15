@@ -125,16 +125,6 @@ describe('the watercourse enhancement unit loss error', () => {
         doc.tradingRules.watercourses.habitats[0].netUnitChange
       ).toBeCloseTo(enhanced.units - parent.units, 10)
     })
-
-    it('raises it on a watercourse matched to its baseline by ref', () => {
-      const enhanced = part('Enhanced', PARENT_METRES, MAJOR_ENCROACHMENT)
-      delete enhanced.parentFeatureId
-
-      importWatercourses([enhanced])
-
-      expect(enhanced.status).toBe('Complete')
-      expect(enhanced.enhancementUnitLoss).toBe(true)
-    })
   })
 
   describe('units equal to or greater than the baseline units', () => {
@@ -269,23 +259,6 @@ describe('the watercourse enhancement unit loss error', () => {
       expect(toParent.enhancementUnitLoss).toBe(false)
       expect(toOther.units).toBeLessThan(other.units)
       expect(toOther.enhancementUnitLoss).toBe(true)
-    })
-
-    it('compares a legacy watercourse with no parent, beside a Retained one, with its whole baseline up to its drawn length', () => {
-      // A legacy upload has no shares: it matches by ref, and the Retained
-      // 40 m takes nothing from the 60 m Enhanced part's baseline figure.
-      const parent = baselineWatercourse()
-      const retained = part('Retained', 40)
-      const enhanced = part('Enhanced', 60, MAJOR_ENCROACHMENT)
-      delete retained.parentFeatureId
-      delete enhanced.parentFeatureId
-
-      importWatercourses([retained, enhanced], parent)
-
-      expect(enhanced.status).toBe('Complete')
-      expect(enhanced.units).toBeLessThan(parent.units * 0.6)
-      expect(enhanced.enhancementUnitLoss).toBe(true)
-      expect(retained.enhancementUnitLoss).toBe(false)
     })
   })
 

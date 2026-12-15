@@ -21,7 +21,6 @@ import {
 } from './project-shared-schemas.js'
 import { postInterventionDataSchema } from './post-intervention/project-post-intervention-schema.js'
 import { listedFileText, longFileText, shortFileText } from './text-joi.js'
-import { BNG_SERVICE_ONLY, LEGACY_ONLY } from './template-applicability.js'
 
 const BASELINE_STATUS_DESCRIPTION =
   "'Complete' when units were successfully calculated; otherwise 'Incomplete'."
@@ -29,63 +28,14 @@ const BASELINE_STATUS_DESCRIPTION =
 const DISTINCTIVENESS_SCORE_DESCRIPTION =
   'Numeric distinctiveness score for the band, from bng-library/metric.'
 
-// Survey / provenance / planning metadata columns shared by the Habitats,
-// Hedgerows and Rivers layers. Promoted to named fields by BMD-498. Returned as
-// a fresh object each call because Joi schema objects are stateful and must not
-// be shared between parent schemas.
-const metadataSchemaKeys = () => ({
-  siteName: longFileText()
-    .description('Site name from the GeoPackage (Site Name column).')
-    .meta(LEGACY_ONLY),
-  surveyDate: Joi.string()
-    .allow(null, '')
-    .description(
-      'Survey date from the GeoPackage (Survey Date column), as stored in the source file.'
-    )
-    .meta(LEGACY_ONLY),
-  surveyDetails: longFileText()
-    .description('Free-text survey details from the GeoPackage.')
-    .meta(LEGACY_ONLY),
+// A baseline feature's comment. Returned as a fresh object each call because
+// Joi schema objects are stateful and must not be shared between parent
+// schemas.
+const commentSchemaKey = () => ({
   comment: longFileText().description(
-    'Free-text comment from the GeoPackage (Comment column on area and tree habitats, Comments on hedgerows and watercourses), with leading and trailing whitespace removed. A legacy file uploaded as baseline and post-intervention together leaves this null on an Enhanced or Created row, because that comment is stored on the post-intervention habitat. A baseline-only upload keeps it. A BNG Service template file keeps the comment from its Baseline table. A blank comment is null.'
-  ),
-  mappedBy: longFileText()
-    .description('Name of the surveyor who mapped the feature (Mapped by).')
-    .meta(LEGACY_ONLY),
-  company: longFileText()
-    .description('Company responsible for the survey (Company column).')
-    .meta(LEGACY_ONLY),
-  baseMap: longFileText()
-    .description('Base map used during mapping (Base Map column).')
-    .meta(LEGACY_ONLY),
-  location: listedFileText('location')
-    .description(
-      "Location from the GeoPackage (Location column). One of the values the template's Location list offers, as the upload checks it, or blank."
-    )
-    .meta(LEGACY_ONLY),
-  spatialRiskCategory: listedFileText('spatialRiskCategory')
-    .description('Spatial risk category from the GeoPackage.')
-    .meta(LEGACY_ONLY),
-  habitatCreatedInAdvanceYears: listedFileText('habitatCreatedInAdvanceYears')
-    .description(
-      'Years the habitat was created in advance, from the GeoPackage (Habitat created in advance/years).'
-    )
-    .meta(LEGACY_ONLY),
-  delayInStartingHabitatCreationYears: listedFileText(
-    'delayInStartingHabitatCreationYears'
+    "Free-text comment from the Comment column of the GeoPackage's Baseline table, with line breaks as LF and leading and trailing whitespace removed. A blank comment is null."
   )
-    .description(
-      'Years of delay before starting habitat creation, from the GeoPackage (Delay in starting habitat creation/years).'
-    )
-    .meta(LEGACY_ONLY),
-  rawDistinctiveness: listedFileText('rawDistinctiveness')
-    .description(
-      'Raw distinctiveness value as written in the GeoPackage — the Baseline Distinctiveness column for the baseline document, the Proposed Distinctiveness column for the post-intervention document. Informational only; the authoritative distinctiveness band is the `distinctiveness` field resolved by bng-library/metric.'
-    )
-    .meta(LEGACY_ONLY)
 })
-
-const RETENTION_CATEGORY_DESCRIPTION = 'Retention category from the GeoPackage.'
 
 const siteSchema = Joi.object({
   name: Joi.string().description('Free-text name of the development site.'),
@@ -108,7 +58,7 @@ const unitsSchema = Joi.object({
 
 /** A baseline feature's id in a BNG Service template file (template-ids.js). */
 const FEATURE_UUID_DESCRIPTION =
-  "The feature_uuid a BNG Service template file gives this baseline feature: the file's own id for it, which its post-intervention features name as their parent_uuid. It is not the service's featureId; it traces the feature back to the ecologist's QGIS file. Null when the file leaves it blank. Absent on a legacy upload, whose template has no such column."
+  "The feature_uuid a BNG Service template file gives this baseline feature: the file's own id for it, which its post-intervention features name as their parent_uuid. It is not the service's featureId; it traces the feature back to the ecologist's QGIS file. Null when the file leaves it blank."
 
 const habitatSchema = Joi.object({
   featureId: Joi.string()
@@ -118,10 +68,9 @@ const habitatSchema = Joi.object({
   featureUuid: Joi.string()
     .uuid()
     .allow(null)
-    .description(FEATURE_UUID_DESCRIPTION)
-    .meta(BNG_SERVICE_ONLY),
+    .description(FEATURE_UUID_DESCRIPTION),
   ref: shortFileText().description(
-    'Parcel reference from the GeoPackage (Parcel Ref column).'
+    'Habitat reference from the GeoPackage (Habitat Ref column).'
   ),
   type: shortFileText().description(
     "Baseline habitat type, e.g. 'Lowland meadows'."
@@ -148,14 +97,9 @@ const habitatSchema = Joi.object({
   strategicSignificance: listedFileText('strategicSignificance').description(
     BASELINE_STRATEGIC_SIGNIFICANCE_DESCRIPTION
   ),
-  retentionCategory: listedFileText('retentionCategory')
-    .description(RETENTION_CATEGORY_DESCRIPTION)
-    .meta(LEGACY_ONLY),
-  irreplaceable: Joi.boolean()
-    .description(
-      "Whether the habitat is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for 'Yes'. A file with a habitat marked 'Yes', or with one whose habitat type can be irreplaceable that is not marked 'No', is refused (IRREPLACEABLE_HABITAT), so it is false for every habitat uploaded since that check; one uploaded before it can still be true. Absent on a legacy upload, whose template has no such column."
-    )
-    .meta(BNG_SERVICE_ONLY),
+  irreplaceable: Joi.boolean().description(
+    "Whether the habitat is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for 'Yes'. A file with a habitat marked 'Yes', or with one whose habitat type can be irreplaceable that is not marked 'No', is refused (IRREPLACEABLE_HABITAT), so it is false for every habitat uploaded since that check; one uploaded before it can still be true."
+  ),
   area: Joi.number()
     .allow(null)
     .description(
@@ -178,15 +122,15 @@ const habitatSchema = Joi.object({
   ...orangeFlagsField(
     'A baseline area habitat can raise FLAG7 (a "Fairly Good" or "Fairly Poor" condition) and FLAG10 (a watercourse footprint).'
   ),
-  ...metadataSchemaKeys(),
+  ...commentSchemaKey(),
   properties: Joi.object()
     .unknown(true)
     .description(
-      'Raw attribute columns copied verbatim from the GeoPackage Habitats layer.'
+      'Raw attribute columns copied verbatim from the GeoPackage Area Habitats table, keyed by the template column names.'
     )
 }).description('An area (polygon) habitat parcel.')
 
-// An individual tree (Urban Trees layer). Treated as a special area habitat, so
+// An individual tree (Individual Trees table). Treated as a special area habitat, so
 // it reuses habitatSchema's derived block (distinctiveness, condition scores,
 // units, status, metadata) verbatim — only the parcel-specific descriptions are
 // overridden and the tree-specific source columns appended. Deriving from
@@ -198,7 +142,7 @@ const treeSchema = habitatSchema
       .required()
       .description(featureIdDescription('bng.baseline_trees')),
     ref: shortFileText().description(
-      'Tree reference from the GeoPackage (Tree Ref column).'
+      'Tree reference from the GeoPackage (Habitat Ref column).'
     ),
     type: shortFileText().description(
       "Tree habitat type — 'Urban tree' or 'Rural tree', derived from the Rural or Urban Tree column."
@@ -214,18 +158,16 @@ const treeSchema = habitatSchema
     area: Joi.number()
       .allow(null)
       .description(
-        'Notional tree area in square metres: the per-size reference area times the Count column, rounded. This is the value fed to the unit calculation.'
+        'Notional tree area in square metres: the reference area for its size class, rounded. This is the value fed to the unit calculation.'
       ),
     sizeSquareMetres: Joi.number()
       .allow(null)
       .description(
-        'Notional tree area in square metres: the per-size reference area times the Count column.'
+        'Notional tree area in square metres: the reference area for its size class.'
       ),
-    irreplaceable: Joi.boolean()
-      .description(
-        "Whether the tree is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for 'Yes'. A file with a tree whose Irreplaceable Habitat is not 'No' is refused (IRREPLACEABLE_HABITAT), so it is false for every tree uploaded since that check; one uploaded before it can still be true. Absent on a legacy upload, whose template has no such column."
-      )
-      .meta(BNG_SERVICE_ONLY),
+    irreplaceable: Joi.boolean().description(
+      "Whether the tree is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for 'Yes'. A file with a tree whose Irreplaceable Habitat is not 'No' is refused (IRREPLACEABLE_HABITAT), so it is false for every tree uploaded since that check; one uploaded before it can still be true."
+    ),
     units: Joi.number()
       .allow(null)
       .description(
@@ -234,7 +176,7 @@ const treeSchema = habitatSchema
     properties: Joi.object()
       .unknown(true)
       .description(
-        'Raw attribute columns copied verbatim from the GeoPackage Urban Trees layer.'
+        'Raw attribute columns copied verbatim from the GeoPackage Individual Trees table, keyed by the template column names.'
       ),
     // Tree-specific source columns not present on parcels.
     treeSize: listedFileText('treeSize').description(
@@ -245,13 +187,7 @@ const treeSchema = habitatSchema
     ),
     ruralOrUrban: listedFileText('ruralOrUrban').description(
       'Rural or Urban Tree value as written in the GeoPackage (e.g. "Urban tree"). One of the values the template\'s list offers, as the upload checks it, or blank.'
-    ),
-    count: Joi.number()
-      .allow(null)
-      .description(
-        'Count column from the GeoPackage: the number of trees the point stands for. The area and units are priced for that many trees; a blank count is priced as one tree, and any other value that is not a whole number of trees is refused at upload (TREE_COUNT_NOT_WHOLE). A BNG Service template file has no Count: each of its points is one tree, and has none.'
-      )
-      .meta(LEGACY_ONLY)
+    )
   })
   .description('An individual tree feature (point).')
 
@@ -326,10 +262,9 @@ function linearFeatureSchema({
     featureUuid: Joi.string()
       .uuid()
       .allow(null)
-      .description(FEATURE_UUID_DESCRIPTION)
-      .meta(BNG_SERVICE_ONLY),
+      .description(FEATURE_UUID_DESCRIPTION),
     ref: shortFileText().description(
-      'Feature reference from the GeoPackage (Parcel Ref column).'
+      'Feature reference from the GeoPackage (Habitat Ref column).'
     ),
     type: shortFileText().description(typeDescription),
     condition: listedFileText('condition').description(conditionDescription),
@@ -366,10 +301,7 @@ function linearFeatureSchema({
     strategicSignificance: listedFileText('strategicSignificance').description(
       BASELINE_STRATEGIC_SIGNIFICANCE_DESCRIPTION
     ),
-    retentionCategory: listedFileText('retentionCategory')
-      .description(RETENTION_CATEGORY_DESCRIPTION)
-      .meta(LEGACY_ONLY),
-    ...metadataSchemaKeys(),
+    ...commentSchemaKey(),
     ...beforeProperties,
     properties: Joi.object().unknown(true).description(propertiesDescription)
   }).description(rootDescription)
@@ -409,7 +341,7 @@ const watercourseHabitatSchema = linearFeatureSchema({
     'Baseline biodiversity units for the watercourse, from bng-library/metric (BMD-427/428).',
   beforeProperties: {
     enhancementType: listedFileText('enhancementType').description(
-      'Enhancement type from the GeoPackage Rivers layer.'
+      'Enhancement type from the GeoPackage Watercourses table.'
     ),
     waterEncroachmentMultiplier: Joi.number()
       .allow(null)
@@ -495,9 +427,8 @@ const habitatDataSchema = Joi.object({
   verticalHabitats: Joi.array()
     .items(verticalHabitatSchema)
     .description(
-      'Vertical area habitats (green walls and intertidal hard structures) in the baseline. Read from a BNG Service template file only: empty for a legacy upload, and absent on a document saved before vertical area habitats were read.'
-    )
-    .meta(BNG_SERVICE_ONLY),
+      'Vertical area habitats (green walls and intertidal hard structures) in the baseline. Absent on a document saved before vertical area habitats were read.'
+    ),
   hedgerows: Joi.array()
     .items(linearHabitatSchema)
     .description('Hedgerow (linear) features in the baseline.'),

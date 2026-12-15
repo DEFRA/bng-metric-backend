@@ -16,7 +16,6 @@ import {
   hasPositiveLinearSize,
   applyProposedWatercourseResult,
   finalizePostInterventionFeatureStatus,
-  handleLostLinearCategory,
   runProposedCalculation,
   prepareProposedUnitCalculation,
   skipUnrecognisedRetentionCategory,
@@ -24,8 +23,6 @@ import {
   RETENTION_CREATED,
   RETENTION_ENHANCED,
   resolveRetentionCategory,
-  isLegacyLostLinear,
-  GPKG_RETENTION_LOST,
   skipProposedEnrichment
 } from './enrich-post-intervention-shared.js'
 import { enrichLinearBaselineSide } from './enrich-post-intervention-hedgerow.js'
@@ -297,10 +294,6 @@ export function enrichPostInterventionWatercourseProposedSide(
   baselineLengthByRef,
   logger
 ) {
-  if (isLegacyLostLinear(watercourse)) {
-    handleLostLinearCategory(watercourse, GPKG_RETENTION_LOST)
-    return
-  }
   if (
     !prepareProposedUnitCalculation(
       watercourse,

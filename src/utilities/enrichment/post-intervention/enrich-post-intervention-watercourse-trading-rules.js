@@ -20,7 +20,6 @@ import {
 } from 'bng-library/metric'
 
 import { NO_OP_LOGGER } from '../shared/enrich-units-shared.js'
-import { isLegacyLostLinear } from './retention-category.js'
 import { deliveredSideOf, sumUnitsByType } from './sum-units-by-type.js'
 
 const LOG_PREFIX = 'enrichWatercourseTradingRules: '
@@ -71,9 +70,7 @@ export function enrichPostInterventionWatercourseTradingRules(
   logger = NO_OP_LOGGER
 ) {
   const watercourses = postInterventionDocument?.watercourses
-  const deliveredWatercourses = Array.isArray(watercourses)
-    ? watercourses.filter((feature) => !isLegacyLostLinear(feature))
-    : []
+  const deliveredWatercourses = Array.isArray(watercourses) ? watercourses : []
 
   const deliveredUnitsByType = sumUnitsByType(
     [deliveredWatercourses],

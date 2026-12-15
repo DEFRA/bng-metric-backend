@@ -86,9 +86,8 @@ function collectOffenders(features, getKey, getBand, offenders) {
  * Scan the area, hedgerow and watercourse habitat layers and produce a single
  * error listing every habitat whose distinctiveness band falls outside the MVS
  * scope (i.e. High or Very High). Returns `null` when every habitat is in scope
- * (or when the layers are empty / have wrong geometry types — those cases are
- * handled by the GPKG geometry checks (NO_HABITAT_AREAS /
- * GPKG_HABITATS_WRONG_GEOMETRY_TYPE etc.).
+ * (or when the layers are empty — that case is handled by the geometry
+ * checks, NO_HABITAT_AREAS).
  *
  * Each habitat family is keyed on its own reference vocabulary: area habitats on
  * the "<broad> - <type>" string, hedgerows on the hedge type column and
