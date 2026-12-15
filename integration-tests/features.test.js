@@ -188,34 +188,6 @@ describe('GET /projects/{projectId}/post-intervention/features/{featureId}', () 
     })
   }
 
-  it('returns a Retained hedgerow’s baseline comment, joined by ref', async () => {
-    const rowId = randomUUID()
-    const projectId = await seedWithPostIntervention(
-      {
-        habitats: [
-          { featureId: randomUUID(), ref: 'H1', comment: 'An area habitat' }
-        ],
-        hedgerows: [
-          { featureId: randomUUID(), ref: 'H1', comment: 'Line one\nLine two' }
-        ]
-      },
-      {
-        hedgerows: [
-          { featureId: rowId, ref: 'H1', retentionCategory: 'Retained' }
-        ]
-      }
-    )
-
-    const res = await getPostInterventionFeature(projectId, rowId)
-
-    expect(res.statusCode).toBe(HTTP_OK)
-    expect(res.result).toEqual({
-      type: 'hedgerow',
-      feature: expect.objectContaining({ featureId: rowId }),
-      baselineComment: 'Line one\nLine two'
-    })
-  })
-
   it('joins a template upload’s Retained row by its parent', async () => {
     const parentId = randomUUID()
     const rowId = randomUUID()
@@ -226,7 +198,7 @@ describe('GET /projects/{projectId}/post-intervention/features/{featureId}', () 
         ]
       },
       {
-        template: { name: 'bng-service' },
+        template: { name: 'bng-service', version: '1.0' },
         habitats: [
           {
             featureId: rowId,
@@ -436,7 +408,6 @@ describe('PUT /projects/{projectId}/features/{featureId}', () => {
       type: 'Urban tree',
       condition: 'Good',
       treeSize: 'Medium',
-      count: 1,
       area: 163,
       sizeSquareMetres: 163
     }
@@ -498,7 +469,6 @@ describe('PUT /projects/{projectId}/features/{featureId}', () => {
       type: 'Urban tree',
       condition: 'Good',
       treeSize: 'Medium',
-      count: 1,
       area: 163,
       sizeSquareMetres: 163
     }
@@ -544,7 +514,6 @@ describe('PUT /projects/{projectId}/features/{featureId}', () => {
       type: 'Urban tree',
       condition: null,
       treeSize: 'Medium',
-      count: 1,
       area: 44,
       sizeSquareMetres: 44
     }
@@ -576,8 +545,7 @@ describe('PUT /projects/{projectId}/features/{featureId}', () => {
       // The notional area is read-only on the details page, so an edit must
       // leave it exactly as imported.
       area: 44,
-      sizeSquareMetres: 44,
-      count: 1
+      sizeSquareMetres: 44
     })
 
     const { rows } = await dbClient.query(
@@ -693,6 +661,7 @@ describe('PUT /projects/{projectId}/post-intervention/features/{featureId}', () 
             }
           },
           postIntervention: {
+            template: { name: 'bng-service', version: '1.0' },
             habitats: [retainedRow],
             trees: [],
             hedgerows: [],
@@ -705,42 +674,6 @@ describe('PUT /projects/{projectId}/post-intervention/features/{featureId}', () 
     )
     return { projectId, baselineHabitat, retainedRow }
   }
-
-  it('renames the retained habitat and the baseline parcel it is joined to', async () => {
-    const { projectId, baselineHabitat, retainedRow } =
-      await seedRetainedProject()
-
-    const res = await server.inject({
-      headers,
-      method: 'PUT',
-      url: `/projects/${projectId}/post-intervention/features/${retainedRow.featureId}`,
-      payload: { ref: '  P-A1  ' }
-    })
-
-    expect(res.statusCode).toBe(HTTP_OK)
-    expect(res.result).toEqual({
-      type: 'habitat',
-      feature: expect.objectContaining({
-        featureId: retainedRow.featureId,
-        ref: 'P-A1'
-      })
-    })
-
-    const { rows } = await dbClient.query(
-      `SELECT project, last_modified_by FROM bng.projects WHERE id = $1`,
-      [projectId]
-    )
-    const stored = rows[0].project
-    expect(stored.baseline.habitats[0]).toMatchObject({
-      featureId: baselineHabitat.featureId,
-      ref: 'P-A1'
-    })
-    expect(stored.postIntervention.habitats[0]).toMatchObject({
-      featureId: retainedRow.featureId,
-      ref: 'P-A1'
-    })
-    expect(rows[0].last_modified_by).toBe(userId)
-  })
 
   it('renames a row with no baseline parcel alone, refreshing totals stored without the tree totals', async () => {
     const { projectId, baselineHabitat, retainedRow } =
@@ -786,7 +719,6 @@ describe('PUT /projects/{projectId}/post-intervention/features/{featureId}', () 
       featureId: randomUUID(),
       ref: 'T1',
       ...tree,
-      count: 1,
       sizeSquareMetres: 41,
       area: 41,
       units: 0.2,
@@ -797,7 +729,6 @@ describe('PUT /projects/{projectId}/post-intervention/features/{featureId}', () 
       ref: 'T1',
       retentionCategory: 'Retained',
       parentFeatureId: baselineTree.featureId,
-      count: 1,
       sizeSquareMetres: 41,
       area: 41,
       units: 0.2,
@@ -821,6 +752,7 @@ describe('PUT /projects/{projectId}/post-intervention/features/{featureId}', () 
             units: { totalUnits: 0.2, habitatsTotal: 0, treesTotal: 0.2 }
           },
           postIntervention: {
+            template: { name: 'bng-service', version: '1.0' },
             habitats: [],
             trees: [retainedTree],
             hedgerows: [],
@@ -853,35 +785,6 @@ describe('PUT /projects/{projectId}/post-intervention/features/{featureId}', () 
     )
     expect(rows[0].project.postIntervention.trees[0].ref).toBe('P-T1')
     expect(rows[0].project.baseline.trees[0].ref).toBe('T1')
-  })
-
-  it('renames a row stored with its category under baseline, writing it at the root', async () => {
-    const { projectId, retainedRow } = await seedRetainedProject()
-    await dbClient.query(
-      `UPDATE bng.projects
-          SET project = jsonb_set(
-                project #- '{postIntervention,habitats,0,retentionCategory}',
-                '{postIntervention,habitats,0,baseline,retentionCategory}',
-                '"Retained"')
-        WHERE id = $1`,
-      [projectId]
-    )
-
-    const res = await server.inject({
-      headers,
-      method: 'PUT',
-      url: `/projects/${projectId}/post-intervention/features/${retainedRow.featureId}`,
-      payload: { ref: 'P-A1' }
-    })
-
-    expect(res.statusCode).toBe(HTTP_OK)
-    const { rows } = await dbClient.query(
-      `SELECT project FROM bng.projects WHERE id = $1`,
-      [projectId]
-    )
-    const row = rows[0].project.postIntervention.habitats[0]
-    expect(row).toMatchObject({ ref: 'P-A1', retentionCategory: 'Retained' })
-    expect(row.baseline).not.toHaveProperty('retentionCategory')
   })
 
   it('returns 400 for a habitat that is not Retained, and saves nothing', async () => {

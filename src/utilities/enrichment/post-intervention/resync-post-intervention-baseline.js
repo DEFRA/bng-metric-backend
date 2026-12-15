@@ -239,7 +239,9 @@ function resyncLayer(features, { byId, fields }, { layer, logger }) {
     const source = parentOf(feature, byId)
     if (!source) {
       warnUnresolved(feature, { layer, logger })
-    } else if (syncFeatureIdentity(feature, source, fields)) {
+      continue
+    }
+    if (syncFeatureIdentity(feature, source, fields)) {
       changed += 1
     }
   }

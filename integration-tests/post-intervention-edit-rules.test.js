@@ -119,6 +119,7 @@ function projectFixture() {
     }
   }
   const postIntervention = {
+    template: { name: 'bng-service', version: '1.0' },
     habitats: [
       {
         featureId: randomUUID(),
@@ -211,6 +212,16 @@ function projectFixture() {
         orangeFlags: []
       }
     ]
+  }
+  // Each Enhanced row names the baseline feature it enhances as its parent.
+  for (const layer of ['habitats', 'hedgerows']) {
+    for (const feature of postIntervention[layer]) {
+      if (feature.retentionCategory === 'Enhanced') {
+        feature.parentFeatureId = baseline[layer].find(
+          (parent) => parent.ref === feature.ref
+        ).featureId
+      }
+    }
   }
   return { name: 'Post-intervention edit rules IT', baseline, postIntervention }
 }
@@ -438,9 +449,13 @@ describe('orange flags on a post-intervention habitat save (BMD-1136)', () => {
       expect(
         stored.postIntervention[habitat.layer][habitat.index].orangeFlags
       ).toEqual(flags)
-      expect(otherHabitats(stored.postIntervention, habitat)).toEqual(
-        otherHabitats(project.postIntervention, habitat)
-      )
+      // A watercourse edit re-derives the whole document (its lineage can
+      // change its siblings), so only other saves leave the rest as stored.
+      if (habitat.layer !== 'watercourses') {
+        expect(otherHabitats(stored.postIntervention, habitat)).toEqual(
+          otherHabitats(project.postIntervention, habitat)
+        )
+      }
     })
 
     it('saves FLAG5 against an enhanced area habitat whose delay changes from 0 to 2 years, and removes its head start flag', async () => {
