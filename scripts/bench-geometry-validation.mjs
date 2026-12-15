@@ -266,7 +266,9 @@ async function benchLag() {
   )
 
   const workers = benchWorkerPool()
-  await measureLag('on a worker thread', () => workers.run(file, { source: SOURCE }))
+  await measureLag('on a worker thread', () =>
+    workers.run(file, { source: SOURCE })
+  )
   await workers.close()
 }
 

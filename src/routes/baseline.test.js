@@ -72,11 +72,19 @@ vi.mock('../validation/geopackage/baseline/extract-habitat-data.js', () => ({
 
 // The format gate's verdict, which each test sets. These tests are about what
 // the route does with a verdict, not how the gate reaches it.
-const { gateVerdict } = vi.hoisted(() => ({ gateVerdict: vi.fn() }))
+// The gate reads every file it lets through as the BNG Service template.
+const { gateVerdict, GATE_TEMPLATE } = vi.hoisted(() => ({
+  gateVerdict: vi.fn(),
+  GATE_TEMPLATE: { name: 'bng-service', version: '1.0' }
+}))
+// A file that passes is in a template version the service reads.
 vi.mock(
   '../validation/geopackage/service-template/service-template-gate.js',
   () => ({
-    validateServiceTemplateGpkgFile: vi.fn((...args) => gateVerdict(...args))
+    validateServiceTemplateGpkgFile: vi.fn((...args) => {
+      const verdict = gateVerdict(...args)
+      return verdict?.valid ? { template: GATE_TEMPLATE, ...verdict } : verdict
+    })
   })
 )
 
@@ -262,6 +270,13 @@ function makeBaselineRequest({ drizzle, payload = null, sub = SUB } = {}) {
 // One SET LOCAL lock_timeout + one INSERT per non-empty geometry layer
 // (red line, habitats, hedgerows, watercourses) on the stub data. The stub
 // carries no individual trees, so the trees table is deleted but not inserted.
+/** The template source a file the gate found in GATE_TEMPLATE is read through. */
+const BASELINE_SOURCE = {
+  format: 'bng-service',
+  stage: 'baseline',
+  version: '1.0'
+}
+
 const HAPPY_PATH_EXECUTE_COUNT = 5
 
 const EMPTY_HABITAT_SIZES = {
@@ -396,7 +411,7 @@ describe('validateBaseline handler — pipeline calls', () => {
       {
         filePath: MOCK_DOWNLOAD_PATH,
         includeSizes: false,
-        source: undefined,
+        source: BASELINE_SOURCE,
         lineageSource: undefined,
         inThread: false
       }
@@ -423,12 +438,12 @@ describe('validateBaseline handler — pipeline calls', () => {
 
     expect(unpackedBeforePool).toBe(false)
     // And when it does read, it reads attributes only — the shapes are decoded
-    // on the persistence path, which a rejected file never reaches. A legacy
-    // file is read with no template source.
+    // on the persistence path, which a rejected file never reaches. It is
+    // read through the template the gate found it in.
     expect(readGeoPackage).toHaveBeenCalledWith(
       MOCK_DOWNLOAD_PATH,
       FEATURE_READ_MODE.properties,
-      undefined
+      BASELINE_SOURCE
     )
   })
 
@@ -1204,6 +1219,7 @@ describe('validateBaseline handler persistence — happy path side effects', () 
       filename: MOCK_FILENAME,
       fileSize: MOCK_FILE_SIZE,
       habitatSizes: EMPTY_HABITAT_SIZES,
+      template: GATE_TEMPLATE,
       variant: 'baseline'
     })
     expect(log.transactionCalls).toBe(1)

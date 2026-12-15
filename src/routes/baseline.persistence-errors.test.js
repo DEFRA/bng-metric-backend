@@ -53,10 +53,16 @@ vi.mock('../validation/geopackage/baseline/extract-habitat-data.js', () => ({
 // The format gate's verdict, which each test sets. These tests are about what
 // the route does with a verdict, not how the gate reaches it.
 const { gateVerdict } = vi.hoisted(() => ({ gateVerdict: vi.fn() }))
+// A file that passes is in a template version the service reads.
 vi.mock(
   '../validation/geopackage/service-template/service-template-gate.js',
   () => ({
-    validateServiceTemplateGpkgFile: vi.fn((...args) => gateVerdict(...args))
+    validateServiceTemplateGpkgFile: vi.fn((...args) => {
+      const verdict = gateVerdict(...args)
+      return verdict?.valid
+        ? { template: { name: 'bng-service', version: '1.0' }, ...verdict }
+        : verdict
+    })
   })
 )
 

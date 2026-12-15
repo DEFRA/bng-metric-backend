@@ -10,6 +10,7 @@ const HTTP_BAD_REQUEST = 400
 const HTTP_UNAUTHORIZED = 401
 const HTTP_NOT_FOUND = 404
 const PROJECTS_NEW_URL = '/projects/new'
+const TEMPLATE = { name: 'bng-service', version: '1.0' }
 
 let server
 let dbClient
@@ -83,6 +84,37 @@ describe('POST /projects/new', () => {
       payload: {}
     })
     expect(res.statusCode).toBe(HTTP_BAD_REQUEST)
+  })
+
+  // Every uploaded document records the template it was read from, so one
+  // without it is refused rather than saved as a document no upload makes.
+  it('returns 400 when the baseline records no template', async () => {
+    const res = await server.inject({
+      method: 'POST',
+      url: PROJECTS_NEW_URL,
+      headers,
+      payload: { project: { name: 'No template', baseline: { habitats: [] } } }
+    })
+    expect(res.statusCode).toBe(HTTP_BAD_REQUEST)
+    expect(res.result.message).toContain(
+      '"project.baseline.template" is required'
+    )
+  })
+
+  it('saves a baseline that records its template', async () => {
+    const res = await server.inject({
+      method: 'POST',
+      url: PROJECTS_NEW_URL,
+      headers,
+      payload: {
+        project: {
+          name: 'With template',
+          baseline: { template: TEMPLATE, habitats: [] }
+        }
+      }
+    })
+    expect(res.statusCode).toBe(HTTP_OK)
+    expect(res.result.project.baseline.template).toEqual(TEMPLATE)
   })
 })
 
@@ -247,7 +279,7 @@ describe('GET /projects/{projectId}/habitats/{featureId}', () => {
       payload: {
         project: {
           name: 'With baseline habitats',
-          baseline: { habitats: [habitat] }
+          baseline: { template: TEMPLATE, habitats: [habitat] }
         }
       }
     })

@@ -251,7 +251,9 @@ export const featureDataEnvelopeFields = {
     version: Joi.string()
       .required()
       .description('The template version, from its version record, e.g. `1.0`.')
-  }).description(
-    'The template and version of the uploaded GeoPackage, from its version record.'
-  )
+  })
+    .required()
+    .description(
+      'The template and version of the uploaded GeoPackage, from its version record. Every uploaded document records it.'
+    )
 }

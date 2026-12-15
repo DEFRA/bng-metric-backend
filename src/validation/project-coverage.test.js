@@ -110,6 +110,7 @@ function buildBaselineDocument() {
     filename: 'baseline.gpkg',
     fileSize: 1024,
     importedAt: '2026-01-01T00:00:00.000Z',
+    template: { name: 'bng-service', version: '1.0' },
     habitatSizes: {
       areaHabitats: {
         individualSquareMetres: [
@@ -230,6 +231,7 @@ describe('project JSONB data-dictionary coverage', () => {
       filename: 'post-intervention.gpkg',
       fileSize: 1024,
       importedAt: '2026-01-01T00:00:00.000Z',
+      template: { name: 'bng-service', version: '1.0' },
       variant: 'postIntervention',
       habitatSizes: {
         areaHabitats: {

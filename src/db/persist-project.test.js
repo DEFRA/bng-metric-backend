@@ -151,6 +151,7 @@ describe('setProjectBaseline', () => {
       PROJECT_ID,
       {
         importedAt: '2026-01-01T00:00:00.000Z',
+        template: { name: 'bng-service', version: '1.0' },
         habitats: []
       },
       ACTOR_ID
@@ -168,6 +169,7 @@ describe('setProjectBaseline', () => {
     await expect(
       setProjectBaseline(db, PROJECT_ID, {
         importedAt: '2026-01-01T00:00:00.000Z',
+        template: { name: 'bng-service', version: '1.0' },
         habitats: []
       })
     ).rejects.toThrow(/verified actor identity is required/)
@@ -184,9 +186,14 @@ describe('setProjectBaseline', () => {
 })
 
 describe('setProjectBaselineAndPostIntervention', () => {
-  const baseline = { importedAt: '2026-01-01T00:00:00.000Z', habitats: [] }
+  const baseline = {
+    importedAt: '2026-01-01T00:00:00.000Z',
+    template: { name: 'bng-service', version: '1.0' },
+    habitats: []
+  }
   const postIntervention = {
     importedAt: '2026-01-01T00:00:00.000Z',
+    template: { name: 'bng-service', version: '1.0' },
     habitats: [],
     hedgerows: [],
     watercourses: []
@@ -410,6 +417,7 @@ describe('setProjectHabitatData', () => {
       PROJECT_ID,
       {
         importedAt: '2026-01-01T00:00:00.000Z',
+        template: { name: 'bng-service', version: '1.0' },
         habitats: [validPostInterventionHabitat],
         hedgerows: [],
         watercourses: []
@@ -429,6 +437,7 @@ describe('setProjectHabitatData', () => {
         PROJECT_ID,
         {
           importedAt: '2026-01-01T00:00:00.000Z',
+          template: { name: 'bng-service', version: '1.0' },
           habitats: [],
           hedgerows: [],
           watercourses: []
@@ -448,6 +457,7 @@ describe('setProjectHabitatData', () => {
         PROJECT_ID,
         {
           importedAt: '2026-01-01T00:00:00.000Z',
+          template: { name: 'bng-service', version: '1.0' },
           habitats: [],
           hedgerows: [],
           watercourses: []
@@ -466,6 +476,7 @@ describe('setProjectHabitatData', () => {
         PROJECT_ID,
         {
           importedAt: '2026-01-01T00:00:00.000Z',
+          template: { name: 'bng-service', version: '1.0' },
           habitats: [{ ...validPostInterventionHabitat, type: 'Grassland' }],
           hedgerows: [],
           watercourses: []
@@ -919,6 +930,7 @@ describe('setProjectFeature — re-derived post-intervention document', () => {
   // against, so the caller re-derives that document and hands it over whole —
   // it is the one subtree an edit can change in too many places to patch.
   const validPostInterventionDocument = {
+    template: { name: 'bng-service', version: '1.0' },
     habitats: [],
     trees: [],
     hedgerows: [],

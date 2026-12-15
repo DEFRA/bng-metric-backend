@@ -660,6 +660,7 @@ describe('extractPostIntervention — hedgerow strategic significance', () => {
   it('produces hedgerows that satisfy the post-intervention schema', () => {
     const { error } = postInterventionDataSchema.validate({
       importedAt: '2026-01-01T00:00:00.000Z',
+      template: { name: 'bng-service', version: '1.0' },
       habitats: [],
       hedgerows: [pricedHedgerow(HIGH)],
       watercourses: []
@@ -1140,6 +1141,7 @@ describe('extractPostIntervention — individual tree nested structure', () => {
 
     const { error } = postInterventionDataSchema.validate({
       importedAt: '2026-01-01T00:00:00.000Z',
+      template: { name: 'bng-service', version: '1.0' },
       habitats: [],
       hedgerows: [],
       watercourses: [],

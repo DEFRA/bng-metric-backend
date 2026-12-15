@@ -49,7 +49,7 @@ import {
   makeError,
   makeMetadataError
 } from '../validation/geopackage/errors.js'
-import { habitatDataSchema } from '../validation/project.js'
+import { uploadMetadataSchema } from '../validation/project.js'
 import { createLogger } from '../common/helpers/logging/logger.js'
 import { HTTP_STATUS } from '../common/helpers/http/status-codes.js'
 import { metricsCounter, metricsByteSize } from '../common/helpers/metrics.js'
@@ -127,10 +127,11 @@ async function fetchUploadFile(bucket, key, uploadId, config) {
 }
 
 function validateUploadMetadata(uploadId, filename, fileSize, h, config) {
-  const { error: metaError } = habitatDataSchema.validate(
-    { uploadId, filename, fileSize },
-    { allowUnknown: true }
-  )
+  const { error: metaError } = uploadMetadataSchema.validate({
+    uploadId,
+    filename,
+    fileSize
+  })
   if (metaError) {
     logger.info(
       `${config.routeName} - metadata schema rejected uploadId ${uploadId}: ${metaError.message}`

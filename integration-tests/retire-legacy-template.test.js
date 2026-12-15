@@ -164,7 +164,7 @@ describe('retiring the projects saved in the legacy template', () => {
     }
   )
 
-  it('keeps the deleted state in bng.audit_log, under the system actor, beside its history', async () => {
+  it('keeps the deleted project document in bng.audit_log, under the system actor, beside its history', async () => {
     const { rows } = await dbClient.query(
       `SELECT operation, project, previous_project, user_id, bng_project_version
          FROM bng.audit_log WHERE project_id = $1 ORDER BY audited_at, operation`,
@@ -185,7 +185,7 @@ describe('retiring the projects saved in the legacy template', () => {
     })
   })
 
-  it('keeps the baseline-only project whole in bng.audit_log', async () => {
+  it("keeps the baseline-only project's document in bng.audit_log", async () => {
     const { rows } = await dbClient.query(
       `SELECT project, previous_project, user_id FROM bng.audit_log
         WHERE project_id = $1 AND operation = 'DELETE'`,

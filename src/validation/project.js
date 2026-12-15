@@ -441,6 +441,18 @@ const habitatDataSchema = Joi.object({
   'Imported baseline state: features, sizes and unit totals. Written by the baseline upload flow.'
 )
 
+/**
+ * An upload's own metadata, checked before its file is read: the envelope
+ * fields an upload knows before the format gate has read its template.
+ */
+const uploadMetadataSchema = Joi.object({
+  uploadId: featureDataEnvelopeFields.uploadId,
+  filename: featureDataEnvelopeFields.filename,
+  fileSize: featureDataEnvelopeFields.fileSize
+}).description(
+  "An upload's ID, filename and size, checked before its file is read."
+)
+
 const projectSchema = Joi.object({
   name: Joi.string().description(
     'Project name shown to the user; editable via PATCH /projects/{id} and, with the other details, PATCH /projects/{id}/details.'
@@ -461,6 +473,7 @@ export {
   unitsSchema,
   baselineUnitsTotalsSchema,
   habitatDataSchema,
+  uploadMetadataSchema,
   habitatSchema,
   treeSchema,
   verticalHabitatSchema,

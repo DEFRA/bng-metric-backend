@@ -310,7 +310,13 @@ describe('importing a post-intervention file', () => {
     return withFeatureId(row, ref)
   }
 
-  function importDocument(layers, { template, baselineDocument } = {}) {
+  function importDocument(
+    layers,
+    {
+      template = { name: 'bng-service', version: '1.0' },
+      baselineDocument
+    } = {}
+  ) {
     return extractAndValidateDocument({
       handlers: saveHandlersForConfig({
         projectDocumentKey: 'postIntervention'

@@ -1369,13 +1369,13 @@
     {
       "path": "baseline.template",
       "type": "object",
-      "required": false,
+      "required": true,
       "nullable": false,
       "emptyStringAllowed": false,
       "enumValues": [],
       "constraints": [],
       "openMap": false,
-      "description": "The template and version of the uploaded GeoPackage, from its version record."
+      "description": "The template and version of the uploaded GeoPackage, from its version record. Every uploaded document records it."
     },
     {
       "path": "baseline.template.name",
@@ -3312,13 +3312,13 @@
     {
       "path": "postIntervention.template",
       "type": "object",
-      "required": false,
+      "required": true,
       "nullable": false,
       "emptyStringAllowed": false,
       "enumValues": [],
       "constraints": [],
       "openMap": false,
-      "description": "The template and version of the uploaded GeoPackage, from its version record."
+      "description": "The template and version of the uploaded GeoPackage, from its version record. Every uploaded document records it."
     },
     {
       "path": "postIntervention.template.name",

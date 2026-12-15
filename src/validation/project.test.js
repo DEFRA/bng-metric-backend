@@ -4,7 +4,8 @@ import {
   projectSchema,
   siteSchema,
   unitsSchema,
-  postInterventionDataSchema
+  postInterventionDataSchema,
+  uploadMetadataSchema
 } from './project.js'
 import { MAX_FILE_SIZE_BYTES } from '../services/s3/download-file.js'
 
@@ -65,6 +66,7 @@ describe('#projectSchema', () => {
   test('Should allow baseline habitat rows with metric units', () => {
     const { error } = habitatDataSchema.validate({
       importedAt: '2026-01-01T00:00:00.000Z',
+      template: { name: 'bng-service', version: '1.0' },
       redLine: null,
       habitats: [
         {
@@ -97,6 +99,7 @@ describe('#projectSchema', () => {
   test('Should allow baseline individual tree rows, tree size totals and site size', () => {
     const { error } = habitatDataSchema.validate({
       importedAt: '2026-01-01T00:00:00.000Z',
+      template: { name: 'bng-service', version: '1.0' },
       redLine: null,
       habitats: [],
       trees: [
@@ -148,6 +151,7 @@ describe('#projectSchema', () => {
   test('Should reject baseline units totals with missing fields', () => {
     const { error } = habitatDataSchema.validate({
       importedAt: '2026-01-01T00:00:00.000Z',
+      template: { name: 'bng-service', version: '1.0' },
       redLine: null,
       habitats: [],
       hedgerows: [],
@@ -160,6 +164,7 @@ describe('#projectSchema', () => {
   test('Should allow post-intervention units with net unit change fields', () => {
     const { error } = postInterventionDataSchema.validate({
       importedAt: '2026-01-01T00:00:00.000Z',
+      template: { name: 'bng-service', version: '1.0' },
       habitats: [],
       hedgerows: [],
       watercourses: [],
@@ -186,6 +191,7 @@ describe('#projectSchema', () => {
   test('Should reject baseline filename longer than 255 characters', () => {
     const { error } = projectSchema.validate({
       baseline: {
+        template: { name: 'bng-service', version: '1.0' },
         uploadId: null,
         filename: `${'a'.repeat(256)}.gpkg`,
         fileSize: 1024
@@ -198,6 +204,7 @@ describe('#projectSchema', () => {
   test('Should reject baseline file size over the 100 MB limit', () => {
     const { error } = projectSchema.validate({
       baseline: {
+        template: { name: 'bng-service', version: '1.0' },
         uploadId: null,
         filename: 'survey.gpkg',
         fileSize: MAX_FILE_SIZE_BYTES + 1
@@ -209,7 +216,11 @@ describe('#projectSchema', () => {
 })
 
 describe('#filename validation', () => {
-  const withFilename = (filename) => habitatDataSchema.validate({ filename })
+  const withFilename = (filename) =>
+    habitatDataSchema.validate({
+      template: { name: 'bng-service', version: '1.0' },
+      filename
+    })
 
   test('Should accept a clean .gpkg filename', () => {
     const { error } = withFilename('survey.gpkg')
@@ -293,10 +304,41 @@ describe('#filename validation', () => {
   })
 })
 
+describe('#uploadMetadataSchema', () => {
+  const metadata = {
+    uploadId: '11111111-1111-4111-8111-111111111111',
+    filename: 'site.gpkg',
+    fileSize: 1024
+  }
+
+  // An upload's metadata is checked before its file is read, so before the
+  // template it is in is known.
+  test('accepts an upload whose template is not yet read', () => {
+    expect(uploadMetadataSchema.validate(metadata).error).toBeUndefined()
+  })
+
+  test('refuses an unsafe filename', () => {
+    const { error } = uploadMetadataSchema.validate({
+      ...metadata,
+      filename: '../site.gpkg'
+    })
+    expect(error).toBeDefined()
+  })
+
+  test('refuses a file over the size limit', () => {
+    const { error } = uploadMetadataSchema.validate({
+      ...metadata,
+      fileSize: MAX_FILE_SIZE_BYTES + 1
+    })
+    expect(error).toBeDefined()
+  })
+})
+
 describe('#habitatDataSchema', () => {
   const validBaseline = {
     uploadId: 'f6b667d8-998f-4f55-8a20-204c0c289147',
     importedAt: '2026-05-08T00:00:00.000Z',
+    template: { name: 'bng-service', version: '1.0' },
     redLine: null,
     habitats: [
       {
@@ -393,6 +435,7 @@ describe('#postInterventionDataSchema', () => {
   const validPostIntervention = {
     uploadId: 'e1a22345-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
     importedAt: '2026-05-08T00:00:00.000Z',
+    template: { name: 'bng-service', version: '1.0' },
     redLine: null,
     habitats: [
       {

@@ -388,17 +388,22 @@ every BNG Service template project.
 
 For each selected project the changeset, in one transaction:
 
-- keeps its whole state in `bng.audit_log`: an `operation = 'DELETE'` row whose
-  `project` and `previous_project` are the deleted JSON, `user_id`
+- keeps its project document in `bng.audit_log`: an `operation = 'DELETE'` row
+  whose `project` and `previous_project` are the deleted JSON, `user_id`
   `system:retire-legacy-template`, and the row's `bng_project_version`.
-  `bng.audit_log` has no foreign key to `bng.projects`, so the history stays;
+  `bng.audit_log` has no foreign key to `bng.projects`, so the history stays.
+  The project's other columns (`user_id` owner, `last_modified_by`, `org_id`,
+  `relationship_id`, `created_at`, `updated_at`) and its `bng.uploads` rows are
+  not kept: only test and demonstration projects were saved in the legacy
+  shape, so losing them is accepted;
 - deletes its `bng.uploads` rows, which reference `bng.projects` without a
   cascade (their only deletion: they are otherwise never deleted);
 - deletes the project, with `projects_reject_unaudited_delete` (changeset 35)
   disabled for this statement only and enabled again before the transaction
   ends. Its `bng.baseline_*` and `bng.post_intervention_*` rows cascade.
 
-It cannot be rolled back: the deleted projects are kept in `bng.audit_log`.
+It cannot be rolled back. The deleted project documents are kept in
+`bng.audit_log`.
 Run again, or where no project is legacy-shaped, it changes nothing.
 
 **Turn legacy uploads off first.** The changeset deletes the legacy-shaped

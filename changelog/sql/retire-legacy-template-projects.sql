@@ -9,11 +9,14 @@
 -- left alone, as is every BNG Service template project.
 --
 -- Each deletion is the sanctioned, audited deletion the
--- projects_reject_unaudited_delete trigger asks for: the project's whole
--- state is kept in bng.audit_log first, as a DELETE row by a fixed system
--- actor. bng.audit_log has no foreign key to bng.projects, so it survives.
--- Its uploads rows go too: bng.uploads references bng.projects without a
--- cascade, and an upload for a deleted project cannot be used. Its feature
+-- projects_reject_unaudited_delete trigger asks for: a DELETE row by a fixed
+-- system actor is written to bng.audit_log first, keeping the project
+-- document and its version. bng.audit_log has no foreign key to
+-- bng.projects, so it survives. The project's other columns (its owner, the
+-- last actor, its org and relationship, its timestamps) and its bng.uploads
+-- rows are not kept: only test and demonstration projects were ever saved in
+-- the legacy shape, so losing them is accepted. The uploads rows are deleted
+-- because bng.uploads references bng.projects without a cascade. Its feature
 -- rows (bng.baseline_* and bng.post_intervention_*) cascade.
 --
 -- `-> 'template' IS NULL` is true only when the key is absent. It is written

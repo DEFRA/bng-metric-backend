@@ -133,17 +133,6 @@ describe('extractHabitatData — top-level shape', () => {
     expect(out.document.template).toEqual(template)
     expect(out.geometries).not.toHaveProperty('template')
   })
-
-  it('records no template for a legacy file', () => {
-    const out = extractHabitatData({
-      redline: [],
-      areas: [],
-      hedgerows: [],
-      watercourses: []
-    })
-
-    expect(out.document).not.toHaveProperty('template')
-  })
 })
 
 const SAMPLE_POINT = { type: 'Point', coordinates: [0, 0] }
