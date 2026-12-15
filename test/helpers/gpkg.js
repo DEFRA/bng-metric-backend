@@ -11,8 +11,7 @@ export {
   WKB_POLYGON,
   WKB_LINE_STRING,
   WKB_POINT,
-  RLB_LYR,
-  HABITATS_LYR
+  RLB_LYR
 } from '../../src/validation/geopackage/geopackage-constants.js'
 
 export { GPKG_CONTENTS_FEATURES_DATA_TYPE } from '../../src/validation/geopackage/geopackage-constants.js'

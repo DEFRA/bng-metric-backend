@@ -332,13 +332,13 @@ describe('#addHabitatCards', () => {
     const { text } = await render({ baseline: baselineSite() })
     const chrome = await renderWithoutParcels()
 
-    // A1 is fully recorded for a BASELINE parcel (12 attributes); A2 has only
+    // A1 is fully recorded for a BASELINE parcel (9 attributes); A2 has only
     // broad habitat, condition and size. The five remaining card fields are
     // post-intervention only, so neither parcel has them here. One more
     // paragraph is the section's own introduction.
     const introduction = 1
     expect(countOf(text, '/S /P') - countOf(chrome.text, '/S /P')).toBe(
-      introduction + 12 + 3
+      introduction + 9 + 3
     )
   })
 
@@ -356,9 +356,7 @@ describe('#addHabitatCards', () => {
       condition: 'Poor (2)',
       strategicSignificance: 'Low (1)',
       retentionCategory: 'Retained',
-      spatialRiskCategory: 'Within LPA',
       status: 'Complete',
-      surveyDate: '2025-06-14',
       units: '3.60'
     })
   })

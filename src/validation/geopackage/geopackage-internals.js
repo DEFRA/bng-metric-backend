@@ -1,5 +1,3 @@
-export { RLB_LYR, HABITATS_LYR } from './geopackage-constants.js'
-
 export { formatSrsIdForError } from './geopackage-internals-sqlite.js'
 
 export {

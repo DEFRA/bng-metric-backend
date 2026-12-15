@@ -920,6 +920,37 @@ describe('validateGeoPackageLayersGeos — watercourse tolerance outside the red
   })
 
   describe('which type sets the distance', () => {
+    const EIGHT_M = 8
+    const row = (retention, baselineType, proposedType) => ({
+      'Retention Category': retention,
+      'Baseline River Type': baselineType,
+      'Proposed River Type': proposedType
+    })
+    const refused = async (metres, properties, options) =>
+      (
+        await codesForWatercourse(crossingTo(metres), properties, options)
+      ).includes(ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE)
+
+    it('gives a Created watercourse with no proposed type 10 m, whatever its baseline columns hold', async () => {
+      for (const baselineType of ['To be created', 'Culvert', '']) {
+        const created = row('Created', baselineType, '')
+        expect(await refused(EIGHT_M, created, POST_INTERVENTION)).toBe(false)
+        expect(
+          await refused(CANAL_M + JUST_OVER_M, created, POST_INTERVENTION)
+        ).toBe(true)
+      }
+    })
+
+    it('does not hold a row to its baseline type, which its Baseline table answers for', async () => {
+      expect(
+        await refused(
+          EIGHT_M,
+          row('Enhanced', 'Ditches', 'Canals'),
+          POST_INTERVENTION
+        )
+      ).toBe(false)
+    })
+
     const CULVERT_TO_DITCH = {
       'Baseline River Type': 'Culvert',
       'Proposed River Type': 'Ditches'

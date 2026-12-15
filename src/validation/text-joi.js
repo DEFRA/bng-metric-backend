@@ -128,11 +128,6 @@ const LISTED_FIELDS = Object.freeze({
     ]
   },
   retentionCategory: { columns: ['Retention Category'] },
-  spatialRiskCategory: { columns: ['Spatial risk category'] },
-  location: { columns: ['Location'] },
-  rawDistinctiveness: {
-    columns: ['Baseline Distinctiveness', 'Proposed Distinctiveness']
-  },
   treeSize: { columns: ['Baseline Tree Size', 'Proposed Tree Size'] },
   treeSpecies: { columns: ['Baseline Tree Type', 'Proposed Tree Type'] },
   ruralOrUrban: {

@@ -26,6 +26,7 @@ import {
 } from '../../validation/project.js'
 import { HTTP_STATUS } from '../../common/helpers/http/status-codes.js'
 import { projects } from '../../db/schema/index.js'
+import { projectWithoutRetiredKeys } from '../../db/retired-keys.js'
 import {
   attachGeometrySizes,
   calculateHabitatSizes
@@ -132,7 +133,7 @@ async function fetchStoredProject(drizzle, projectId) {
     .from(projects)
     .where(eq(projects.id, projectId))
     .limit(1)
-  return row?.project
+  return projectWithoutRetiredKeys(row?.project)
 }
 
 /**
@@ -198,12 +199,20 @@ export function layersForUpload(
  * @param {{ baselineStage?: { layers: object, geometrySizes?: object } }} context
  * @param {string} projectDocumentKey
  * @returns {object|undefined}
+ * @throws {Error} for a post-intervention upload with no `baselineStage`
  */
 function combinedBaselineLayers(storedProject, context, projectDocumentKey) {
   if (projectDocumentKey !== POST_INTERVENTION_DOCUMENT_KEY) {
     return undefined
   }
   const { baselineStage } = context
+  if (!baselineStage?.layers) {
+    // The format gate gives every post-intervention upload its Baseline
+    // tables; a caller that reads none has skipped it.
+    throw new Error(
+      'A post-intervention upload must carry its Baseline tables (baselineStage)'
+    )
+  }
   return layersForUpload(
     baselineStage.layers,
     storedProject,

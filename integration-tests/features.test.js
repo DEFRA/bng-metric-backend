@@ -217,6 +217,39 @@ describe('GET /projects/{projectId}/post-intervention/features/{featureId}', () 
     expect(res.result.baselineComment).toBe('Edited')
   })
 
+  it('returns a Retained hedgerow’s baseline comment, linked by its parent', async () => {
+    const parentId = randomUUID()
+    const rowId = randomUUID()
+    const projectId = await seedWithPostIntervention(
+      {
+        hedgerows: [
+          { featureId: parentId, ref: 'H1', comment: 'Laid last winter' },
+          { featureId: randomUUID(), ref: 'H1', comment: 'Another hedge' }
+        ]
+      },
+      {
+        template: { name: 'bng-service', version: '1.0' },
+        hedgerows: [
+          {
+            featureId: rowId,
+            ref: 'H1',
+            parentFeatureId: parentId,
+            retentionCategory: 'Retained',
+            comment: 'As imported'
+          }
+        ]
+      }
+    )
+
+    const res = await getPostInterventionFeature(projectId, rowId)
+
+    expect(res.statusCode).toBe(HTTP_OK)
+    expect(res.result).toMatchObject({
+      type: 'hedgerow',
+      baselineComment: 'Laid last winter'
+    })
+  })
+
   it('returns null for a Retained row with no baseline parcel', async () => {
     const rowId = randomUUID()
     const projectId = await seedWithPostIntervention(

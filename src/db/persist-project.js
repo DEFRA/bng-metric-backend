@@ -21,6 +21,10 @@ import Boom from '@hapi/boom'
 import { isDeepStrictEqual } from 'node:util'
 import { eq, sql } from 'drizzle-orm'
 
+import {
+  documentWithoutRetiredKeys,
+  featureWithoutRetiredKeys
+} from './retired-keys.js'
 import { projects } from './schema/index.js'
 import { ERROR_CODES } from '../validation/geopackage/errors.js'
 import { projectDetailsReturning } from './project-details-columns.js'
@@ -195,11 +199,12 @@ async function setProjectName(
 async function setProjectHabitatData(
   exec,
   id,
-  habitatData,
+  storedHabitatData,
   actorId,
   documentKey
 ) {
   assertActorId(actorId)
+  const habitatData = documentWithoutRetiredKeys(documentKey, storedHabitatData)
   assertHabitatDataValid(documentKey, habitatData)
   await exec
     .update(projects)
@@ -215,8 +220,12 @@ async function setProjectHabitatData(
  * This keeps the project document consistent with the geometry cleanup in the
  * surrounding upload transaction.
  */
-async function setProjectBaseline(exec, id, baseline, actorId) {
+async function setProjectBaseline(exec, id, storedBaseline, actorId) {
   assertActorId(actorId)
+  const baseline = documentWithoutRetiredKeys(
+    BASELINE_DOCUMENT_KEY,
+    storedBaseline
+  )
   assertHabitatDataValid(BASELINE_DOCUMENT_KEY, baseline)
   const withBaseline = jsonbSet(
     projects.project,
@@ -241,10 +250,18 @@ async function setProjectBaseline(exec, id, baseline, actorId) {
 async function setProjectBaselineAndPostIntervention(
   exec,
   id,
-  { baseline, postIntervention },
+  documents,
   actorId
 ) {
   assertActorId(actorId)
+  const baseline = documentWithoutRetiredKeys(
+    BASELINE_DOCUMENT_KEY,
+    documents.baseline
+  )
+  const postIntervention = documentWithoutRetiredKeys(
+    POST_INTERVENTION_DOCUMENT_KEY,
+    documents.postIntervention
+  )
   assertHabitatDataValid(BASELINE_DOCUMENT_KEY, baseline)
   assertHabitatDataValid(POST_INTERVENTION_DOCUMENT_KEY, postIntervention)
   const withBaseline = jsonbSet(
@@ -507,17 +524,24 @@ async function setProjectFeature(
     documentKey = BASELINE_DOCUMENT_KEY,
     layer,
     index,
-    feature,
+    feature: storedFeature,
     unitsTotals,
     tradingRules,
     lostHabitats,
     baselineOutcomes,
     habitatSizes,
-    postIntervention,
+    postIntervention: storedPostIntervention,
     actorId
   }
 ) {
   assertActorId(actorId)
+  // A feature or document stored before the legacy template was retired can
+  // carry keys the schema no longer has: they are dropped as it is written.
+  const feature = featureWithoutRetiredKeys(documentKey, storedFeature)
+  const postIntervention = documentWithoutRetiredKeys(
+    POST_INTERVENTION_DOCUMENT_KEY,
+    storedPostIntervention
+  )
   assertFeatureEditValid({
     documentKey,
     layer,

@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { summariseUnitTypes } from '../../../services/report/unit-summary.js'
 
 import {
+  markReferenceEdited,
   rederivePostInterventionFromBaseline,
   resyncPostInterventionBaselineSide
 } from './resync-post-intervention-baseline.js'
@@ -1033,5 +1034,72 @@ describe('resyncPostInterventionBaselineSide — a BNG Service template upload, 
     expect(logger.warn).toHaveBeenCalledWith(
       expect.stringContaining('the baseline holds no parent for row "H018a"')
     )
+  })
+})
+
+describe('markReferenceEdited', () => {
+  const created = (overrides = {}) => ({
+    ...postInterventionHabitat({ retentionCategory: 'Created' }),
+    ...overrides
+  })
+  const renamed = (feature) => ({ ...feature, ref: 'A1 renamed' })
+  const context = { documentKey: 'postIntervention', layer: 'habitats' }
+
+  test('gives a renamed Created area that names no parent none, whatever its old ref matched', () => {
+    const existing = created()
+    delete existing.parentFeatureId
+    const updated = renamed(existing)
+
+    markReferenceEdited(existing, updated, context)
+
+    expect(updated.referenceEdited).toBe(true)
+    expect(updated).not.toHaveProperty('parentFeatureId')
+  })
+
+  test('keeps the parent a renamed Created area names', () => {
+    const existing = created({ parentFeatureId: 'baseline-a1' })
+    const updated = renamed(existing)
+
+    markReferenceEdited(existing, updated, context)
+
+    expect(updated).toMatchObject({
+      referenceEdited: true,
+      parentFeatureId: 'baseline-a1'
+    })
+  })
+
+  test('marks a renamed Enhanced tree', () => {
+    const existing = created({ retentionCategory: 'Enhanced' })
+    const updated = renamed(existing)
+
+    markReferenceEdited(existing, updated, { ...context, layer: 'trees' })
+
+    expect(updated.referenceEdited).toBe(true)
+  })
+
+  test('leaves an Enhanced watercourse alone, as its own page does not rename it', () => {
+    const existing = created({ retentionCategory: 'Enhanced' })
+    const updated = renamed(existing)
+
+    markReferenceEdited(existing, updated, {
+      ...context,
+      layer: 'watercourses'
+    })
+
+    expect(updated).not.toHaveProperty('referenceEdited')
+  })
+
+  test('leaves a row whose ref is unchanged, and a baseline edit, alone', () => {
+    const existing = created()
+    const same = { ...existing }
+    markReferenceEdited(existing, same, context)
+    expect(same).not.toHaveProperty('referenceEdited')
+
+    const baselineEdit = renamed(existing)
+    markReferenceEdited(existing, baselineEdit, {
+      ...context,
+      documentKey: 'baseline'
+    })
+    expect(baselineEdit).not.toHaveProperty('referenceEdited')
   })
 })

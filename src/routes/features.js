@@ -7,6 +7,7 @@ import { setGeometryRefs } from '../db/feature-geometry-refs.js'
 import { visibleToUser } from '../db/project-visibility.js'
 import { PG_LOCK_NOT_AVAILABLE } from '../db/postgres-error-codes.js'
 import { findPostgresError } from '../db/describe-database-error.js'
+import { projectWithoutRetiredKeys } from '../db/retired-keys.js'
 import {
   APPLY_RESULT,
   applyFeatureUpdate
@@ -404,7 +405,7 @@ async function lockVisibleProject(tx, projectId, credentials) {
   if (!row) {
     throw Boom.notFound(`Project ${projectId} not found`)
   }
-  return row
+  return { ...row, project: projectWithoutRetiredKeys(row.project) }
 }
 
 /**

@@ -18,9 +18,10 @@ export function recomputeCreatedWatercourseEdit(existing, edits) {
   feature.editedAdvanceYears = feature.proposed.advanceYears
   clearEngineDerivedProposedFields(feature)
   enrichPostInterventionWatercourseWithUnits(feature, NO_OP_LOGGER)
-  // BMD-1050 AC11 Scenario B, as BMD-1048 does for a Created area: saving the
-  // form with an attribute the calculation needs left blank saves zero units.
-  // Imports and recalculations keep BMD-1070's null units.
+  // As for a Created area, the recompute gives an Incomplete edit zero units,
+  // the figure the edit form shows. What is saved is not this: a watercourse
+  // edit re-derives the whole post-intervention document, which stores an
+  // Incomplete watercourse's units as null (BMD-1070).
   if (feature.status === HABITAT_STATUS.INCOMPLETE) {
     feature.units = 0
   }
@@ -36,8 +37,9 @@ export function recomputeCreatedWatercourseEdit(existing, edits) {
  * Recompute an Enhanced watercourse's complete edit (BMD-1047), priced against
  * its baseline parent's length, as an Enhanced hedgerow's is
  * (recomputeEnhancedHedgerowEdit). An edit that leaves an attribute the
- * calculation needs blank, its encroachments included, saves zero units, as
- * BMD-1047 AC12 Scenario B asks.
+ * calculation needs blank, its encroachments included, is recomputed at zero
+ * units; the re-derive that follows every watercourse edit stores it as null
+ * (BMD-1070).
  *
  * @param {object} existing the stored Enhanced watercourse
  * @param {object} edits the validated edit

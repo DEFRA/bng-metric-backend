@@ -80,7 +80,7 @@ const CASES = ENDPOINTS.flatMap(([endpoint, call]) =>
   ])
 )
 
-describe('BNG Service template format gate — with the service-template flag on', () => {
+describe('BNG Service template format gate', () => {
   it.each(CASES)(
     'the %s endpoint refuses %s, and stores nothing',
     async (_endpoint, _what, fixture, error, call) => {

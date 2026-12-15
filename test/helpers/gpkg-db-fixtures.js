@@ -44,6 +44,9 @@ export const baselineSchema = JSON.parse(
   )
 )
 
+// The legacy template's Habitats layer, lower-cased as gpkg_contents is read.
+export const HABITATS_LYR = 'habitats'
+
 export const missingLayerError = (name) =>
   makeError(
     ERROR_CODES.GPKG_MISSING_LAYER,

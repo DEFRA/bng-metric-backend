@@ -88,7 +88,6 @@ const CARD_FIELDS = Object.freeze([
   { key: 'distinctiveness', label: 'Distinctiveness' },
   { key: 'strategicSignificance', label: 'Strategic significance' },
   { key: 'retentionCategory', label: 'Retention' },
-  { key: 'spatialRiskCategory', label: 'Spatial risk' },
   { key: 'area', label: 'Size' },
   // Post-intervention only. Every one of these is absent on a baseline parcel,
   // and absent lines are omitted, so a baseline card is simply shorter.
@@ -98,11 +97,9 @@ const CARD_FIELDS = Object.freeze([
   { key: 'finalTimeToTargetCondition', label: 'Final time to target' },
   { key: 'units', label: 'Biodiversity units' },
   { key: 'status', label: 'Calculation' },
-  { key: 'surveyDate', label: 'Surveyed' },
-  // Free text, so these wrap. Last, because an unbounded field in the middle
+  // Free text, so it wraps. Last, because an unbounded field in the middle
   // would push the fixed ones around from card to card and stop a reader
   // finding the same fact in the same place on each.
-  { key: 'surveyDetails', label: 'Survey details', wraps: true },
   { key: 'comment', label: 'Comment', wraps: true }
 ])
 
@@ -435,7 +432,6 @@ function cardHabitat(properties, hectareDecimals) {
       properties.strategicSignificanceScore
     ),
     retentionCategory: normaliseRetentionCategory(properties.retentionCategory),
-    spatialRiskCategory: properties.spatialRiskCategory ?? null,
     area: Number.isFinite(sqm)
       ? `${(sqm / SQ_M_PER_HECTARE).toFixed(hectareDecimals)} ha`
       : null,
@@ -466,8 +462,6 @@ function cardIntervention(properties) {
 function cardSurvey(properties) {
   return {
     status: properties.status ?? null,
-    surveyDate: properties.surveyDate ?? null,
-    surveyDetails: properties.surveyDetails ?? null,
     comment: properties.comment ?? null
   }
 }

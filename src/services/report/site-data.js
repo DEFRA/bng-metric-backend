@@ -200,10 +200,7 @@ function intervention(feature, proposed) {
 /** Recorded against the parcel in the GeoPackage rather than calculated. */
 function recorded(feature) {
   return {
-    spatialRiskCategory: feature.spatialRiskCategory ?? null,
     status: feature.status ?? null,
-    surveyDate: feature.surveyDate ?? null,
-    surveyDetails: feature.surveyDetails ?? null,
     comment: feature.comment ?? null
   }
 }

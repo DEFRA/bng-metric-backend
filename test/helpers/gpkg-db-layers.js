@@ -4,11 +4,11 @@ import {
   EPSG_BNG,
   GPKG_APP_ID_GP10,
   GPKG_CONTENTS_FEATURES_DATA_TYPE,
-  RLB_LYR,
-  HABITATS_LYR
+  RLB_LYR
 } from '../../src/validation/geopackage/geopackage-constants.js'
 
 import { makePolygon } from './gpkg-db-blobs.js'
+import { HABITATS_LYR } from './gpkg-db-fixtures.js'
 import { isGeometrySqliteColumnType } from '../../src/validation/geopackage/geopackage-internals-sqlite.js'
 import {
   createLayerTableDDL,

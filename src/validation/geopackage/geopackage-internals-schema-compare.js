@@ -1,7 +1,6 @@
 import { ERROR_CODES, makeError, withVariant } from './errors.js'
 import {
   RLB_LYR,
-  HABITATS_LYR,
   GPKG_CONTENTS_FEATURES_DATA_TYPE,
   EXPECTED_GEOMETRY_COLUMN_COUNT
 } from './geopackage-constants.js'
@@ -199,16 +198,10 @@ function reportMissingGeometryRegistrationError(
   actualTable,
   errors
 ) {
-  if (lowerTable === RLB_LYR) {
-    // Red Line Boundary: GPKG_RLB_NO_GEOMETRY_COLUMN from validateRedLineBoundary
-  } else if (lowerTable === HABITATS_LYR) {
-    errors.push(
-      makeError(
-        ERROR_CODES.GPKG_HABITATS_NO_GEOMETRY_COLUMN,
-        'Habitats layer has no registered geometry column in gpkg_geometry_columns'
-      )
-    )
-  } else {
+  // The format gate reports a Red Line Boundary with no registered geometry
+  // column itself, as GPKG_RLB_NO_GEOMETRY_COLUMN
+  // (service-template-gate.js, checkRedLineBoundaryGeometry).
+  if (lowerTable !== RLB_LYR) {
     errors.push(
       makeError(
         ERROR_CODES.GPKG_BASELINE_GEOMETRY_REGISTRATION_MISSING,

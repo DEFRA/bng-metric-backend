@@ -516,6 +516,20 @@ describe('saveUploadForProject', () => {
     })
   })
 
+  it('refuses to build a post-intervention upload with no Baseline tables', async () => {
+    await expect(
+      saveUploadForProject(
+        deps,
+        PROJECT_ID,
+        STUB_LAYERS,
+        { uploadId: UPLOAD_ID, credentials: CREDENTIALS },
+        h,
+        POST_INTERVENTION_CONFIG
+      )
+    ).rejects.toThrow(/must carry its Baseline tables/)
+    expect(persistCombinedUpload).not.toHaveBeenCalled()
+  })
+
   describe('a BNG Service template file at the combined endpoint', () => {
     const TEMPLATE = { name: 'bng-service', version: '1.0' }
     const area = (ref, properties = {}) => ({

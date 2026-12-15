@@ -224,9 +224,9 @@ how the number was **arrived at**, then what was **recorded** about it on the gr
 | Group        | Fields                                                                                          |
 | ------------ | ----------------------------------------------------------------------------------------------- |
 | Identity     | Ref and habitat type (the card heading), broad habitat, tree size (trees only)                  |
-| Judgement    | Condition, distinctiveness, strategic significance, retention, spatial risk, size               |
+| Judgement    | Condition, distinctiveness, strategic significance, retention, size                             |
 | The workings | Creation difficulty, time to target, advance or delay, final time to target, biodiversity units |
-| Recorded     | Calculation status, survey date, survey details, comment                                        |
+| Recorded     | Calculation status, comment                                                                     |
 
 Three conventions, all of them borrowed from the service's own habitat detail screens so
 the report and the page it was generated from do not describe the same parcel differently:
@@ -255,10 +255,9 @@ Its card is simply shorter — which is the general rule: cards are sized from t
 content, and an unrecorded attribute is omitted rather than printed blank. An empty row
 invites the reader to wonder what is missing; a shorter card simply says less.
 
-**Two fields wrap.** Survey details and comment are free text of unbounded length, so
-their height is _measured_ rather than counted — `heightOfString`, at the same width, size
-and face the renderer will use. They sit last on the card on purpose: an unbounded field
-in the middle would push the fixed ones around from card to card, and a reader comparing
+**One field wraps.** The comment is free text of unbounded length, so its height is
+_measured_ rather than counted — `heightOfString`, at the same width, size and face the
+renderer will use. It sits last on the card on purpose: an unbounded field in the middle would push the fixed ones around from card to card, and a reader comparing
 two parcels would lose the ability to find the same fact in the same place on both.
 
 Two measurement traps came out of building it, both invisible to any test that counts

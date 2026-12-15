@@ -1,20 +1,11 @@
 import { describe, it, expect } from 'vitest'
 
-import {
-  RLB_LYR as RlbFromConstants,
-  HABITATS_LYR as HabitatsFromConstants
-} from './geopackage-constants.js'
 import * as internals from './geopackage-internals.js'
 import * as schemaCompare from './geopackage-internals-schema-compare.js'
 import * as schemaCompareSrs from './geopackage-internals-schema-compare-srs.js'
 import * as sqliteInternals from './geopackage-internals-sqlite.js'
 
 describe('geopackage-internals.js (barrel)', () => {
-  it('re-exports layer keys from geopackage-constants', () => {
-    expect(internals.RLB_LYR).toBe(RlbFromConstants)
-    expect(internals.HABITATS_LYR).toBe(HabitatsFromConstants)
-  })
-
   it('re-exports formatSrsIdForError from geopackage-internals-sqlite', () => {
     expect(internals.formatSrsIdForError).toBe(
       sqliteInternals.formatSrsIdForError
@@ -48,8 +39,6 @@ describe('geopackage-internals.js (barrel)', () => {
 
   it('does not advertise unexpected exports', () => {
     const allowed = new Set([
-      'RLB_LYR',
-      'HABITATS_LYR',
       'compareBaselineLayerSrs',
       'compareDefinedColumnsToSchema',
       'compareGeometryRegistrationRow',

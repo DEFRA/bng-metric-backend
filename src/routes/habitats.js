@@ -18,6 +18,7 @@ import {
 import { and, eq, sql } from 'drizzle-orm'
 
 import { projects } from '../db/schema/index.js'
+import { projectWithoutRetiredKeys } from '../db/retired-keys.js'
 import { setProjectFeature } from '../db/persist-project.js'
 import { setGeometryRefs } from '../db/feature-geometry-refs.js'
 import { listRenamedRefs } from '../utilities/features/renamed-refs.js'
@@ -381,15 +382,16 @@ async function runUpdate(
   // project would each read the JSONB, mutate locally, and write back —
   // last-write-wins drops one edit. Mirrors src/routes/habitats.js +
   // src/routes/baseline.js.
-  const [row] = await tx
+  const [stored] = await tx
     .select()
     .from(projects)
     .where(and(eq(projects.id, projectId), visibleToUser(credentials)))
     .for('update')
     .limit(1)
-  if (!row) {
+  if (!stored) {
     throw Boom.notFound(`Project ${projectId} not found`)
   }
+  const row = { ...stored, project: projectWithoutRetiredKeys(stored.project) }
 
   let resolvedEdits = { ...edits, broadType, habitatType, condition }
   if (editType) {
