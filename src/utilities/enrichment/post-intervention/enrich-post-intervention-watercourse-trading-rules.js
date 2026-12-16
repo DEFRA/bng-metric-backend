@@ -52,10 +52,8 @@ function resolvedType(side) {
  *
  * Delivered units are grouped by the habitat type each feature delivers into:
  * the proposed type for created and enhanced features (enhancement moves units
- * between habitats), and the baseline type for retained features. A legacy
- * stored watercourse may still carry Lost on its baseline sub-object; it
- * delivers nothing, so it is excluded before it can surface as a zero-unit
- * delivered type. Baseline units are grouped by the baseline watercourse type
+ * between habitats), and the baseline type for retained features. Baseline
+ * units are grouped by the baseline watercourse type
  * from the stored baseline document. A type the reference data does not know
  * is warned and excluded.
  *

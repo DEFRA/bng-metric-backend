@@ -66,7 +66,7 @@ export const postInterventionHabitatSchema = Joi.object({
   ...parentFeatureIdField({ editableCreated: true }),
   ...parentUuidField(),
   referenceEdited: Joi.boolean().description(
-    'Whether the user changed a Created or Enhanced area reference. Its explicit parentFeatureId is then independent of the editable ref; untouched imported rows retain the existing baseline-ref rename behaviour.'
+    'Whether the user changed a Created or Enhanced area reference. Its explicit parentFeatureId is then independent of the editable ref.'
   ),
   irreplaceable: Joi.boolean().description(
     "Whether the habitat is irreplaceable, from the BNG Service template's Irreplaceable Habitat column: true for 'Yes'. A file with a habitat marked 'Yes', or with one whose habitat type can be irreplaceable that is not marked 'No', is refused (IRREPLACEABLE_HABITAT), so it is false for every habitat uploaded since that check; one uploaded before it can still be true."

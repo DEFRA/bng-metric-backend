@@ -665,6 +665,30 @@ describe('setProjectFeature — a value outside its limit or list', () => {
     expect(db._update).toHaveBeenCalledTimes(1)
   })
 
+  test('refuses an edit that changes a stored word its list no longer offers to another it does not offer', async () => {
+    const db = makeDb(undefined, withSignificance(LEGACY_SIGNIFICANCE))
+    const refused = await edit(
+      db,
+      withSignificance('Not a strategic significance')
+    ).catch((error) => error)
+    expect(refused.output.statusCode).toBe(422)
+    expect(refused.output.payload.fields).toEqual([
+      'proposed.strategicSignificance'
+    ])
+    expect(db._update).not.toHaveBeenCalled()
+  })
+
+  test('refuses only the changed field when the edit also leaves a stored word its list no longer offers as it was', async () => {
+    const stored = withSignificance(LEGACY_SIGNIFICANCE)
+    const db = makeDb(undefined, stored)
+    const refused = await edit(db, { ...stored, ref: 'R'.repeat(100) }).catch(
+      (error) => error
+    )
+    expect(refused.output.statusCode).toBe(422)
+    expect(refused.output.payload.fields).toEqual(['ref'])
+    expect(db._update).not.toHaveBeenCalled()
+  })
+
   test('saves the rename of a retained tree whose stored tree type its list no longer offers', async () => {
     const stored = {
       ...validPostInterventionTree,

@@ -3507,7 +3507,7 @@
       "enumValues": [],
       "constraints": [],
       "openMap": false,
-      "description": "Whether the user changed a Created or Enhanced area reference. Its explicit parentFeatureId is then independent of the editable ref; untouched imported rows retain the existing baseline-ref rename behaviour."
+      "description": "Whether the user changed a Created or Enhanced area reference. Its explicit parentFeatureId is then independent of the editable ref."
     },
     {
       "path": "postIntervention.habitats[].irreplaceable",

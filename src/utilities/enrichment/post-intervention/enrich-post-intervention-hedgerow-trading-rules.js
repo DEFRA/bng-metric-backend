@@ -54,10 +54,8 @@ function resolvedType(side) {
  *
  * Delivered units are grouped by the habitat type each feature delivers into:
  * the proposed type for created and enhanced features (enhancement moves units
- * between habitats), and the baseline type for retained features. A legacy
- * stored hedgerow may still carry Lost on its baseline sub-object; it delivers
- * nothing, so it is excluded before it can surface as a zero-unit delivered
- * type. A type the reference data does not know is warned and excluded.
+ * between habitats), and the baseline type for retained features. A type the
+ * reference data does not know is warned and excluded.
  *
  * @param {{ hedgerows?: object[], tradingRules?: object }} postInterventionDocument
  * @param {{ hedgerows?: object[] }} [baselineDocument] the stored baseline
