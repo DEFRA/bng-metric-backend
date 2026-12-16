@@ -50,7 +50,7 @@ describe('checkHabitatDistinctiveness — in-scope habitats', () => {
 describe('checkHabitatDistinctiveness — out-of-scope habitats', () => {
   it('rejects a High distinctiveness habitat with code + parcel ref in message', () => {
     const layers = {
-      areas: [area(HABITAT_HIGH, { 'Parcel Ref': 'PR-A', fid: 1 })]
+      areas: [area(HABITAT_HIGH, { 'Habitat Ref': 'PR-A', fid: 1 })]
     }
     const err = checkHabitatDistinctiveness(layers)
     expect(err).not.toBeNull()
@@ -72,7 +72,7 @@ describe('checkHabitatDistinctiveness — out-of-scope habitats', () => {
 
   it('rejects a Very High distinctiveness habitat', () => {
     const layers = {
-      areas: [area(HABITAT_VHIGH, { 'Parcel Ref': 'PR-B', fid: 2 })]
+      areas: [area(HABITAT_VHIGH, { 'Habitat Ref': 'PR-B', fid: 2 })]
     }
     const err = checkHabitatDistinctiveness(layers)
     expect(err.code).toBe(ERROR_CODES.HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE)
@@ -83,10 +83,10 @@ describe('checkHabitatDistinctiveness — out-of-scope habitats', () => {
   it('lists every offending parcel in details.sample preserving layer order', () => {
     const layers = {
       areas: [
-        area('Grassland - Modified grassland', { 'Parcel Ref': 'PR-OK' }),
-        area(HABITAT_HIGH, { 'Parcel Ref': 'PR-1' }),
-        area('Cropland - Cereal crops', { 'Parcel Ref': 'PR-OK-2' }),
-        area(HABITAT_VHIGH, { 'Parcel Ref': 'PR-2' })
+        area('Grassland - Modified grassland', { 'Habitat Ref': 'PR-OK' }),
+        area(HABITAT_HIGH, { 'Habitat Ref': 'PR-1' }),
+        area('Cropland - Cereal crops', { 'Habitat Ref': 'PR-OK-2' }),
+        area(HABITAT_VHIGH, { 'Habitat Ref': 'PR-2' })
       ]
     }
     const err = checkHabitatDistinctiveness(layers)
@@ -103,7 +103,7 @@ describe('checkHabitatDistinctiveness — out-of-scope habitats', () => {
 
   it(`caps sample at ${SAMPLE_CAP} and appends "(and N more)" to the message when more offenders exist`, () => {
     const offenders = Array.from({ length: OFFENDER_TOTAL }, (_, i) =>
-      area(HABITAT_HIGH, { 'Parcel Ref': `PR-${i}` })
+      area(HABITAT_HIGH, { 'Habitat Ref': `PR-${i}` })
     )
     const err = checkHabitatDistinctiveness({ areas: offenders })
     expect(err.details.count).toBe(OFFENDER_TOTAL)
@@ -115,7 +115,7 @@ describe('checkHabitatDistinctiveness — out-of-scope habitats', () => {
 })
 
 describe('checkHabitatDistinctiveness — feature label and property fallbacks', () => {
-  it('falls back to fid when Parcel Ref is missing', () => {
+  it('falls back to fid when Habitat Ref is missing', () => {
     const layers = {
       areas: [area(HABITAT_HIGH, { fid: 7 })]
     }
@@ -125,7 +125,7 @@ describe('checkHabitatDistinctiveness — feature label and property fallbacks',
     expect(err.details.sample[0].fid).toBe('7')
   })
 
-  it('falls back to feature #idx when both Parcel Ref and fid are missing', () => {
+  it('falls back to feature #idx when both Habitat Ref and fid are missing', () => {
     const layers = {
       areas: [area(HABITAT_HIGH)]
     }
@@ -147,7 +147,7 @@ describe('checkHabitatDistinctiveness — real GeoPackage column layout', () => 
           properties: {
             'Baseline Broad Habitat Type': 'Grassland',
             'Baseline Habitat Type': 'Lowland meadows',
-            'Parcel Ref': 'PR-A',
+            'Habitat Ref': 'PR-A',
             fid: 1
           }
         }
@@ -190,7 +190,7 @@ describe('checkHabitatDistinctiveness — hedgerow and watercourse layers', () =
         {
           properties: {
             'Baseline River Type': 'Priority habitat', // V.High
-            'Parcel Ref': 'WC-1',
+            'Habitat Ref': 'WC-1',
             fid: 5
           }
         }
@@ -214,7 +214,7 @@ describe('checkHabitatDistinctiveness — hedgerow and watercourse layers', () =
         {
           properties: {
             'Baseline River Type': 'Other rivers and streams', // High
-            'Parcel Ref': 'WC-2'
+            'Habitat Ref': 'WC-2'
           }
         }
       ]
@@ -240,7 +240,7 @@ describe('checkHabitatDistinctiveness — hedgerow and watercourse layers', () =
           properties: {
             'Baseline Hedge Type':
               'Species-rich native hedgerow with trees - associated with bank or ditch', // V.High
-            'Parcel Ref': 'HR-1',
+            'Habitat Ref': 'HR-1',
             fid: 9
           }
         }
@@ -263,12 +263,12 @@ describe('checkHabitatDistinctiveness — hedgerow and watercourse layers', () =
 
   it('aggregates offenders across area, hedgerow and watercourse layers', () => {
     const layers = {
-      areas: [area(HABITAT_HIGH, { 'Parcel Ref': 'PR-1' })],
+      areas: [area(HABITAT_HIGH, { 'Habitat Ref': 'PR-1' })],
       hedgerows: [
         {
           properties: {
             'Baseline Hedge Type': 'Species-rich native hedgerow with trees', // High
-            'Parcel Ref': 'HR-1'
+            'Habitat Ref': 'HR-1'
           }
         }
       ],
@@ -276,7 +276,7 @@ describe('checkHabitatDistinctiveness — hedgerow and watercourse layers', () =
         {
           properties: {
             'Baseline River Type': 'Priority habitat', // V.High
-            'Parcel Ref': 'WC-1'
+            'Habitat Ref': 'WC-1'
           }
         }
       ]
@@ -329,7 +329,7 @@ describe('checkHabitatDistinctiveness — post-intervention variant', () => {
           properties: {
             'Proposed Broad Habitat Type': 'Grassland',
             'Proposed Habitat Type': 'Lowland meadows', // V.High
-            'Parcel Ref': 'PR-A',
+            'Habitat Ref': 'PR-A',
             fid: 1
           }
         }

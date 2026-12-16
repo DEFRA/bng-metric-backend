@@ -9,7 +9,7 @@ import {
   FEAT_ID_WC,
   HABITAT_SQM,
   HEDGEROW_M,
-  PARCEL_REF,
+  HABITAT_REF,
   SAMPLE_LINESTRING,
   UUID_REGEX,
   WATERCOURSE_M,
@@ -32,7 +32,7 @@ describe('extractPostIntervention — habitatSizes embedding', () => {
       {
         redline: [],
         areas: [
-          { ...feature({ [PARCEL_REF]: 'P1' }), featureId: FEAT_ID_AREA }
+          { ...feature({ [HABITAT_REF]: 'P1' }), featureId: FEAT_ID_AREA }
         ],
         hedgerows: [],
         watercourses: []
@@ -73,7 +73,7 @@ describe('extractPostIntervention — habitatSizes embedding', () => {
       {
         redline: [],
         areas: [
-          { ...feature({ [PARCEL_REF]: 'P1' }), featureId: FEAT_ID_AREA }
+          { ...feature({ [HABITAT_REF]: 'P1' }), featureId: FEAT_ID_AREA }
         ],
         hedgerows: [],
         watercourses: []
@@ -102,7 +102,7 @@ describe('extractPostIntervention — habitatSizes embedding', () => {
         areas: [],
         hedgerows: [
           {
-            ...feature({ [PARCEL_REF]: 'H1' }, SAMPLE_LINESTRING),
+            ...feature({ [HABITAT_REF]: 'H1' }, SAMPLE_LINESTRING),
             featureId: FEAT_ID_HEDGE
           }
         ],
@@ -135,7 +135,7 @@ describe('extractPostIntervention — habitatSizes embedding', () => {
         hedgerows: [],
         watercourses: [
           {
-            ...feature({ [PARCEL_REF]: 'W1' }, SAMPLE_LINESTRING),
+            ...feature({ [HABITAT_REF]: 'W1' }, SAMPLE_LINESTRING),
             featureId: FEAT_ID_WC
           }
         ]
@@ -151,9 +151,9 @@ describe('extractPostIntervention — featureId join keys', () => {
   it('assigns UUID featureIds matched between document and geometry halves', () => {
     const out = extractPostIntervention({
       redline: [],
-      areas: [feature({ [PARCEL_REF]: 'P1' })],
-      hedgerows: [feature({ [PARCEL_REF]: 'H1' }, SAMPLE_LINESTRING)],
-      watercourses: [feature({ [PARCEL_REF]: 'W1' }, SAMPLE_LINESTRING)]
+      areas: [feature({ [HABITAT_REF]: 'P1' })],
+      hedgerows: [feature({ [HABITAT_REF]: 'H1' }, SAMPLE_LINESTRING)],
+      watercourses: [feature({ [HABITAT_REF]: 'W1' }, SAMPLE_LINESTRING)]
     })
 
     expect(out.document.habitats[0].featureId).toMatch(UUID_REGEX)
@@ -173,7 +173,7 @@ describe('extractPostIntervention — featureId join keys', () => {
     const out = extractPostIntervention({
       redline: [
         {
-          ...feature({ [PARCEL_REF]: 'RL1' }),
+          ...feature({ [HABITAT_REF]: 'RL1' }),
           featureId: redLineFeatureId
         }
       ],
@@ -189,7 +189,7 @@ describe('extractPostIntervention — featureId join keys', () => {
   it('assigns a UUID when a habitat feature has no featureId yet', () => {
     const out = extractPostIntervention({
       redline: [],
-      areas: [feature({ [PARCEL_REF]: 'H9' })],
+      areas: [feature({ [HABITAT_REF]: 'H9' })],
       hedgerows: [],
       watercourses: []
     })
@@ -264,7 +264,7 @@ describe('extractPostIntervention — advance/delay parsing', () => {
       redline: [],
       areas: [
         feature({
-          [PARCEL_REF]: 'P1',
+          [HABITAT_REF]: 'P1',
           'Habitat created in advance/years': MAX_YEARS_PLUS,
           'Delay in starting habitat creation/years': MAX_YEARS_PLUS
         })
@@ -282,7 +282,7 @@ describe('extractPostIntervention — advance/delay parsing', () => {
       redline: [],
       areas: [
         feature({
-          [PARCEL_REF]: 'P1',
+          [HABITAT_REF]: 'P1',
           'Habitat created in advance/years': { invalid: true },
           'Delay in starting habitat creation/years': false
         })
@@ -300,7 +300,7 @@ describe('extractPostIntervention — advance/delay parsing', () => {
       redline: [],
       areas: [
         feature({
-          [PARCEL_REF]: 'P1',
+          [HABITAT_REF]: 'P1',
           'Habitat created in advance/years': Number.POSITIVE_INFINITY
         })
       ],
@@ -316,7 +316,7 @@ describe('extractPostIntervention — advance/delay parsing', () => {
       redline: [],
       areas: [
         feature({
-          [PARCEL_REF]: 'P1',
+          [HABITAT_REF]: 'P1',
           'Habitat created in advance/years': 'not-a-number'
         })
       ],
@@ -332,7 +332,7 @@ describe('extractPostIntervention — advance/delay parsing', () => {
       redline: [],
       areas: [
         feature({
-          [PARCEL_REF]: 'P1',
+          [HABITAT_REF]: 'P1',
           'Habitat created in advance/years': 5
         })
       ],
@@ -358,7 +358,7 @@ describe('extractPostIntervention — habitatSizes missing featureId fallback', 
       {
         redline: [],
         areas: [
-          { ...feature({ [PARCEL_REF]: 'P1' }), featureId: FEAT_ID_AREA }
+          { ...feature({ [HABITAT_REF]: 'P1' }), featureId: FEAT_ID_AREA }
         ],
         hedgerows: [],
         watercourses: []
@@ -382,7 +382,7 @@ describe('extractPostIntervention — habitatSizes missing featureId fallback', 
         areas: [],
         hedgerows: [
           {
-            ...feature({ [PARCEL_REF]: 'H1' }, SAMPLE_LINESTRING),
+            ...feature({ [HABITAT_REF]: 'H1' }, SAMPLE_LINESTRING),
             featureId: FEAT_ID_HEDGE
           }
         ],
@@ -413,7 +413,7 @@ describe('extractPostIntervention — vertical area habitats', () => {
           {
             ...feature(
               {
-                [PARCEL_REF]: 'V001',
+                [HABITAT_REF]: 'V001',
                 'Retention Category': 'Enhanced',
                 'Baseline Broad Habitat Type': 'Urban',
                 'Baseline Habitat Type': 'Facade-bound green wall',

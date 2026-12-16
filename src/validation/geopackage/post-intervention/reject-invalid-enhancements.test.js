@@ -36,7 +36,7 @@ function enhancedHabitat({ baseline, proposed, ref = 'H1' }) {
       distinctiveness: null,
       ...proposed
     },
-    properties: { 'Parcel Ref': ref }
+    properties: { 'Habitat Ref': ref }
   }
 }
 
@@ -89,7 +89,7 @@ describe('rejectInvalidEnhancements', () => {
         delayYears: null,
         distinctiveness: null
       },
-      properties: { 'Parcel Ref': 'H1' }
+      properties: { 'Habitat Ref': 'H1' }
     })
   })
 
@@ -274,7 +274,7 @@ describe('importing a post-intervention file', () => {
   ) {
     const row = feature({
       ...extra,
-      'Parcel Ref': ref,
+      'Habitat Ref': ref,
       'Retention Category': 'Enhanced',
       'Baseline Broad Habitat Type': 'Grassland',
       'Baseline Habitat Type': baselineType,
@@ -292,7 +292,7 @@ describe('importing a post-intervention file', () => {
   function riverRow(ref, { proposedType, proposedCondition }) {
     const row = feature(
       {
-        'Parcel Ref': ref,
+        'Habitat Ref': ref,
         'Retention Category': 'Enhanced',
         'Baseline River Type': 'Ditches',
         'Baseline Condition': 'Moderate',

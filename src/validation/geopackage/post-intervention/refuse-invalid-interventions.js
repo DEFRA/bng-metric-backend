@@ -37,11 +37,10 @@ const LAYERS = Object.freeze([
   ['trees', 'trees']
 ])
 
-/** A tree is named by its Tree Ref; every other feature by its Parcel Ref. */
+/** A feature is named by its Habitat Ref: a tree's as written, any other's cleaned. */
 function refOf(layer, props) {
-  return layer === 'trees'
-    ? pickProp(props, PROP_KEYS.treeRef)
-    : cleanHabitatRef(pickProp(props, PROP_KEYS.parcelRef))
+  const ref = pickProp(props, PROP_KEYS.habitatRef)
+  return layer === 'trees' ? ref : cleanHabitatRef(ref)
 }
 
 function hasValidIntervention(props) {

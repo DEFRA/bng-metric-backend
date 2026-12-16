@@ -47,7 +47,7 @@ describe('readGeoPackage read modes', () => {
       expect(layers.areas).toHaveLength(1)
       expect(layers.areas[0]).not.toHaveProperty('nativeGeometry')
       expect(layers.areas[0]).not.toHaveProperty('geometryJson')
-      expect(layers.areas[0].properties['Parcel Ref']).toBe('H001')
+      expect(layers.areas[0].properties['Habitat Ref']).toBe('H001')
     })
   })
 

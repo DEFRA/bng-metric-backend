@@ -143,24 +143,9 @@ describe('loadLayer', () => {
     }
   })
 
-  it.each([
-    ['Parcel Ref', 'H001'],
-    ['Tree Ref', 'T001']
-  ])('resolves %s as the feature ref', (property, value) => {
+  it('resolves Habitat Ref as the feature ref', () => {
     const loaded = loadLayer(
-      [polygon(square(), { [property]: value })],
-      runtime
-    )
-    try {
-      expect(loaded[0].featureRef).toBe(value)
-    } finally {
-      freeLayers({ areas: loaded }, runtime)
-    }
-  })
-
-  it('prefers Parcel Ref when a feature carries more than one reference column', () => {
-    const loaded = loadLayer(
-      [polygon(square(), { 'Parcel Ref': 'H001', 'Tree Ref': 'T001' })],
+      [polygon(square(), { 'Habitat Ref': 'H001' })],
       runtime
     )
     try {

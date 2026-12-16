@@ -124,14 +124,14 @@
       "table": "Area Habitats Baseline",
       "stage": "baseline",
       "column": "Habitat Ref",
-      "readAs": "Parcel Ref",
+      "readAs": "Habitat Ref",
       "use": "used",
       "usedBy": ["validation", "display"],
       "storedFields": [
         "baseline.habitats[].ref",
         "baseline.habitats[].properties[\"Habitat Ref\"]"
       ],
-      "note": "Read as the pipeline’s Parcel Ref. Refused when blank (HABITAT_REF_MISSING) or holding invalid characters (HABITAT_REF_INVALID_CHARACTERS)."
+      "note": "Refused when blank (HABITAT_REF_MISSING) or holding invalid characters (HABITAT_REF_INVALID_CHARACTERS)."
     },
     {
       "table": "Area Habitats Baseline",
@@ -267,14 +267,14 @@
       "table": "Area Habitats Post-Intervention",
       "stage": "post-intervention",
       "column": "Habitat Ref",
-      "readAs": "Parcel Ref",
+      "readAs": "Habitat Ref",
       "use": "used",
       "usedBy": ["validation", "display"],
       "storedFields": [
         "postIntervention.habitats[].ref",
         "postIntervention.habitats[].properties[\"Habitat Ref\"]"
       ],
-      "note": "Read as the pipeline’s Parcel Ref. Refused when blank (HABITAT_REF_MISSING) or holding invalid characters (HABITAT_REF_INVALID_CHARACTERS)."
+      "note": "Refused when blank (HABITAT_REF_MISSING) or holding invalid characters (HABITAT_REF_INVALID_CHARACTERS)."
     },
     {
       "table": "Area Habitats Post-Intervention",
@@ -547,14 +547,14 @@
       "table": "Vertical Area Habitats Baseline",
       "stage": "baseline",
       "column": "Habitat Ref",
-      "readAs": "Parcel Ref",
+      "readAs": "Habitat Ref",
       "use": "used",
       "usedBy": ["validation", "display"],
       "storedFields": [
         "baseline.verticalHabitats[].ref",
         "baseline.verticalHabitats[].properties[\"Habitat Ref\"]"
       ],
-      "note": "Read as the pipeline’s Parcel Ref. Refused when blank (HABITAT_REF_MISSING) or holding invalid characters (HABITAT_REF_INVALID_CHARACTERS)."
+      "note": "Refused when blank (HABITAT_REF_MISSING) or holding invalid characters (HABITAT_REF_INVALID_CHARACTERS)."
     },
     {
       "table": "Vertical Area Habitats Baseline",
@@ -696,14 +696,14 @@
       "table": "Vertical Area Habitats Post-Intervention",
       "stage": "post-intervention",
       "column": "Habitat Ref",
-      "readAs": "Parcel Ref",
+      "readAs": "Habitat Ref",
       "use": "used",
       "usedBy": ["validation", "display"],
       "storedFields": [
         "postIntervention.verticalHabitats[].ref",
         "postIntervention.verticalHabitats[].properties[\"Habitat Ref\"]"
       ],
-      "note": "Read as the pipeline’s Parcel Ref. Refused when blank (HABITAT_REF_MISSING) or holding invalid characters (HABITAT_REF_INVALID_CHARACTERS)."
+      "note": "Refused when blank (HABITAT_REF_MISSING) or holding invalid characters (HABITAT_REF_INVALID_CHARACTERS)."
     },
     {
       "table": "Vertical Area Habitats Post-Intervention",
@@ -980,14 +980,14 @@
       "table": "Hedgerows Baseline",
       "stage": "baseline",
       "column": "Habitat Ref",
-      "readAs": "Parcel Ref",
+      "readAs": "Habitat Ref",
       "use": "used",
       "usedBy": ["validation", "display"],
       "storedFields": [
         "baseline.hedgerows[].ref",
         "baseline.hedgerows[].properties[\"Habitat Ref\"]"
       ],
-      "note": "Read as the pipeline’s Parcel Ref. Refused when blank (HABITAT_REF_MISSING) or holding invalid characters (HABITAT_REF_INVALID_CHARACTERS)."
+      "note": "Refused when blank (HABITAT_REF_MISSING) or holding invalid characters (HABITAT_REF_INVALID_CHARACTERS)."
     },
     {
       "table": "Hedgerows Baseline",
@@ -1097,14 +1097,14 @@
       "table": "Hedgerows Post-Intervention",
       "stage": "post-intervention",
       "column": "Habitat Ref",
-      "readAs": "Parcel Ref",
+      "readAs": "Habitat Ref",
       "use": "used",
       "usedBy": ["validation", "display"],
       "storedFields": [
         "postIntervention.hedgerows[].ref",
         "postIntervention.hedgerows[].properties[\"Habitat Ref\"]"
       ],
-      "note": "Read as the pipeline’s Parcel Ref. Refused when blank (HABITAT_REF_MISSING) or holding invalid characters (HABITAT_REF_INVALID_CHARACTERS)."
+      "note": "Refused when blank (HABITAT_REF_MISSING) or holding invalid characters (HABITAT_REF_INVALID_CHARACTERS)."
     },
     {
       "table": "Hedgerows Post-Intervention",
@@ -1348,14 +1348,14 @@
       "table": "Watercourses Baseline",
       "stage": "baseline",
       "column": "Habitat Ref",
-      "readAs": "Parcel Ref",
+      "readAs": "Habitat Ref",
       "use": "used",
       "usedBy": ["validation", "display"],
       "storedFields": [
         "baseline.watercourses[].ref",
         "baseline.watercourses[].properties[\"Habitat Ref\"]"
       ],
-      "note": "Read as the pipeline’s Parcel Ref. Refused when blank (HABITAT_REF_MISSING) or holding invalid characters (HABITAT_REF_INVALID_CHARACTERS)."
+      "note": "Refused when blank (HABITAT_REF_MISSING) or holding invalid characters (HABITAT_REF_INVALID_CHARACTERS)."
     },
     {
       "table": "Watercourses Baseline",
@@ -1491,14 +1491,14 @@
       "table": "Watercourses Post-Intervention",
       "stage": "post-intervention",
       "column": "Habitat Ref",
-      "readAs": "Parcel Ref",
+      "readAs": "Habitat Ref",
       "use": "used",
       "usedBy": ["validation", "display"],
       "storedFields": [
         "postIntervention.watercourses[].ref",
         "postIntervention.watercourses[].properties[\"Habitat Ref\"]"
       ],
-      "note": "Read as the pipeline’s Parcel Ref. Refused when blank (HABITAT_REF_MISSING) or holding invalid characters (HABITAT_REF_INVALID_CHARACTERS)."
+      "note": "Refused when blank (HABITAT_REF_MISSING) or holding invalid characters (HABITAT_REF_INVALID_CHARACTERS)."
     },
     {
       "table": "Watercourses Post-Intervention",
@@ -1806,14 +1806,14 @@
       "table": "Individual Trees Baseline",
       "stage": "baseline",
       "column": "Habitat Ref",
-      "readAs": "Tree Ref",
+      "readAs": "Habitat Ref",
       "use": "used",
       "usedBy": ["validation", "display"],
       "storedFields": [
         "baseline.trees[].ref",
         "baseline.trees[].properties[\"Habitat Ref\"]"
       ],
-      "note": "Read as the pipeline’s Tree Ref. Refused when blank (HABITAT_REF_MISSING) or holding invalid characters (HABITAT_REF_INVALID_CHARACTERS)."
+      "note": "Refused when blank (HABITAT_REF_MISSING) or holding invalid characters (HABITAT_REF_INVALID_CHARACTERS)."
     },
     {
       "table": "Individual Trees Baseline",
@@ -1943,14 +1943,14 @@
       "table": "Individual Trees Post-Intervention",
       "stage": "post-intervention",
       "column": "Habitat Ref",
-      "readAs": "Tree Ref",
+      "readAs": "Habitat Ref",
       "use": "used",
       "usedBy": ["validation", "display"],
       "storedFields": [
         "postIntervention.trees[].ref",
         "postIntervention.trees[].properties[\"Habitat Ref\"]"
       ],
-      "note": "Read as the pipeline’s Tree Ref. Refused when blank (HABITAT_REF_MISSING) or holding invalid characters (HABITAT_REF_INVALID_CHARACTERS)."
+      "note": "Refused when blank (HABITAT_REF_MISSING) or holding invalid characters (HABITAT_REF_INVALID_CHARACTERS)."
     },
     {
       "table": "Individual Trees Post-Intervention",

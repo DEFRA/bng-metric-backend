@@ -24,7 +24,7 @@ import { toBritishNationalGrid } from './reproject.js'
  *   engine reports, which is why it is the *array* index and not a count of
  *   the features that survived the geometry filter
  * @property {string|null} fid the SQLite primary key, as a string
- * @property {string|null} featureRef Parcel Ref / Tree Ref
+ * @property {string|null} featureRef Habitat Ref
  * @property {object|undefined} properties the feature's attributes, as read
  *   from the file — a reference, not a copy
  * @property {number} geom GEOS pointer to the geometry as supplied
@@ -35,8 +35,8 @@ import { toBritishNationalGrid } from './reproject.js'
  */
 
 /**
- * Resolve a feature's user-facing reference column: the reader gives a
- * habitat's Habitat Ref as Parcel Ref, and a tree's as Tree Ref. Null flows
+ * Resolve a feature's user-facing reference column, Habitat Ref, on
+ * every layer, trees' included. Null flows
  * through to the shared `describeFeature` helper, which falls back to fid and
  * then to the layer-relative position.
  *
@@ -44,7 +44,7 @@ import { toBritishNationalGrid } from './reproject.js'
  * @returns {string|null}
  */
 function featureRefOf(properties) {
-  return properties?.['Parcel Ref'] ?? properties?.['Tree Ref'] ?? null
+  return properties?.['Habitat Ref'] ?? null
 }
 
 /**

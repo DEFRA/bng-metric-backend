@@ -19,8 +19,8 @@ import {
   cleanHabitatRef
 } from './habitat-ref-check.js'
 
-function feature(parcelRef, extra = {}) {
-  return { properties: { 'Parcel Ref': parcelRef, ...extra } }
+function feature(habitatRef, extra = {}) {
+  return { properties: { 'Habitat Ref': habitatRef, ...extra } }
 }
 
 function codesOf(errors) {
@@ -65,7 +65,7 @@ describe('checkHabitatRefs — valid references', () => {
   })
 
   it('does not check tree references', () => {
-    const layers = { trees: [{ properties: { 'Tree Ref': null } }] }
+    const layers = { trees: [{ properties: { 'Habitat Ref': null } }] }
     expect(checkHabitatRefs(layers)).toEqual([])
   })
 })

@@ -22,9 +22,8 @@ export const LINKED_LAYERS = Object.freeze([
   'trees'
 ])
 
-/** The pipeline's name for a habitat's Habitat Ref, and for a tree's. */
-const REF = 'Parcel Ref'
-const TREE_REF = 'Tree Ref'
+/** Every habitat layer's reference column, trees' included. */
+const REF = 'Habitat Ref'
 
 /** The Retention Categories that carry a baseline habitat forward. */
 const CONTINUING = new Set(['Retained', 'Enhanced'])
@@ -51,8 +50,7 @@ const isBlank = (value) =>
 export const text = (value) => (isBlank(value) ? null : String(value).trim())
 
 /** A row's Habitat Ref, or null when it has none. */
-export const refOf = (properties) =>
-  text(properties?.[REF]) ?? text(properties?.[TREE_REF])
+export const refOf = (properties) => text(properties?.[REF])
 
 /**
  * A row's Retention Category as the saved document records it: a "3. " list

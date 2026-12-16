@@ -20,26 +20,13 @@ const LAYERS = [
 
 const TEMPLATE = { name: 'bng-service', version: '1.0' }
 
-// A row's properties as the document stores them: under the template's
-// column names, so a habitat's Parcel Ref, or a tree's Tree Ref, is kept as
-// Habitat Ref.
-function storedProperties(
-  { 'Parcel Ref': parcelRef, 'Tree Ref': treeRef, ...properties },
-  rawLayer = 'areas'
-) {
-  return rawLayer === 'trees'
-    ? { ...properties, 'Parcel Ref': parcelRef, 'Habitat Ref': treeRef }
-    : { ...properties, 'Tree Ref': treeRef, 'Habitat Ref': parcelRef }
-}
-
 function row(retention = 'Created', overrides = {}) {
   return {
     featureId: randomUUID(),
     nativeGeometry: { type: 'Polygon', coordinates: [] },
     properties: {
       parent_uuid: PARENT_UUID,
-      'Parcel Ref': 'P1',
-      'Tree Ref': 'T1',
+      'Habitat Ref': 'P1',
       'Retention Category': retention,
       'Baseline Broad Habitat Type': 'Grassland',
       'Baseline Habitat Type': 'Modified grassland',
@@ -178,9 +165,7 @@ describe('BMD-1060 full extraction, combination validation and enrichment', () =
     expect(document.habitats[0]).not.toHaveProperty(
       'habitatCreatedInAdvanceYears'
     )
-    expect(document.habitats[0].properties).toEqual(
-      storedProperties(feature.properties)
-    )
+    expect(document.habitats[0].properties).toEqual(feature.properties)
   })
 
   it.each(['Created', 'Enhanced', 'Retained'])(
@@ -204,7 +189,7 @@ describe('BMD-1060 full extraction, combination validation and enrichment', () =
       })
       expect(habitat.baseline.type).toBe('Modified grassland')
       expect(habitat.status).toBe('Incomplete')
-      expect(habitat.properties).toEqual(storedProperties(feature.properties))
+      expect(habitat.properties).toEqual(feature.properties)
     }
   )
 
@@ -244,9 +229,7 @@ describe('BMD-1060 full extraction, combination validation and enrichment', () =
       expect(habitat.proposed.advanceYears).toBe(2)
       expect(habitat.proposed.delayYears).toBe(0)
       expect(habitat.status).toBe('Incomplete')
-      expect(habitat.properties).toEqual(
-        storedProperties(feature.properties, rawLayer)
-      )
+      expect(habitat.properties).toEqual(feature.properties)
     }
   )
 
@@ -303,9 +286,7 @@ describe('BMD-1060 full extraction, combination validation and enrichment', () =
       } else {
         expect(habitat).toMatchObject({ status: 'Incomplete', units: null })
       }
-      expect(habitat.properties).toEqual(
-        storedProperties(feature.properties, rawLayer)
-      )
+      expect(habitat.properties).toEqual(feature.properties)
     }
   )
 

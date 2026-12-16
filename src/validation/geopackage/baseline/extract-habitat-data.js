@@ -35,7 +35,7 @@ function buildHabitat(feature, keys, readStrategicSignificance) {
   const featureId = feature.featureId ?? randomUUID()
   const props = feature.properties ?? {}
   const habitatType = pickProp(props, keys.habitatType)
-  const ref = cleanHabitatRef(pickProp(props, keys.parcelRef))
+  const ref = cleanHabitatRef(pickProp(props, keys.habitatRef))
 
   // NOTE: distinctiveness and distinctivenessScore are not included here because
   // they are calculated separately by the metric engine.
@@ -80,7 +80,7 @@ function buildVerticalHabitat(feature, keys, readStrategicSignificance) {
 function buildTree(feature, keys, readStrategicSignificance) {
   const featureId = feature.featureId ?? randomUUID()
   const props = feature.properties ?? {}
-  const ref = pickProp(props, keys.treeRef)
+  const ref = pickProp(props, keys.habitatRef)
   const treeSize = pickProp(props, keys.treeSize)
   const ruralOrUrban = pickProp(props, keys.ruralOrUrbanTree)
 
@@ -126,7 +126,7 @@ function buildLinearFeature(
 ) {
   const featureId = feature.featureId ?? randomUUID()
   const props = feature.properties ?? {}
-  const ref = cleanHabitatRef(pickProp(props, keys.parcelRef))
+  const ref = cleanHabitatRef(pickProp(props, keys.habitatRef))
 
   const document = {
     featureId,

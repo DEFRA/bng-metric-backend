@@ -75,7 +75,7 @@ export function layers(overrides = {}) {
 export function validLayers(overrides = {}) {
   return layers({
     redline: [polygon(square())],
-    areas: [polygon(square(), { fid: 1, 'Parcel Ref': 'H001' })],
+    areas: [polygon(square(), { fid: 1, 'Habitat Ref': 'H001' })],
     ...overrides
   })
 }

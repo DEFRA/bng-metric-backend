@@ -37,7 +37,7 @@ function tree(irreplaceable, extra = {}) {
   return {
     properties: {
       fid: 1,
-      'Tree Ref': 'T001',
+      'Habitat Ref': 'T001',
       'Baseline Rural or Urban Tree': 'Urban tree',
       'Irreplaceable Habitat': irreplaceable,
       ...extra
@@ -171,7 +171,7 @@ describe('checkIrreplaceableHabitats', () => {
   it('accepts a legacy file with trees, which has no Irreplaceable Habitat column', () => {
     expect(
       checkIrreplaceableHabitats({
-        trees: [{ properties: { fid: 1, 'Tree Ref': 'T001' } }]
+        trees: [{ properties: { fid: 1, 'Habitat Ref': 'T001' } }]
       })
     ).toBeNull()
   })
@@ -179,7 +179,7 @@ describe('checkIrreplaceableHabitats', () => {
   it('refuses habitats and trees in one error', () => {
     const error = checkIrreplaceableHabitats(
       layers(
-        [habitat(WOODLAND, 'Yes', { 'Parcel Ref': 'H001' })],
+        [habitat(WOODLAND, 'Yes', { 'Habitat Ref': 'H001' })],
         [],
         [tree('')]
       )
@@ -207,11 +207,11 @@ describe('checkIrreplaceableHabitats', () => {
     const error = checkIrreplaceableHabitats(
       layers(
         [
-          habitat(WOODLAND, 'Yes', { 'Parcel Ref': 'H001' }),
-          habitat(WOODLAND, 'No', { fid: 2, 'Parcel Ref': 'H002' }),
-          habitat(WOODLAND, '', { fid: 3, 'Parcel Ref': '' })
+          habitat(WOODLAND, 'Yes', { 'Habitat Ref': 'H001' }),
+          habitat(WOODLAND, 'No', { fid: 2, 'Habitat Ref': 'H002' }),
+          habitat(WOODLAND, '', { fid: 3, 'Habitat Ref': '' })
         ],
-        [habitat('Ground based green wall', 'Yes', { 'Parcel Ref': 'V001' })]
+        [habitat('Ground based green wall', 'Yes', { 'Habitat Ref': 'V001' })]
       )
     )
 
@@ -253,7 +253,7 @@ describe('checkIrreplaceableHabitats', () => {
 
   it('caps the habitats it lists, and says how many more there are', () => {
     const areas = Array.from({ length: 52 }, (_, i) =>
-      habitat(WOODLAND, 'Yes', { fid: i + 1, 'Parcel Ref': `H${i + 1}` })
+      habitat(WOODLAND, 'Yes', { fid: i + 1, 'Habitat Ref': `H${i + 1}` })
     )
 
     const error = checkIrreplaceableHabitats(layers(areas))

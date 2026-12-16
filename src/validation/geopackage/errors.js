@@ -38,10 +38,10 @@ export const ERROR_CODES = Object.freeze({
   AREA_SUM_MISMATCH: 'AREA_SUM_MISMATCH',
   HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE: 'HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE',
 
-  /** One or more area, hedgerow or watercourse habitats have no Parcel Ref, or only spaces (BMD-1058). One error for them all. */
+  /** One or more area, hedgerow or watercourse habitats have no Habitat Ref, or only spaces (BMD-1058). One error for them all. */
   HABITAT_REF_MISSING: 'HABITAT_REF_MISSING',
 
-  /** One or more Parcel Refs hold characters that are not valid UTF-8 (BMD-1058). One error for them all. */
+  /** One or more Habitat Refs hold characters that are not valid UTF-8 (BMD-1058). One error for them all. */
   HABITAT_REF_INVALID_CHARACTERS: 'HABITAT_REF_INVALID_CHARACTERS',
 
   /**

@@ -50,7 +50,7 @@ describe('reading a BNG Service template file', () => {
     const layers = await read({ rows: populatedBaselineRows() })
 
     expect(layers.verticalHabitats[0].properties).toMatchObject({
-      'Parcel Ref': 'V001',
+      'Habitat Ref': 'V001',
       'Baseline Broad Habitat Type': 'Urban',
       'Baseline Habitat Type': 'Facade-bound green wall',
       Area: 0.004
@@ -65,7 +65,7 @@ describe('reading a BNG Service template file', () => {
 
     expect(layers.trees[0].properties).toEqual({
       fid: 1,
-      'Tree Ref': 'T001',
+      'Habitat Ref': 'T001',
       'Baseline Tree Size': 'Medium',
       'Baseline Tree Type': 'Native',
       'Baseline Rural or Urban Tree': 'Urban tree',
@@ -83,7 +83,7 @@ describe('reading a BNG Service template file', () => {
 
     expect(layers.areas[0].properties).toEqual({
       fid: 1,
-      'Parcel Ref': 'H001',
+      'Habitat Ref': 'H001',
       'Baseline Broad Habitat Type': 'Grassland',
       'Baseline Habitat Type': 'Other lowland acid grassland',
       'Baseline Condition': 'Fairly Poor',
@@ -99,7 +99,7 @@ describe('reading a BNG Service template file', () => {
 
     expect(layers.hedgerows[0].properties).not.toHaveProperty('Length')
     expect(layers.watercourses[0].properties).toMatchObject({
-      'Parcel Ref': 'R001',
+      'Habitat Ref': 'R001',
       'Baseline Encroachment into Watercourse': 'N/A - Culvert'
     })
   })
@@ -132,7 +132,7 @@ describe('reading a BNG Service template file', () => {
       }
     })
 
-    expect(layers.areas.map((f) => f.properties['Parcel Ref'])).toEqual([
+    expect(layers.areas.map((f) => f.properties['Habitat Ref'])).toEqual([
       'H001'
     ])
   })
@@ -158,7 +158,7 @@ describe('reading a BNG Service template file', () => {
 
     expect(layers.layerTables.areas).toBe('Area Habitats Post-Intervention')
     expect(layers.areas[0].properties).toMatchObject({
-      'Parcel Ref': 'H001a',
+      'Habitat Ref': 'H001a',
       'Parent Ref': 'H001',
       'Retention Category': 'Retained',
       parent_uuid: 'de9d1450-90f7-584a-9710-edf7ec189de4'

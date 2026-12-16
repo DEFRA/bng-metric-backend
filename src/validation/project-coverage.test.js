@@ -64,7 +64,7 @@ function buildBaselineDocument() {
       {
         featureId: FEATURE_ID_HAB,
         properties: {
-          'Parcel Ref': 'P1',
+          'Habitat Ref': 'P1',
           'Baseline Broad Habitat Type': 'Grassland',
           'Baseline Habitat Type': 'Lowland meadows',
           'Baseline Condition': 'Good',
@@ -80,7 +80,7 @@ function buildBaselineDocument() {
       {
         featureId: FEATURE_ID_HEDGE,
         properties: {
-          'Parcel Ref': 'H1',
+          'Habitat Ref': 'H1',
           'Baseline Hedge Type': 'Native hedgerow',
           'Baseline Condition': 'Good'
         },
@@ -92,7 +92,7 @@ function buildBaselineDocument() {
       {
         featureId: FEATURE_ID_WATER,
         properties: {
-          'Parcel Ref': 'W1',
+          'Habitat Ref': 'W1',
           'Baseline River Type': 'Ditches',
           'Baseline Condition': 'Good',
           'Baseline Encroachment into Watercourse': 'No Encroachment',
@@ -185,7 +185,7 @@ describe('project JSONB data-dictionary coverage', () => {
         {
           featureId: FEATURE_ID_HAB,
           properties: {
-            'Parcel Ref': 'P1',
+            'Habitat Ref': 'P1',
             'Proposed Broad Habitat Type': 'Grassland',
             'Proposed Habitat Type': 'Lowland meadows',
             'Proposed Condition': 'Good',
@@ -201,7 +201,7 @@ describe('project JSONB data-dictionary coverage', () => {
         {
           featureId: FEATURE_ID_HEDGE,
           properties: {
-            'Parcel Ref': 'H1',
+            'Habitat Ref': 'H1',
             'Proposed Hedge Type': 'Native hedgerow',
             'Proposed Condition': 'Good'
           },
@@ -213,7 +213,7 @@ describe('project JSONB data-dictionary coverage', () => {
         {
           featureId: FEATURE_ID_WATER,
           properties: {
-            'Parcel Ref': 'W1',
+            'Habitat Ref': 'W1',
             'Proposed River Type': 'Ditches',
             'Proposed Condition': 'Good',
             'Proposed Encroachment into Watercourse': 'No Encroachment',

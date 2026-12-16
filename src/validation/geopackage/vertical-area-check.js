@@ -65,7 +65,7 @@ export function verticalAreaSquareMetres(value) {
 
 function describe(feature, idx, table) {
   const properties = feature?.properties ?? {}
-  const ref = pickProp(properties, PROP_KEYS.parcelRef)
+  const ref = pickProp(properties, PROP_KEYS.habitatRef)
   const fid = pickProp(properties, PROP_KEYS.fid)
   return {
     layer: VERTICAL_LAYER,

@@ -23,9 +23,8 @@ export const TREE_ADVANCE_DELAY_KEYS = {
 }
 
 export const PROP_KEYS = {
-  // A habitat's reference: the template's Habitat Ref, read by this name
-  // (template-mapping.js).
-  parcelRef: ['Parcel Ref'],
+  // Every feature's reference, trees' included.
+  habitatRef: ['Habitat Ref'],
   habitatType: ['Baseline Habitat Type'],
   broadHabitat: ['Baseline Broad Habitat Type'],
   hedgerowType: ['Baseline Hedge Type'],
@@ -42,10 +41,8 @@ export const PROP_KEYS = {
   comment: ['Comment'],
   // Watercourses only.
   enhancementType: ['Enhancement Type'],
-  // Individual trees. `ref` is the template's Habitat Ref, read by this
-  // name; condition, strategic significance and retention reuse the shared
-  // keys above.
-  treeRef: ['Tree Ref'],
+  // Individual trees. A tree's reference is its Habitat Ref too; condition,
+  // strategic significance and retention reuse the shared keys above.
   treeSize: ['Baseline Tree Size'],
   treeType: ['Baseline Tree Type'],
   ruralOrUrbanTree: ['Baseline Rural or Urban Tree'],
@@ -73,7 +70,7 @@ export const EXTRACT_VARIANT = {
 }
 
 // Logical fields read from a single shared column regardless of variant.
-const SHARED_FEATURE_KEYS = ['parcelRef', 'treeRef']
+const SHARED_FEATURE_KEYS = ['habitatRef']
 
 // Logical fields whose source column differs between the baseline and
 // post-intervention (proposed) documents, mapped to their [baseline, proposed]
@@ -104,7 +101,7 @@ const VARIANT_FEATURE_KEYS = {
 /**
  * Resolve the logical attribute fields whose source column differs between the
  * baseline and post-intervention (proposed) documents. Fields not listed here
- * (parcel ref, retention category, enhancement type) come from a single
+ * (habitat ref, retention category, enhancement type) come from a single
  * shared column regardless of variant and are read with PROP_KEYS directly.
  *
  * @param {string} [variant] one of EXTRACT_VARIANT; defaults to baseline

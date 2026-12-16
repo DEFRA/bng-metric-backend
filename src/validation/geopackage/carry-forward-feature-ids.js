@@ -7,7 +7,7 @@
 // relational consumer (the PowerBI / Synapse integration) that reads as a mass
 // delete-and-reinsert rather than an update, and no row-level history survives.
 //
-// The stable key is `ref` — the Parcel Ref / Tree Ref column.
+// The stable key is `ref` — the Habitat Ref column.
 //
 // Matching is deliberately conservative. A ref only carries an id forward when
 // it is non-blank and unambiguous on BOTH sides — uniqueness is not enforced on
@@ -31,11 +31,11 @@ import { PROP_KEYS } from './properties.js'
  * variant (see SHARED_FEATURE_KEYS in properties.js).
  */
 export const REF_PROP_KEYS_BY_LAYER = Object.freeze({
-  habitats: PROP_KEYS.parcelRef,
-  hedgerows: PROP_KEYS.parcelRef,
-  watercourses: PROP_KEYS.parcelRef,
-  trees: PROP_KEYS.treeRef,
-  verticalHabitats: PROP_KEYS.parcelRef
+  habitats: PROP_KEYS.habitatRef,
+  hedgerows: PROP_KEYS.habitatRef,
+  watercourses: PROP_KEYS.habitatRef,
+  trees: PROP_KEYS.habitatRef,
+  verticalHabitats: PROP_KEYS.habitatRef
 })
 
 /**

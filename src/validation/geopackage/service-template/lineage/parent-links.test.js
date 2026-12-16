@@ -39,7 +39,7 @@ function baselineParcel(overrides = {}) {
   return {
     properties: {
       fid: 1,
-      'Parcel Ref': 'H001',
+      'Habitat Ref': 'H001',
       'Baseline Habitat Type': 'Other lowland acid grassland',
       feature_uuid: PARENT_UUID,
       ...overrides
@@ -52,7 +52,7 @@ function linkedRow(overrides = {}) {
   return {
     properties: {
       fid: 1,
-      'Parcel Ref': 'H001',
+      'Habitat Ref': 'H001',
       'Retention Category': 'Retained',
       'Proposed Habitat Type': 'Other lowland acid grassland',
       parent_uuid: PARENT_UUID,
@@ -105,7 +105,7 @@ describe('checkParentLinks', () => {
           linkedRow(),
           linkedRow({
             fid: 2,
-            'Parcel Ref': 'H007',
+            'Habitat Ref': 'H007',
             'Retention Category': category,
             parent_uuid: null,
             parent_geom: null
@@ -148,7 +148,7 @@ describe('checkParentLinks', () => {
     const errors = check({
       pi: [
         linkedRow(),
-        linkedRow({ fid: 2, 'Parcel Ref': 'H009', parent_uuid: UNKNOWN_UUID })
+        linkedRow({ fid: 2, 'Habitat Ref': 'H009', parent_uuid: UNKNOWN_UUID })
       ]
     })
 
@@ -187,7 +187,7 @@ describe('checkParentLinks', () => {
             {
               properties: {
                 fid: 1,
-                'Parcel Ref': 'HG001',
+                'Habitat Ref': 'HG001',
                 'Proposed Hedge Type': 'Native hedgerow',
                 parent_uuid: PARENT_UUID,
                 parent_geom: PARCEL_WKT
@@ -213,9 +213,9 @@ describe('checkParentLinks', () => {
     const errors = check({
       baseline: [
         baselineParcel(),
-        { ...baselineParcel({ fid: 2, 'Parcel Ref': 'H001 copy' }) }
+        { ...baselineParcel({ fid: 2, 'Habitat Ref': 'H001 copy' }) }
       ],
-      pi: [linkedRow(), linkedRow({ fid: 2, 'Parcel Ref': 'H001b' })]
+      pi: [linkedRow(), linkedRow({ fid: 2, 'Habitat Ref': 'H001b' })]
     })
 
     expect(errors).toEqual([
@@ -259,8 +259,8 @@ describe('checkParentLinks', () => {
         }
       ],
       pi: [
-        linkedRow({ 'Parcel Ref': 'H001' }),
-        linkedRow({ fid: 2, 'Parcel Ref': 'H001' })
+        linkedRow({ 'Habitat Ref': 'H001' }),
+        linkedRow({ fid: 2, 'Habitat Ref': 'H001' })
       ]
     })
 
@@ -343,7 +343,7 @@ describe('checkParentLinks', () => {
     const hedge = (coordinates) => ({
       properties: {
         fid: 1,
-        'Parcel Ref': 'HG001',
+        'Habitat Ref': 'HG001',
         'Baseline Hedge Type': 'Native hedgerow',
         feature_uuid: HEDGE_UUID
       },
@@ -352,7 +352,7 @@ describe('checkParentLinks', () => {
     const row = {
       properties: {
         fid: 1,
-        'Parcel Ref': 'HG001',
+        'Habitat Ref': 'HG001',
         parent_uuid: HEDGE_UUID,
         parent_geom: HEDGE_WKT
       }
@@ -377,7 +377,7 @@ describe('checkParentLinks', () => {
     const baselineTree = {
       properties: {
         fid: 1,
-        'Tree Ref': 'T001',
+        'Habitat Ref': 'T001',
         'Baseline Rural or Urban Tree': 'Urban tree',
         feature_uuid: TREE_UUID
       },
@@ -386,7 +386,7 @@ describe('checkParentLinks', () => {
     const tree = (overrides) => ({
       properties: {
         fid: 1,
-        'Tree Ref': 'T001',
+        'Habitat Ref': 'T001',
         'Retention Category': 'Retained',
         'Proposed Rural or Urban Tree': 'Urban tree',
         parent_uuid: TREE_UUID,
@@ -408,7 +408,7 @@ describe('checkParentLinks', () => {
       run([
         tree({
           fid: 2,
-          'Tree Ref': 'T009',
+          'Habitat Ref': 'T009',
           parent_uuid: null,
           parent_geom: null
         })
@@ -445,12 +445,12 @@ describe('checkParentLinks', () => {
     const polygon = (ring) => ({ type: 'Polygon', coordinates: [ring] })
     const baseline = [
       baselineParcel({
-        'Parcel Ref': 'H001',
+        'Habitat Ref': 'H001',
         feature_uuid: WEST_UUID
       }),
       baselineParcel({
         fid: 2,
-        'Parcel Ref': 'H002',
+        'Habitat Ref': 'H002',
         'Baseline Habitat Type': 'Modified grassland',
         feature_uuid: EAST_UUID
       })
@@ -460,7 +460,7 @@ describe('checkParentLinks', () => {
     }))
     const row = (ring, overrides = {}) => ({
       ...linkedRow({
-        'Parcel Ref': 'H003',
+        'Habitat Ref': 'H003',
         parent_uuid: WEST_UUID,
         parent_geom: wkt(WEST),
         ...overrides
@@ -608,7 +608,7 @@ describe('checkParentLinks', () => {
               {
                 properties: {
                   fid: 1,
-                  'Parcel Ref': 'HG001',
+                  'Habitat Ref': 'HG001',
                   feature_uuid: HEDGE_UUID
                 },
                 nativeGeometry: { type: 'LineString', coordinates: HEDGE }
@@ -623,7 +623,7 @@ describe('checkParentLinks', () => {
               {
                 properties: {
                   fid: 1,
-                  'Parcel Ref': 'HG001',
+                  'Habitat Ref': 'HG001',
                   'Retention Category': 'Retained',
                   parent_uuid: HEDGE_UUID,
                   parent_geom: HEDGE_WKT

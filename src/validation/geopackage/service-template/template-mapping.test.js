@@ -42,10 +42,10 @@ describe('the BNG Service template 1.0 mapping', () => {
     }
   )
 
-  test('reads Habitat Ref as the pipeline’s Parcel Ref, on every habitat layer', () => {
+  test('reads Habitat Ref as the pipeline’s Habitat Ref, on every habitat layer', () => {
     for (const layer of ['areas', 'hedgerows', 'watercourses']) {
       expect(TEMPLATE_MAPPING_1_0[layer].columns.get('Habitat Ref')).toBe(
-        'Parcel Ref'
+        'Habitat Ref'
       )
     }
   })
@@ -97,7 +97,7 @@ describe('the BNG Service template 1.0 mapping', () => {
     expect(trees.table(STAGE_POST_INTERVENTION)).toBe(
       'Individual Trees Post-Intervention'
     )
-    expect(trees.columns.get('Habitat Ref')).toBe('Tree Ref')
+    expect(trees.columns.get('Habitat Ref')).toBe('Habitat Ref')
     for (const column of [
       'Baseline Tree Size',
       'Baseline Tree Type',
@@ -124,7 +124,7 @@ describe('the BNG Service template 1.0 mapping', () => {
       'Vertical Area Habitats Post-Intervention'
     )
     expect(verticalHabitats.columns.get('Area')).toBe('Area')
-    expect(verticalHabitats.columns.get('Habitat Ref')).toBe('Parcel Ref')
+    expect(verticalHabitats.columns.get('Habitat Ref')).toBe('Habitat Ref')
     expect(TEMPLATE_MAPPING_1_0.areas.columns.get('Area')).toBeNull()
   })
 })

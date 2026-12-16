@@ -88,7 +88,7 @@ describe('checkHabitatComments', () => {
   it('accepts valid non-ASCII text, and a missing comment column', () => {
     const layers = {
       areas: [feature('Côte-ŷ 草地')],
-      watercourses: [{ properties: { 'Parcel Ref': 'R1' } }]
+      watercourses: [{ properties: { 'Habitat Ref': 'R1' } }]
     }
     expect(checkHabitatComments(layers)).toEqual([])
     expect(checkHabitatComments(null)).toEqual([])
@@ -139,7 +139,7 @@ describe('checkHabitatComments', () => {
 
   it('is one of the data-quality checks, so it refuses the file', () => {
     const errors = runDataQualityChecks({
-      areas: [feature('H�01', { 'Parcel Ref': 'H1', fid: 1 })]
+      areas: [feature('H�01', { 'Habitat Ref': 'H1', fid: 1 })]
     })
     expect(codesOf(errors)).toContain(ERROR_CODES.COMMENT_INVALID_CHARACTERS)
   })
