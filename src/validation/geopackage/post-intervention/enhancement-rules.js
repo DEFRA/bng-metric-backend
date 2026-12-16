@@ -167,7 +167,7 @@ export function readWatercourseSide(side) {
 /**
  * @typedef {object} EnhancementSide
  * @property {string | null} habitat the metric's label, null if unrecognised
- * @property {unknown} condition prefix stripped
+ * @property {unknown} condition trimmed
  */
 
 /**
@@ -176,7 +176,7 @@ export function readWatercourseSide(side) {
  *
  * @typedef {object} CheckedSide
  * @property {string} habitat the metric's label
- * @property {string} condition prefix stripped
+ * @property {string} condition trimmed
  * @property {string} distinctiveness
  */
 
@@ -314,7 +314,7 @@ export function checkBaselineEnhanceable(layer, side) {
  * @property {string | null} habitat the metric's label, or the file's own
  *   habitat in the same form when the metric does not know it; null when
  *   there is none
- * @property {string | null} condition prefix stripped; null when there is none
+ * @property {string | null} condition trimmed; null when there is none
  */
 
 /**

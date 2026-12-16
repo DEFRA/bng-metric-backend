@@ -21,8 +21,9 @@ export function postInterventionEnrichOptions(baseline) {
     ),
     baselineUnits: baseline?.units,
     // Area trading rules need the stored baseline features, not just the
-    // totals: a Lost area parcel is persisted as Created, so its baseline units
-    // are not recoverable from the post-intervention document.
+    // totals: a baseline habitat that is lost has no Retained or Enhanced row
+    // in the post-intervention document, so its baseline units are only in
+    // the baseline.
     baselineDocument: baseline
   }
 }

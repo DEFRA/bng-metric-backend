@@ -80,10 +80,8 @@ function appendSize(result, layerName, featureId, sizeValue) {
  * Stamp the geometry engine's per-feature measurements onto the features they
  * belong to.
  *
- * Must run BEFORE the post-intervention path drops its Lost features, because
- * that filter changes the positions the measurements are keyed by. Sizes are a
- * pure function of geometry and the filter only ever removes features, so
- * measuring everything and then discarding some is correct.
+ * Must run before anything adds, drops or reorders a layer's features, as the
+ * measurements are keyed by position.
  *
  * @param {object} layers layers in the order the geometry engine measured.
  *   Measurements are joined by that position, not by featureId.

@@ -42,7 +42,7 @@ const featureIdsOf = (baseline) =>
     baseline[layer].map(({ featureId }) => featureId)
   )
 
-describe('BNG Service template at the baseline endpoint — with the service-template flag on', () => {
+describe('BNG Service template at the baseline endpoint', () => {
   it.each([
     ['a file holding both stages', BOTH_STAGES],
     ['a baseline-stage file', BASELINE_STAGE]

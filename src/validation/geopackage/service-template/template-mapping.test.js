@@ -91,7 +91,7 @@ describe('the BNG Service template 1.0 mapping', () => {
     ])
   })
 
-  test('reads a tree under the legacy Urban Trees names, and no Count, as each point is one tree', () => {
+  test('reads a tree under the Individual Trees column names, and no Count, as each point is one tree', () => {
     const { trees } = TEMPLATE_MAPPING_1_0
     expect(trees.table(STAGE_BASELINE)).toBe('Individual Trees Baseline')
     expect(trees.table(STAGE_POST_INTERVENTION)).toBe(

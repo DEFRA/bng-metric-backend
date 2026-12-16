@@ -1,7 +1,7 @@
 // BMD-1209: saving a baseline habitat's details replaces that habitat's orange
 // flags with the ones its saved values raise, and touches no other habitat's.
 // Projects are seeded straight into the JSONB column, so nothing here uploads
-// a file and the suite runs with the service-template flag on or off.
+// a file.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { randomUUID } from 'node:crypto'
 

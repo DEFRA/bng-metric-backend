@@ -925,7 +925,7 @@ describe('extractPostIntervention — individual tree nested structure', () => {
     expect(out.document.trees[0].status).toBe('Incomplete')
   })
 
-  it('reads advance years from the Urban Trees column name', () => {
+  it('reads advance years from the Individual Trees column name', () => {
     const out = extractPostIntervention({
       redline: [],
       areas: [],
@@ -978,7 +978,7 @@ describe('extractPostIntervention — individual tree nested structure', () => {
     expect(tree.units).toBeCloseTo(0.1156, 4)
   })
 
-  it('reads delay years from the Urban Trees column name', () => {
+  it('reads delay years from the Individual Trees column name', () => {
     const out = extractPostIntervention({
       redline: [],
       areas: [],

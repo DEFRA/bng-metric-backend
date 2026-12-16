@@ -16,10 +16,10 @@ const POST_INTERVENTION_VALIDATION_CONFIG = Object.freeze({
  *       - Post Intervention
  *     summary: Validate a post-intervention GeoPackage upload
  *     description: >-
- *       The file is a combined baseline + post-intervention GeoPackage. The
- *       baseline is derived from its Baseline columns (every row that is not
- *       Created), and both the baseline and post-intervention documents are
- *       replaced together.
+ *       The file is a BNG Service template GeoPackage holding both stages.
+ *       The baseline is read from its Baseline tables and the
+ *       post-intervention data from its Post-Intervention tables, and both
+ *       the baseline and post-intervention documents are replaced together.
  *     parameters:
  *       - in: path
  *         name: uploadId
@@ -37,7 +37,7 @@ const POST_INTERVENTION_VALIDATION_CONFIG = Object.freeze({
  *               projectId:
  *                 type: string
  *                 format: uuid
- *                 description: Saves the derived baseline and the post-intervention data against the project's JSONB document.
+ *                 description: Saves the baseline read from the file's Baseline tables and the post-intervention data against the project's JSONB document.
  *     responses:
  *       200:
  *         description: Returns validation result

@@ -200,8 +200,8 @@ describe('#buildSiteReportPdf', () => {
   })
 
   test("gives a tree point's number of trees beside a size that is that many trees", () => {
-    // A legacy-template point with Count 3 stands for three Small trees, so
-    // its size is three times 0.0041 ha. Without the count beside it, the
+    // A stored tree point with a treeCount of 3 stands for three Small
+    // trees, so its size is three times 0.0041 ha. Without the count beside it, the
     // row would show a Small tree measuring 0.0123 ha.
     const tree = baselineSite().layers.trees[0]
     Object.assign(tree.properties, { treeCount: 3, sizeSquareMetres: 123 })
