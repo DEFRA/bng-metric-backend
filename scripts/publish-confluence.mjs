@@ -38,19 +38,39 @@ const REQUIRED_ENV = [
   'CONFLUENCE_API_TOKEN'
 ]
 
-// What each page is published from, and what to change instead of editing it.
+const SERVICE_TEMPLATE_DIR = 'src/validation/geopackage/service-template'
+
+/** A link to a file on the repo's main branch, labelled with its name. */
+function fileLink(path) {
+  const name = path.slice(path.lastIndexOf('/') + 1)
+  return `<a href="${REPO_URL}/blob/main/${path}"><code>${name}</code></a>`
+}
+
+// What each page is published from, and the body of the info panel at its top,
+// which says it is generated and what to change instead of editing it.
 const SOURCES = {
   'data-dictionary': {
     file: 'data-dictionary.md',
     name: 'the data dictionary',
-    changeInstead:
-      'Update the Drizzle schema or the Joi <code>.description()</code> annotations instead.'
+    notice: `<p>\
+Auto-generated from <a href="${REPO_URL}">bng-metric-backend</a> and republished \
+on every merge to <code>main</code>. Do not edit here — changes will be \
+overwritten. Update the Drizzle schema or the Joi <code>.description()</code> \
+annotations instead.</p>`
   },
   'template-mapping': {
     file: 'template-mapping.md',
     name: 'the template field mapping',
-    changeInstead:
-      "Update the reader's column mapping or the column uses beside it instead."
+    notice: `<p>\
+This page is generated from the <a href="${REPO_URL}">bng-metric-backend</a> \
+code and republished whenever a change is merged to <code>main</code>, so \
+anything edited here will be lost. To change it, a developer edits one of two \
+files:</p><ul>\
+<li>${fileLink(`${SERVICE_TEMPLATE_DIR}/template-mapping.js`)} — which \
+template column feeds which stored field</li>\
+<li>${fileLink(`${SERVICE_TEMPLATE_DIR}/template-column-uses.js`)} — whether \
+the service uses, ignores or refuses each column, what uses it, and its \
+note</li></ul>`
   }
 }
 const DEFAULT_SOURCE = 'data-dictionary'
@@ -71,12 +91,9 @@ function sourceOf(argv) {
 
 // Confluence info panel making clear the page is machine-published and that
 // manual edits will be overwritten on the next merge to main. The trailing `\`
-// on each line strips the newline so the macro stays a single line.
+// on each line of a notice strips the newline so the macro stays a single line.
 function generatedBanner(source) {
-  return `<ac:structured-macro ac:name="info"><ac:rich-text-body><p>\
-Auto-generated from <a href="${REPO_URL}">bng-metric-backend</a> and republished \
-on every merge to <code>main</code>. Do not edit here — changes will be \
-overwritten. ${source.changeInstead}</p></ac:rich-text-body></ac:structured-macro>`
+  return `<ac:structured-macro ac:name="info"><ac:rich-text-body>${source.notice}</ac:rich-text-body></ac:structured-macro>`
 }
 
 function buildStorageBody(markdown, source) {
