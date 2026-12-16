@@ -95,7 +95,7 @@ describe('checkHabitatRefs — missing references (AC1)', () => {
       { layer: 'watercourses', idx: 0 }
     ])
     expect(err.message).toBe(
-      'Every habitat must have a Parcel Ref: areas fid 1, areas fid 2, areas fid 3, hedgerows fid 7, watercourses feature #0'
+      'Every habitat must have a Habitat Ref: areas fid 1, areas fid 2, areas fid 3, hedgerows fid 7, watercourses feature #0'
     )
   })
 

@@ -29,9 +29,9 @@ describe('conditionScore', () => {
     expect(conditionScore('areas', { ...GRASSLAND, condition: 'Poor' })).toBe(1)
   })
 
-  it('reads a condition with a numbered prefix', () => {
+  it('reads a condition with surrounding whitespace', () => {
     expect(
-      conditionScore('hedgerows', { ...HEDGE, condition: '2. Moderate' })
+      conditionScore('hedgerows', { ...HEDGE, condition: ' Moderate ' })
     ).toBe(2)
   })
 

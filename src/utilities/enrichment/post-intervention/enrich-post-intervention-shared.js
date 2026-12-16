@@ -22,15 +22,12 @@ import { pricedAreaHectares } from '../shared/enrich-units-shared.js'
 export { isPresentEngineString } from '../shared/is-present-engine-string.js'
 export {
   normaliseRetentionCategory,
-  importedRetentionCategory,
   resolveRetentionCategory,
   deriveRetentionCategory,
-  isLostRetentionCategory,
   RETENTION_CATEGORY_VALUES,
   RETENTION_RETAINED,
   RETENTION_CREATED,
-  RETENTION_ENHANCED,
-  GPKG_RETENTION_LOST
+  RETENTION_ENHANCED
 } from './retention-category.js'
 import { shownValue } from '../../../validation/geopackage/text-limits.js'
 

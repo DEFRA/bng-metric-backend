@@ -11,7 +11,7 @@ import {
   WATERCOURSE_RIPARIAN_ENCROACHMENT_MULTIPLIER
 } from 'bng-library/metric'
 
-import { stripConditionPrefix } from './condition.js'
+import { trimCondition } from './condition.js'
 
 /** Identifies the encroachment failures introduced by BMD-1059. */
 export class EncroachmentLookupError extends BaselineLookupError {
@@ -24,11 +24,11 @@ export class EncroachmentLookupError extends BaselineLookupError {
 export const LOG_ENRICH_PREFIX = 'enrichBaseline: '
 
 /**
- * Engine entry point wrapper around stripConditionPrefix that guarantees a
+ * Engine entry point wrapper around trimCondition that guarantees a
  * string return value — engine calculators expect a string, not null.
  */
 export function normalizeConditionForEngine(condition) {
-  const stripped = stripConditionPrefix(condition)
+  const stripped = trimCondition(condition)
   return typeof stripped === 'string' ? stripped : ''
 }
 

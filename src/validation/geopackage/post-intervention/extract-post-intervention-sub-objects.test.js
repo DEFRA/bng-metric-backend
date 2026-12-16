@@ -60,7 +60,7 @@ describe('buildAdvanceDelayFields (BMD-1207)', () => {
   const fields = (retention, timing) =>
     buildAdvanceDelayFields({ 'Retention Category': retention, ...timing })
 
-  it.each(['Created', '1. Created', 'Enhanced', 'Lost'])(
+  it.each(['Created', 'Enhanced'])(
     'saves a blank or missing value as 0 on a %s row',
     (retention) => {
       expect(fields(retention, {})).toEqual({ advanceYears: 0, delayYears: 0 })

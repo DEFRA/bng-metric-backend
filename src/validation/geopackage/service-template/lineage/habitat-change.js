@@ -7,7 +7,6 @@ import {
   normaliseEncroachmentLabel
 } from 'bng-library/metric'
 
-import { stripConditionPrefix } from '../../../../utilities/enrichment/shared/condition.js'
 import { engineHabitatTypeCandidates } from '../../../../utilities/enrichment/shared/engine-helpers.js'
 import { canonicalHabitatType } from '../../../reference/habitat-distinctiveness.js'
 
@@ -73,7 +72,7 @@ function scoreKeys(layer, side) {
  * @returns {number | null}
  */
 export function conditionScore(layer, side) {
-  const condition = trimmed(stripConditionPrefix(side.condition))
+  const condition = trimmed(side.condition)
   if (!condition) {
     return null
   }

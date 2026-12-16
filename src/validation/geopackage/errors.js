@@ -194,7 +194,7 @@ export const ERROR_CODES = Object.freeze({
   /**
    * One or more post-intervention habitats, hedgerows, watercourses, trees or
    * vertical area habitats have no intervention type, or one that is not
-   * Retained, Created, Enhanced or Lost, whether or not the value is in a
+   * Retained, Created or Enhanced, whether or not the value is in a
    * drop-down list (BMD-847). The file is refused before it is priced, with
    * one error for them all; `details.sample` lists each one's layer, position,
    * fid and Habitat Ref. Without it the schema refused the file as

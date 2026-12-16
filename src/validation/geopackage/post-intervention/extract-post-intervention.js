@@ -21,8 +21,7 @@ import {
   buildExtractResult,
   verticalAreaFields
 } from '../extract-shared.js'
-import { stripConditionPrefix } from '../../../utilities/enrichment/shared/condition.js'
-import { isLostRetentionCategory } from '../../../utilities/enrichment/post-intervention/retention-category.js'
+import { trimCondition } from '../../../utilities/enrichment/shared/condition.js'
 import {
   copyRetainedProposedFromBaseline,
   RETAINED_AREA_PROPOSED_FIELDS,
@@ -209,14 +208,14 @@ function buildPostInterventionWatercourse(feature) {
         status: null,
         baseline: {
           type: pickProp(props, PROP_KEYS.riverType),
-          condition: stripConditionPrefix(pickProp(props, PROP_KEYS.condition)),
+          condition: trimCondition(pickProp(props, PROP_KEYS.condition)),
           ...emptyHabitatScoreFields(),
           ...baselineEncroachments,
           strategicSignificance: BASELINE_STRATEGIC_SIGNIFICANCE
         },
         proposed: {
           type: pickProp(props, PROPOSED_PROP_KEYS.riverType),
-          condition: stripConditionPrefix(
+          condition: trimCondition(
             pickProp(props, PROPOSED_PROP_KEYS.condition)
           ),
           ...emptyHabitatScoreFields(),
@@ -256,42 +255,6 @@ function buildRedLine(features) {
 }
 
 /**
- * @param {object} feature
- * @returns {boolean}
- */
-function isKeptPostInterventionFeature(feature) {
-  const props = feature.properties ?? {}
-  const category = pickProp(props, PROP_KEYS.retentionCategory)
-  return isLostRetentionCategory(category) === false
-}
-
-/**
- * Drop features whose GPKG Retention Category is Lost (hedgerows, watercourses,
- * trees and vertical area habitats). Area habitats with Lost are kept and
- * mapped to Created later.
- *
- * @param {object[]} features
- * @returns {object[]}
- */
-function excludeLostRetentionFeatures(features) {
-  return (features ?? []).filter(isKeptPostInterventionFeature)
-}
-
-/**
- * @param {object} layers
- * @returns {object}
- */
-export function filterLostPostInterventionLayers(layers) {
-  return {
-    ...layers,
-    hedgerows: excludeLostRetentionFeatures(layers.hedgerows),
-    watercourses: excludeLostRetentionFeatures(layers.watercourses),
-    trees: excludeLostRetentionFeatures(layers.trees),
-    verticalHabitats: excludeLostRetentionFeatures(layers.verticalHabitats)
-  }
-}
-
-/**
  * Shape an already-parsed `layers` object into the post-intervention JSONB
  * document (nested baseline/proposed per feature) and parallel geometry rows.
  *
@@ -311,25 +274,24 @@ export function filterLostPostInterventionLayers(layers) {
  * @returns {{ document: object, geometries: object }}
  */
 export function extractPostIntervention(layers, meta = {}) {
-  const filteredLayers = filterLostPostInterventionLayers(layers)
-  const redLine = buildRedLine(filteredLayers.redline)
+  const redLine = buildRedLine(layers.redline)
   const habitats = splitFeatures(
-    filteredLayers.areas ?? [],
+    layers.areas ?? [],
     buildPostInterventionHabitat
   )
   const hedgerows = splitFeatures(
-    filteredLayers.hedgerows ?? [],
+    layers.hedgerows ?? [],
     buildPostInterventionHedgerow
   )
   const watercourses = splitFeatures(
-    filteredLayers.watercourses ?? [],
+    layers.watercourses ?? [],
     buildPostInterventionWatercourse
   )
-  const trees = splitFeatures(filteredLayers.trees ?? [], (feature) =>
+  const trees = splitFeatures(layers.trees ?? [], (feature) =>
     buildPostInterventionTree(feature, initParsedFeature, buildGeometryRow)
   )
   const verticalHabitats = splitFeatures(
-    filteredLayers.verticalHabitats ?? [],
+    layers.verticalHabitats ?? [],
     buildPostInterventionVerticalHabitat
   )
 

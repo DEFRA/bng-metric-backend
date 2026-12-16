@@ -609,8 +609,7 @@ moment it finishes checking, so the measurements now return with the verdict and
 
 The sizes are keyed by a feature's position within its layer, because that is all
 a worker can know: `featureId` is assigned on the main thread after validation.
-`attachGeometrySizes` joins the two, and it must run **before** the
-post-intervention Lost filter, which renumbers what is left.
+`attachGeometrySizes` joins the two.
 
 If a feature that should have been measured was not, sizing throws and the upload
 fails with `SIZING_FAILED`. That is deliberately fatal rather than partial:

@@ -685,7 +685,7 @@ describe('BMD-1045 edge cases', () => {
     const expected = getAreaEnhancementReference(baseline)
     const size = _areaEnhancementCacheSize()
     expect(
-      getAreaEnhancementReference({ ...baseline, condition: '1. Poor' })
+      getAreaEnhancementReference({ ...baseline, condition: ' Poor ' })
     ).toEqual(expected)
     expect(_areaEnhancementCacheSize()).toBe(size)
   })

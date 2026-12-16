@@ -27,7 +27,7 @@ import {
   buildExtractResult,
   verticalAreaFields
 } from '../extract-shared.js'
-import { stripConditionPrefix } from '../../../utilities/enrichment/shared/condition.js'
+import { trimCondition } from '../../../utilities/enrichment/shared/condition.js'
 import { irreplaceableField } from '../irreplaceable.js'
 import { featureUuidField } from '../service-template/template-ids.js'
 
@@ -48,7 +48,7 @@ function buildHabitat(feature, keys, readStrategicSignificance) {
     ref,
     type: habitatType,
     broadType: pickProp(props, keys.broadHabitat),
-    condition: stripConditionPrefix(pickProp(props, keys.condition)),
+    condition: trimCondition(pickProp(props, keys.condition)),
     strategicSignificance: readStrategicSignificance(props),
     ...irreplaceableField(props),
     comment: importedComment(props),
@@ -95,7 +95,7 @@ function buildTree(feature, keys, readStrategicSignificance) {
     treeSize,
     treeSpecies: pickProp(props, keys.treeType),
     ruralOrUrban,
-    condition: stripConditionPrefix(pickProp(props, keys.condition)),
+    condition: trimCondition(pickProp(props, keys.condition)),
     strategicSignificance: readStrategicSignificance(props),
     ...irreplaceableField(props),
     comment: importedComment(props),
@@ -133,7 +133,7 @@ function buildLinearFeature(
     ...featureUuidField(props),
     ref,
     type: pickProp(props, typeKey),
-    condition: stripConditionPrefix(pickProp(props, keys.condition)),
+    condition: trimCondition(pickProp(props, keys.condition)),
     strategicSignificance: readStrategicSignificance(props),
     ...extraFields,
     comment: importedComment(props),

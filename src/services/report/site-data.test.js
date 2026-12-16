@@ -265,23 +265,20 @@ describe('#attributesOf strategic significance', () => {
     })
   })
 
-  test.each(['Retained', '1. Retained'])(
-    'shows a "%s" parcel at Low (1) whatever was imported',
-    (retentionCategory) => {
-      const attributes = attributesOf(
-        {
-          retentionCategory,
-          proposed: { strategicSignificance: FORMALLY_IDENTIFIED }
-        },
-        SIDE.POST_INTERVENTION
-      )
+  test('shows a Retained parcel at Low (1) whatever was imported', () => {
+    const attributes = attributesOf(
+      {
+        retentionCategory: 'Retained',
+        proposed: { strategicSignificance: FORMALLY_IDENTIFIED }
+      },
+      SIDE.POST_INTERVENTION
+    )
 
-      expect(attributes).toMatchObject({
-        strategicSignificance: 'Low',
-        strategicSignificanceScore: 1
-      })
-    }
-  )
+    expect(attributes).toMatchObject({
+      strategicSignificance: 'Low',
+      strategicSignificanceScore: 1
+    })
+  })
 
   test('shows a created or enhanced parcel at the category it was priced at', () => {
     const attributes = attributesOf(

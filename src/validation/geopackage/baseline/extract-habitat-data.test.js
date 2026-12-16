@@ -521,14 +521,14 @@ describe('extractHabitatData — habitat document fields and shape', () => {
     expect(out.document.watercourses[0]).not.toHaveProperty('geometry')
   })
 
-  it('strips the "N. " list-index prefix from condition labels on area, hedgerow and watercourse features', () => {
+  it('trims condition labels on area, hedgerow and watercourse features', () => {
     const out = extractHabitatData({
       redline: [],
       areas: [
         feature({
           [PARCEL_REF]: 'P1',
           [HABITAT_TYPE]: LOWLAND_MEADOWS,
-          [CONDITION]: '3. Moderate'
+          [CONDITION]: ' Moderate '
         })
       ],
       hedgerows: [
@@ -536,7 +536,7 @@ describe('extractHabitatData — habitat document fields and shape', () => {
           {
             [PARCEL_REF]: 'H1',
             [HEDGEROW_TYPE]: 'Native species-rich hedgerow',
-            [CONDITION]: '5. Poor'
+            [CONDITION]: 'Poor '
           },
           SAMPLE_LINESTRING
         )
@@ -546,7 +546,7 @@ describe('extractHabitatData — habitat document fields and shape', () => {
           {
             [PARCEL_REF]: 'W1',
             [RIVER_TYPE]: 'Chalk stream',
-            [CONDITION]: '6. N/A - Other'
+            [CONDITION]: ' N/A - Other'
           },
           SAMPLE_LINESTRING
         )
@@ -627,8 +627,7 @@ describe('extractHabitatData — document hedgerows, watercourses, and missing-f
             [RIVER_TYPE]: 'Chalk stream',
             [CONDITION]: 'Moderate',
             'Baseline Encroachment into Watercourse': 'Minor',
-            'Baseline Encroachment into riparian zone':
-              '1. Minor/No Encroachment'
+            'Baseline Encroachment into riparian zone': 'Minor/ No Encroachment'
           },
           SAMPLE_LINESTRING
         )
@@ -653,7 +652,7 @@ describe('extractHabitatData — document hedgerows, watercourses, and missing-f
     )
   })
 
-  it('strips numeric prefix and normalises slash spacing in watercourse encroachment fields', () => {
+  it('normalises slash spacing in watercourse encroachment fields', () => {
     const out = extractHabitatData({
       redline: [],
       areas: [],
@@ -664,10 +663,10 @@ describe('extractHabitatData — document hedgerows, watercourses, and missing-f
             [PARCEL_REF]: 'W2',
             [RIVER_TYPE]: 'Other rivers and streams',
             [CONDITION]: 'Moderate',
-            // GeoPackage riparian values carry "N. " list-index prefixes and a
-            // trailing space before "/" that must be normalised to canonical form
+            // The template's riparian values carry a space after "/" that
+            // must be normalised to canonical form
             'Baseline Encroachment into Watercourse': 'Major',
-            'Baseline Encroachment into riparian zone': '1. Major/ Moderate'
+            'Baseline Encroachment into riparian zone': 'Moderate/ Moderate'
           },
           SAMPLE_LINESTRING
         )
@@ -677,7 +676,7 @@ describe('extractHabitatData — document hedgerows, watercourses, and missing-f
     expect(out.document.watercourses[0]).toEqual(
       expect.objectContaining({
         watercourseEncroachment: 'Major',
-        riparianEncroachment: 'Major/Moderate'
+        riparianEncroachment: 'Moderate/Moderate'
       })
     )
   })

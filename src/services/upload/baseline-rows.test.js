@@ -7,11 +7,11 @@ const row = (retention) => ({
 })
 
 describe('isBaselineRow', () => {
-  it.each(['Created', '1. Created', 'created'])('drops a %s row', (value) => {
+  it.each(['Created', 'created'])('drops a %s row', (value) => {
     expect(isBaselineRow(row(value))).toBe(false)
   })
 
-  it.each(['Retained', 'Enhanced', 'Lost', null])('keeps a %s row', (value) => {
+  it.each(['Retained', 'Enhanced', null])('keeps a %s row', (value) => {
     expect(isBaselineRow(row(value))).toBe(true)
   })
 })

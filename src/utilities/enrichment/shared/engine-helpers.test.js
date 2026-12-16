@@ -6,11 +6,7 @@ import {
 } from './engine-helpers.js'
 
 describe('normalizeConditionForEngine', () => {
-  it('strips leading list index from statutory condition labels', () => {
-    expect(normalizeConditionForEngine('6. N/A - Other')).toBe('N/A - Other')
-  })
-
-  it('returns trimmed string when there is no index prefix', () => {
+  it('returns the condition trimmed', () => {
     expect(normalizeConditionForEngine('  Moderate  ')).toBe('Moderate')
   })
 

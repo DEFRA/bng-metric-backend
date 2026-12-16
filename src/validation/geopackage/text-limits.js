@@ -49,22 +49,6 @@ export function columnKey(column) {
   return String(column).trim().toLowerCase()
 }
 
-// A list number, as in "4. Fairly Poor": digits and a full stop not
-// followed by another digit, so a decimal such as "5.0" keeps its digits.
-const LIST_NUMBER = /^\d+\.(?!\d)\s*/
-
-/**
- * A list value without its list number, as in "Fairly Poor" for
- * "4. Fairly Poor". A decimal such as "5.0" keeps its digits. The one place
- * the list number is recognised: the data dictionary's words and the
- * comparison (normaliseListValue) both use it.
- *
- * @param {string} value
- * @returns {string}
- */
-export function withoutListNumber(value) {
-  return value.replace(LIST_NUMBER, '')
-}
 // A whole number of years written as a decimal, as in "5.0".
 const WHOLE_DECIMAL = /^(\d+)\.0+$/
 const WHITESPACE_RUN = /\s+/g
@@ -72,20 +56,15 @@ const WHITESPACE_RUN = /\s+/g
 const SLASH = '/'
 
 /**
- * Every drop-down and filled-in column in the template, with the values any
- * of its lists offers (see allowedValuesOf).
+ * Every drop-down and filled-in column in the template, with the values its
+ * list offers (see allowedValuesOf).
  */
-const ALLOWED_VALUES = new Map()
-// Two names can be one column once compared: the template spells one timing
-// column with a trailing space. Their lists are joined, not replaced.
-for (const [column, values] of Object.entries(TEMPLATE_ALLOWED_VALUES)) {
-  const key = columnKey(column)
-  const allowed = ALLOWED_VALUES.get(key) ?? new Set()
-  for (const value of values) {
-    allowed.add(normaliseListValue(value))
-  }
-  ALLOWED_VALUES.set(key, allowed)
-}
+const ALLOWED_VALUES = new Map(
+  Object.entries(TEMPLATE_ALLOWED_VALUES).map(([column, values]) => [
+    columnKey(column),
+    new Set(values.map(normaliseListValue))
+  ])
+)
 
 const TEXT_LIMITS = new Map([
   ...[...ALLOWED_VALUES.keys()].map((key) => [key, SHORT_TEXT_LIMIT]),
@@ -107,17 +86,19 @@ export function textLimitOf(column) {
 }
 
 /**
- * A value as the allowed-value check compares it: without a list
- * number, with runs of whitespace as one space and none around a slash, in
- * lower case, and a whole number of years without its decimal places. A list's own values are
- * compared the same way, so "4. Fairly Poor", "Fairly Poor" and
- * "fairly poor" are all the same word.
+ * A value as the allowed-value check compares it: with runs of whitespace as
+ * one space and none around a slash, in lower case, and a whole number of
+ * years without its decimal places. A list's own values are compared the
+ * same way, so "Fairly Poor" and "fairly poor" are the same word. A list
+ * number is kept: the BNG Service template's lists carry none, so
+ * "4. Fairly Poor" is not one of their words.
  *
  * @param {string | number | null | undefined} value
  * @returns {string}
  */
 export function normaliseListValue(value) {
-  return withoutListNumber(String(value).trim())
+  return String(value)
+    .trim()
     .replaceAll(WHITESPACE_RUN, ' ')
     .split(SLASH)
     .map((part) => part.trim())
@@ -140,7 +121,7 @@ export function isNullWord(value) {
 /**
  * The values a drop-down or filled-in column allows, normalised as
  * normaliseListValue normalises them, or null for a free-text column. The
- * values are those of every list either template offers for the column: the
+ * values are those the BNG Service template's list offers for the column: the
  * check is that a value is one of the template's words at all, not that it
  * fits the rest of its row, which the later checks decide as before.
  *

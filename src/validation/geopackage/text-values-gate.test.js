@@ -320,30 +320,38 @@ describe('text-values-gate', () => {
       expect(codes(result)).toEqual([ERROR_CODES.TEXT_TOO_LONG])
     })
 
-    test('accepts a blank value, a list number and a value in another case', async () => {
+    test('accepts a blank value and a value in another case', async () => {
       const result = await templateGate({
         [AREA_BASELINE]: [
           { 'Baseline Condition': null, 'Baseline Habitat Type': '  ' },
           { 'Baseline Condition': ' \t\n ', feature_uuid: '\t' },
-          { 'Baseline Condition': '4. Fairly Poor' },
           { 'Baseline Condition': 'fairly  poor' }
         ]
       })
       expect(result.valid).toBe(true)
     })
 
+    test.each([
+      ['Baseline Condition', '4. Fairly Poor'],
+      ['Baseline Condition', '1. Good'],
+      [
+        'Baseline Strategic Significance',
+        'Formally identified in local strategy'
+      ]
+    ])(
+      'refuses %s %j, which only the legacy template offers',
+      async (column, value) => {
+        const result = await oneValue(AREA_BASELINE, column, value)
+        expect(codes(result)).toEqual([ERROR_CODES.VALUE_NOT_ALLOWED])
+      }
+    )
+
     test('accepts years written as a number, or as a whole decimal', async () => {
       const result = await templateGate({
         [AREA_PI]: [
           { 'Habitat created in advance/years': 5 },
           { 'Habitat created in advance/years': '5.0' },
-          { 'Delay in starting habitat creation/years': '30+' },
-          // In a list under a column name with a trailing space, as the
-          // legacy template spells one timing column.
-          {
-            'Habitat created in advance/years':
-              'Habitat already in target condition'
-          }
+          { 'Delay in starting habitat creation/years': '30+' }
         ]
       })
       expect(result.valid).toBe(true)

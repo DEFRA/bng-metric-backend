@@ -27,7 +27,7 @@ import { collated, describeOffender, labelOffender } from '../offenders.js'
 import { PROP_KEYS, pickProp } from '../properties.js'
 
 const MESSAGE =
-  'One or more post-intervention habitats have no intervention type, or one that is not Created, Retained, Enhanced or Lost'
+  'One or more post-intervention habitats have no intervention type, or one that is not Created, Retained or Enhanced'
 
 /**
  * The post-intervention feature layers as read, in the order they are
@@ -71,8 +71,7 @@ function label(offending) {
  *   one error naming every offending habitat, or null when there are none
  */
 export function refuseInvalidInterventions(layers) {
-  // A BNG Service template file names its tables; a legacy file does not, and
-  // its offenders are named by their layer (offenders.js).
+  // The file names its tables, and its offenders are named by them.
   const tables = layers?.layerTables
   const offenders = LAYERS.flatMap(([readAs, layer]) =>
     (layers?.[readAs] ?? []).flatMap((feature, idx) => {

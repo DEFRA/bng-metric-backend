@@ -24,7 +24,7 @@ function enhancedHedgerow(type, condition) {
 describe('refuseUnenhanceableBaselines, AC5', () => {
   it(`refuses an enhanced ${LINE_OF_TREES_BANK} in Good condition`, () => {
     const error = refuseUnenhanceableBaselines({
-      hedgerows: [enhancedHedgerow(LINE_OF_TREES_BANK, '3. Good')]
+      hedgerows: [enhancedHedgerow(LINE_OF_TREES_BANK, 'Good')]
     })
 
     expect(error.code).toBe(ERROR_CODES.BASELINE_NOT_ENHANCEABLE)

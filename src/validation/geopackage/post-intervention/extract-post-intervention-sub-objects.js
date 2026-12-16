@@ -6,7 +6,7 @@ import {
   PROPOSED_PROP_KEYS,
   pickProp
 } from '../properties.js'
-import { stripConditionPrefix } from '../../../utilities/enrichment/shared/condition.js'
+import { trimCondition } from '../../../utilities/enrichment/shared/condition.js'
 import {
   RETENTION_CREATED,
   RETENTION_ENHANCED,
@@ -98,10 +98,7 @@ const BLANK_TIMING_YEARS = 0
 /**
  * The value a blank, whitespace-only or missing advance or delay is saved as
  * (BMD-1207): 0 on a Created or Enhanced habitat, where the Metric reads a
- * blank as no advance and no delay, and null on any other. A Lost row reads
- * as Created here; an area habitat keeps the 0 for its replacement habitat,
- * and normaliseProposedCombinations nulls the timing of any other Lost row,
- * as it does a Retained one.
+ * blank as no advance and no delay, and null on any other.
  *
  * @param {object} props
  * @returns {number | null}
@@ -143,7 +140,7 @@ export function buildAreaBaselineSubObject(props) {
   return {
     type: pickProp(props, PROP_KEYS.habitatType),
     broadType: pickProp(props, PROP_KEYS.broadHabitat),
-    condition: stripConditionPrefix(pickProp(props, PROP_KEYS.condition)),
+    condition: trimCondition(pickProp(props, PROP_KEYS.condition)),
     ...emptyHabitatScoreFields(),
     strategicSignificance: BASELINE_STRATEGIC_SIGNIFICANCE
   }
@@ -157,9 +154,7 @@ export function buildAreaProposedSubObject(props) {
   return {
     type: pickProp(props, PROPOSED_PROP_KEYS.habitatType),
     broadType: pickProp(props, PROPOSED_PROP_KEYS.broadHabitat),
-    condition: stripConditionPrefix(
-      pickProp(props, PROPOSED_PROP_KEYS.condition)
-    ),
+    condition: trimCondition(pickProp(props, PROPOSED_PROP_KEYS.condition)),
     ...emptyHabitatScoreFields(),
     strategicSignificance: pickProp(
       props,
@@ -177,7 +172,7 @@ export function buildAreaProposedSubObject(props) {
 export function buildLinearBaselineSubObject(props, typeKey) {
   return {
     type: pickProp(props, typeKey),
-    condition: stripConditionPrefix(pickProp(props, PROP_KEYS.condition)),
+    condition: trimCondition(pickProp(props, PROP_KEYS.condition)),
     ...emptyHabitatScoreFields(),
     strategicSignificance: BASELINE_STRATEGIC_SIGNIFICANCE
   }
@@ -191,9 +186,7 @@ export function buildLinearBaselineSubObject(props, typeKey) {
 export function buildLinearProposedSubObject(props, typeKey) {
   return {
     type: pickProp(props, typeKey),
-    condition: stripConditionPrefix(
-      pickProp(props, PROPOSED_PROP_KEYS.condition)
-    ),
+    condition: trimCondition(pickProp(props, PROPOSED_PROP_KEYS.condition)),
     ...emptyHabitatScoreFields(),
     strategicSignificance: pickProp(
       props,

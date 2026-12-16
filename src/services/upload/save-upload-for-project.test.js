@@ -47,8 +47,7 @@ vi.mock(
   () => ({
     extractPostIntervention: vi
       .fn()
-      .mockReturnValue({ document: {}, geometries: {} }),
-    filterLostPostInterventionLayers: vi.fn((layers) => layers)
+      .mockReturnValue({ document: {}, geometries: {} })
   })
 )
 

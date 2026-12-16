@@ -624,6 +624,30 @@ describe('setProjectFeature — a value saved before BMD-1175', () => {
     expect(db._update).not.toHaveBeenCalled()
   })
 
+  test('refuses a word only the legacy template offered, saved before the service took only its own', async () => {
+    const db = makeDb()
+    const refused = await setProjectFeature(db, PROJECT_ID, {
+      documentKey: 'postIntervention',
+      layer: 'habitats',
+      index: 0,
+      feature: {
+        ...validPostInterventionHabitat,
+        proposed: {
+          ...validPostInterventionHabitat.proposed,
+          strategicSignificance: 'Formally identified in local strategy'
+        }
+      },
+      unitsTotals: validUnitsTotals,
+      actorId: ACTOR_ID
+    }).catch((error) => error)
+    expect(refused.output.statusCode).toBe(422)
+    expect(refused.output.payload.code).toBe('STORED_VALUE_NOT_ALLOWED')
+    expect(refused.output.payload.fields).toEqual([
+      'proposed.strategicSignificance'
+    ])
+    expect(db._update).not.toHaveBeenCalled()
+  })
+
   test('still answers a broken fragment with a 500', async () => {
     const db = makeDb()
     const refused = await setProjectFeature(db, PROJECT_ID, {

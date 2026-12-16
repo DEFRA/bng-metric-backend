@@ -91,8 +91,7 @@ vi.mock(
 vi.mock(
   '../validation/geopackage/post-intervention/extract-post-intervention.js',
   () => ({
-    extractPostIntervention: vi.fn(),
-    filterLostPostInterventionLayers: vi.fn((layers) => layers)
+    extractPostIntervention: vi.fn()
   })
 )
 

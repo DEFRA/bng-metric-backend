@@ -164,7 +164,7 @@ function timingColumns(rawLayer, advance, delay) {
 
 describe('BMD-1060 full extraction, combination validation and enrichment', () => {
   it('AC1 stores no timing fields on a baseline habitat', () => {
-    const feature = row('Lost', {
+    const feature = row('Retained', {
       'Baseline Broad Habitat Type': 'Urban',
       'Habitat created in advance/years': '2',
       'Delay in starting habitat creation/years': '3'
@@ -183,7 +183,7 @@ describe('BMD-1060 full extraction, combination validation and enrichment', () =
     )
   })
 
-  it.each(['Created', 'Enhanced', 'Retained', 'Lost', '4. Lost'])(
+  it.each(['Created', 'Enhanced', 'Retained'])(
     'AC1 saves the full proposed cascade for %s',
     (retention) => {
       const feature = row(retention, {
@@ -198,12 +198,7 @@ describe('BMD-1060 full extraction, combination validation and enrichment', () =
         condition: null,
         advanceYears: null,
         delayYears: null,
-        strategicSignificance: [
-          'Created',
-          'Enhanced',
-          'Lost',
-          '4. Lost'
-        ].includes(retention)
+        strategicSignificance: ['Created', 'Enhanced'].includes(retention)
           ? null
           : 'Low'
       })
@@ -315,37 +310,6 @@ describe('BMD-1060 full extraction, combination validation and enrichment', () =
   )
 
   it.each([
-    ['2', '0', 2, 0],
-    ['0', '3', 0, 3],
-    ['0', '0', 0, 0],
-    [null, null, 0, 0],
-    [undefined, '3', 0, 3],
-    ['2', '3', null, null]
-  ])(
-    'AC5 treats Lost areas as Created for timing (%s, %s)',
-    (advance, delay, expectedAdvance, expectedDelay) => {
-      const lost = row('4. Lost', timingColumns('areas', advance, delay))
-      const created = row('1. Created', timingColumns('areas', advance, delay))
-      const [lostHabitat, createdHabitat] = importRows('areas', [
-        lost,
-        created
-      ]).habitats
-      expect(lostHabitat.retentionCategory).toBe('Created')
-      expect(lostHabitat.proposed).toMatchObject({
-        advanceYears: expectedAdvance,
-        delayYears: expectedDelay
-      })
-      expect(createdHabitat.proposed).toMatchObject({
-        advanceYears: expectedAdvance,
-        delayYears: expectedDelay
-      })
-      expect(lostHabitat.status).toBe(createdHabitat.status)
-      expect(lostHabitat.units).toEqual(createdHabitat.units)
-      expect(lostHabitat.properties).toEqual(storedProperties(lost.properties))
-    }
-  )
-
-  it.each([
     ['no broad habitat', { 'Proposed Broad Habitat Type': null }],
     ['no habitat type', { 'Proposed Habitat Type': null }],
     [
@@ -385,15 +349,6 @@ describe('BMD-1060 full extraction, combination validation and enrichment', () =
         advanceYears: null,
         delayYears: null
       })
-    }
-  )
-
-  it.each(LAYERS.slice(1))(
-    'preserves existing exclusion of Lost %s from PI while keeping baseline rows',
-    (rawLayer, layer) => {
-      const feature = row('Lost', timingColumns(rawLayer, '2', '3'))
-      expect(importRows(rawLayer, [feature])[layer]).toHaveLength(0)
-      expect(importRows(rawLayer, [feature], 'baseline')[layer]).toHaveLength(1)
     }
   )
 })

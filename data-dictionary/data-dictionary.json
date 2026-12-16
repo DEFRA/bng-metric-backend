@@ -1511,7 +1511,6 @@
         "Grassland",
         "Heathland and shrub",
         "Individual trees",
-        "Intertidal",
         "Intertidal hard structures",
         "Intertidal sediment",
         "Lakes",
@@ -1524,7 +1523,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Baseline broad habitat type, e.g. 'Grassland'."
@@ -1558,7 +1557,6 @@
       "nullable": true,
       "emptyStringAllowed": true,
       "enumValues": [
-        "(no selection)",
         "Condition Assessment N/A",
         "Fairly Good",
         "Fairly Poor",
@@ -1570,7 +1568,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Baseline condition assessment, e.g. 'Good'."
@@ -1592,19 +1590,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": [
-        "(no selection)",
-        "Area/compensation not in local strategy/ no local strategy",
-        "Formally identified in local strategy",
-        "High",
-        "Location ecologically desirable but not in local strategy",
-        "Low",
-        "N/A",
-        "Within area formally identified in local strategy"
-      ],
+      "enumValues": ["High", "Low"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Baseline strategic significance: always 'Low', as the metric fixes baseline at Low whatever the GeoPackage says (BMD-1086). The file's value is kept in properties. A project uploaded before BMD-1086 holds the file's value until it is uploaded again."
@@ -1770,7 +1759,6 @@
       "nullable": true,
       "emptyStringAllowed": true,
       "enumValues": [
-        "(no selection)",
         "Condition Assessment N/A",
         "Fairly Good",
         "Fairly Poor",
@@ -1782,7 +1770,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Baseline condition assessment, e.g. 'Good'."
@@ -1804,19 +1792,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": [
-        "(no selection)",
-        "Area/compensation not in local strategy/ no local strategy",
-        "Formally identified in local strategy",
-        "High",
-        "Location ecologically desirable but not in local strategy",
-        "Low",
-        "N/A",
-        "Within area formally identified in local strategy"
-      ],
+      "enumValues": ["High", "Low"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Baseline strategic significance: always 'Low', as the metric fixes baseline at Low whatever the GeoPackage says (BMD-1086). The file's value is kept in properties. A project uploaded before BMD-1086 holds the file's value until it is uploaded again."
@@ -1922,7 +1901,6 @@
         "Grassland",
         "Heathland and shrub",
         "Individual trees",
-        "Intertidal",
         "Intertidal hard structures",
         "Intertidal sediment",
         "Lakes",
@@ -1935,7 +1913,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Always 'Individual trees' for tree features."
@@ -2012,17 +1990,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": [
-        "(no selection)",
-        "Large",
-        "Medium",
-        "N/A",
-        "Small",
-        "Very large"
-      ],
+      "enumValues": ["Large", "Medium", "N/A", "Small", "Very large"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Tree size band from the GeoPackage (Baseline/Proposed Tree Size), e.g. 'Medium'. Determines the per-tree area."
@@ -2033,10 +2004,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": ["(no selection)", "N/A", "Native", "Non-native"],
+      "enumValues": ["N/A", "Native", "Non-native"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Tree type from the GeoPackage (Baseline/Proposed Tree Type column). One of the values the template's Tree Type list offers, as the upload checks it, or blank."
@@ -2047,10 +2018,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": ["(no selection)", "N/A", "Rural tree", "Urban tree"],
+      "enumValues": ["N/A", "Rural tree", "Urban tree"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Rural or Urban Tree value as written in the GeoPackage (e.g. \"Urban tree\"). One of the values the template's list offers, as the upload checks it, or blank."
@@ -2117,7 +2088,6 @@
       "nullable": true,
       "emptyStringAllowed": true,
       "enumValues": [
-        "(no selection)",
         "Condition Assessment N/A",
         "Fairly Good",
         "Fairly Poor",
@@ -2129,7 +2099,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Baseline condition assessment, e.g. 'Good'."
@@ -2151,19 +2121,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": [
-        "(no selection)",
-        "Area/compensation not in local strategy/ no local strategy",
-        "Formally identified in local strategy",
-        "High",
-        "Location ecologically desirable but not in local strategy",
-        "Low",
-        "N/A",
-        "Within area formally identified in local strategy"
-      ],
+      "enumValues": ["High", "Low"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Baseline strategic significance: always 'Low', as the metric fixes baseline at Low whatever the GeoPackage says (BMD-1086). The file's value is kept in properties. A project uploaded before BMD-1086 holds the file's value until it is uploaded again."
@@ -2280,7 +2241,6 @@
         "Grassland",
         "Heathland and shrub",
         "Individual trees",
-        "Intertidal",
         "Intertidal hard structures",
         "Intertidal sediment",
         "Lakes",
@@ -2293,7 +2253,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Baseline broad habitat type: 'Urban' or 'Intertidal hard structures'."
@@ -2415,7 +2375,6 @@
       "nullable": true,
       "emptyStringAllowed": true,
       "enumValues": [
-        "(no selection)",
         "Condition Assessment N/A",
         "Fairly Good",
         "Fairly Poor",
@@ -2427,7 +2386,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Hedgerow condition assessment."
@@ -2548,19 +2507,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": [
-        "(no selection)",
-        "Area/compensation not in local strategy/ no local strategy",
-        "Formally identified in local strategy",
-        "High",
-        "Location ecologically desirable but not in local strategy",
-        "Low",
-        "N/A",
-        "Within area formally identified in local strategy"
-      ],
+      "enumValues": ["High", "Low"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Baseline strategic significance: always 'Low', as the metric fixes baseline at Low whatever the GeoPackage says (BMD-1086). The file's value is kept in properties. A project uploaded before BMD-1086 holds the file's value until it is uploaded again."
@@ -2660,7 +2610,6 @@
       "nullable": true,
       "emptyStringAllowed": true,
       "enumValues": [
-        "(no selection)",
         "Condition Assessment N/A",
         "Fairly Good",
         "Fairly Poor",
@@ -2672,7 +2621,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Watercourse condition assessment."
@@ -2705,7 +2654,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Riparian-zone encroachment category from the GeoPackage."
@@ -2725,7 +2674,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Watercourse encroachment category from the GeoPackage."
@@ -2846,19 +2795,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": [
-        "(no selection)",
-        "Area/compensation not in local strategy/ no local strategy",
-        "Formally identified in local strategy",
-        "High",
-        "Location ecologically desirable but not in local strategy",
-        "Low",
-        "N/A",
-        "Within area formally identified in local strategy"
-      ],
+      "enumValues": ["High", "Low"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Baseline strategic significance: always 'Low', as the metric fixes baseline at Low whatever the GeoPackage says (BMD-1086). The file's value is kept in properties. A project uploaded before BMD-1086 holds the file's value until it is uploaded again."
@@ -2883,7 +2823,7 @@
       "enumValues": ["Enhanced by Realignment", "N/A", "Standard Enhancement"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Enhancement type from the GeoPackage Watercourses table."
@@ -3615,7 +3555,6 @@
         "Grassland",
         "Heathland and shrub",
         "Individual trees",
-        "Intertidal",
         "Intertidal hard structures",
         "Intertidal sediment",
         "Lakes",
@@ -3628,7 +3567,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Baseline broad habitat type."
@@ -3640,7 +3579,6 @@
       "nullable": true,
       "emptyStringAllowed": true,
       "enumValues": [
-        "(no selection)",
         "Condition Assessment N/A",
         "Fairly Good",
         "Fairly Poor",
@@ -3652,7 +3590,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Baseline condition assessment stripped of list-index prefix."
@@ -3696,19 +3634,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": [
-        "(no selection)",
-        "Area/compensation not in local strategy/ no local strategy",
-        "Formally identified in local strategy",
-        "High",
-        "Location ecologically desirable but not in local strategy",
-        "Low",
-        "N/A",
-        "Within area formally identified in local strategy"
-      ],
+      "enumValues": ["High", "Low"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Baseline strategic significance: always 'Low', as the metric fixes baseline at Low whatever the GeoPackage says (BMD-1086). The file's value is kept in properties. A project uploaded before BMD-1086 holds the file's value until it is uploaded again."
@@ -3770,7 +3699,6 @@
         "Grassland",
         "Heathland and shrub",
         "Individual trees",
-        "Intertidal",
         "Intertidal hard structures",
         "Intertidal sediment",
         "Lakes",
@@ -3783,7 +3711,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Proposed broad habitat type."
@@ -3795,7 +3723,6 @@
       "nullable": true,
       "emptyStringAllowed": true,
       "enumValues": [
-        "(no selection)",
         "Condition Assessment N/A",
         "Fairly Good",
         "Fairly Poor",
@@ -3807,7 +3734,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Proposed condition assessment stripped of list-index prefix."
@@ -3972,19 +3899,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": [
-        "(no selection)",
-        "Area/compensation not in local strategy/ no local strategy",
-        "Formally identified in local strategy",
-        "High",
-        "Location ecologically desirable but not in local strategy",
-        "Low",
-        "N/A",
-        "Within area formally identified in local strategy"
-      ],
+      "enumValues": ["High", "Low"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Proposed Strategic Significance from the GeoPackage."
@@ -4233,7 +4151,6 @@
         "Grassland",
         "Heathland and shrub",
         "Individual trees",
-        "Intertidal",
         "Intertidal hard structures",
         "Intertidal sediment",
         "Lakes",
@@ -4246,7 +4163,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Always 'Individual trees' for tree features."
@@ -4258,7 +4175,6 @@
       "nullable": true,
       "emptyStringAllowed": true,
       "enumValues": [
-        "(no selection)",
         "Condition Assessment N/A",
         "Fairly Good",
         "Fairly Poor",
@@ -4270,7 +4186,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Baseline condition assessment stripped of list-index prefix."
@@ -4314,19 +4230,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": [
-        "(no selection)",
-        "Area/compensation not in local strategy/ no local strategy",
-        "Formally identified in local strategy",
-        "High",
-        "Location ecologically desirable but not in local strategy",
-        "Low",
-        "N/A",
-        "Within area formally identified in local strategy"
-      ],
+      "enumValues": ["High", "Low"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Baseline strategic significance: always 'Low', as the metric fixes baseline at Low whatever the GeoPackage says (BMD-1086). The file's value is kept in properties. A project uploaded before BMD-1086 holds the file's value until it is uploaded again."
@@ -4337,17 +4244,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": [
-        "(no selection)",
-        "Large",
-        "Medium",
-        "N/A",
-        "Small",
-        "Very large"
-      ],
+      "enumValues": ["Large", "Medium", "N/A", "Small", "Very large"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Tree size band from the GeoPackage (e.g. 'Medium'); determines the per-tree area."
@@ -4358,10 +4258,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": ["(no selection)", "N/A", "Native", "Non-native"],
+      "enumValues": ["N/A", "Native", "Non-native"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Tree species/type free text (Tree Type column)."
@@ -4372,10 +4272,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": ["(no selection)", "N/A", "Rural tree", "Urban tree"],
+      "enumValues": ["N/A", "Rural tree", "Urban tree"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Raw Rural or Urban Tree value as written in the GeoPackage."
@@ -4437,7 +4337,6 @@
         "Grassland",
         "Heathland and shrub",
         "Individual trees",
-        "Intertidal",
         "Intertidal hard structures",
         "Intertidal sediment",
         "Lakes",
@@ -4450,7 +4349,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Always 'Individual trees' for tree features."
@@ -4462,7 +4361,6 @@
       "nullable": true,
       "emptyStringAllowed": true,
       "enumValues": [
-        "(no selection)",
         "Condition Assessment N/A",
         "Fairly Good",
         "Fairly Poor",
@@ -4474,7 +4372,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Proposed condition assessment stripped of list-index prefix."
@@ -4518,19 +4416,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": [
-        "(no selection)",
-        "Area/compensation not in local strategy/ no local strategy",
-        "Formally identified in local strategy",
-        "High",
-        "Location ecologically desirable but not in local strategy",
-        "Low",
-        "N/A",
-        "Within area formally identified in local strategy"
-      ],
+      "enumValues": ["High", "Low"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Strategic Significance from the GeoPackage."
@@ -4541,17 +4430,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": [
-        "(no selection)",
-        "Large",
-        "Medium",
-        "N/A",
-        "Small",
-        "Very large"
-      ],
+      "enumValues": ["Large", "Medium", "N/A", "Small", "Very large"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Tree size band from the GeoPackage (e.g. 'Medium'); determines the per-tree area."
@@ -4562,10 +4444,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": ["(no selection)", "N/A", "Native", "Non-native"],
+      "enumValues": ["N/A", "Native", "Non-native"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Tree species/type free text (Tree Type column)."
@@ -4576,10 +4458,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": ["(no selection)", "N/A", "Rural tree", "Urban tree"],
+      "enumValues": ["N/A", "Rural tree", "Urban tree"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Raw Rural or Urban Tree value as written in the GeoPackage."
@@ -4989,7 +4871,6 @@
         "Grassland",
         "Heathland and shrub",
         "Individual trees",
-        "Intertidal",
         "Intertidal hard structures",
         "Intertidal sediment",
         "Lakes",
@@ -5002,7 +4883,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Baseline broad habitat type."
@@ -5014,7 +4895,6 @@
       "nullable": true,
       "emptyStringAllowed": true,
       "enumValues": [
-        "(no selection)",
         "Condition Assessment N/A",
         "Fairly Good",
         "Fairly Poor",
@@ -5026,7 +4906,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Baseline condition assessment stripped of list-index prefix."
@@ -5070,19 +4950,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": [
-        "(no selection)",
-        "Area/compensation not in local strategy/ no local strategy",
-        "Formally identified in local strategy",
-        "High",
-        "Location ecologically desirable but not in local strategy",
-        "Low",
-        "N/A",
-        "Within area formally identified in local strategy"
-      ],
+      "enumValues": ["High", "Low"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Baseline strategic significance: always 'Low', as the metric fixes baseline at Low whatever the GeoPackage says (BMD-1086). The file's value is kept in properties. A project uploaded before BMD-1086 holds the file's value until it is uploaded again."
@@ -5144,7 +5015,6 @@
         "Grassland",
         "Heathland and shrub",
         "Individual trees",
-        "Intertidal",
         "Intertidal hard structures",
         "Intertidal sediment",
         "Lakes",
@@ -5157,7 +5027,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Proposed broad habitat type."
@@ -5169,7 +5039,6 @@
       "nullable": true,
       "emptyStringAllowed": true,
       "enumValues": [
-        "(no selection)",
         "Condition Assessment N/A",
         "Fairly Good",
         "Fairly Poor",
@@ -5181,7 +5050,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Proposed condition assessment stripped of list-index prefix."
@@ -5346,19 +5215,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": [
-        "(no selection)",
-        "Area/compensation not in local strategy/ no local strategy",
-        "Formally identified in local strategy",
-        "High",
-        "Location ecologically desirable but not in local strategy",
-        "Low",
-        "N/A",
-        "Within area formally identified in local strategy"
-      ],
+      "enumValues": ["High", "Low"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Proposed Strategic Significance from the GeoPackage."
@@ -5590,7 +5450,6 @@
       "nullable": true,
       "emptyStringAllowed": true,
       "enumValues": [
-        "(no selection)",
         "Condition Assessment N/A",
         "Fairly Good",
         "Fairly Poor",
@@ -5602,7 +5461,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Baseline condition assessment stripped of list-index prefix."
@@ -5646,19 +5505,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": [
-        "(no selection)",
-        "Area/compensation not in local strategy/ no local strategy",
-        "Formally identified in local strategy",
-        "High",
-        "Location ecologically desirable but not in local strategy",
-        "Low",
-        "N/A",
-        "Within area formally identified in local strategy"
-      ],
+      "enumValues": ["High", "Low"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Baseline strategic significance: always 'Low', as the metric fixes baseline at Low whatever the GeoPackage says (BMD-1086). The file's value is kept in properties. A project uploaded before BMD-1086 holds the file's value until it is uploaded again."
@@ -5714,7 +5564,6 @@
       "nullable": true,
       "emptyStringAllowed": true,
       "enumValues": [
-        "(no selection)",
         "Condition Assessment N/A",
         "Fairly Good",
         "Fairly Poor",
@@ -5726,7 +5575,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Proposed condition assessment stripped of list-index prefix."
@@ -5891,19 +5740,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": [
-        "(no selection)",
-        "Area/compensation not in local strategy/ no local strategy",
-        "Formally identified in local strategy",
-        "High",
-        "Location ecologically desirable but not in local strategy",
-        "Low",
-        "N/A",
-        "Within area formally identified in local strategy"
-      ],
+      "enumValues": ["High", "Low"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Proposed Strategic Significance from the GeoPackage."
@@ -6157,7 +5997,6 @@
       "nullable": true,
       "emptyStringAllowed": true,
       "enumValues": [
-        "(no selection)",
         "Condition Assessment N/A",
         "Fairly Good",
         "Fairly Poor",
@@ -6169,7 +6008,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Baseline condition assessment stripped of list-index prefix."
@@ -6235,7 +6074,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Riparian-zone encroachment category."
@@ -6255,7 +6094,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Watercourse encroachment category."
@@ -6266,19 +6105,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": [
-        "(no selection)",
-        "Area/compensation not in local strategy/ no local strategy",
-        "Formally identified in local strategy",
-        "High",
-        "Location ecologically desirable but not in local strategy",
-        "Low",
-        "N/A",
-        "Within area formally identified in local strategy"
-      ],
+      "enumValues": ["High", "Low"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Baseline strategic significance: always 'Low', as the metric fixes baseline at Low whatever the GeoPackage says (BMD-1086). The file's value is kept in properties. A project uploaded before BMD-1086 holds the file's value until it is uploaded again."
@@ -6356,7 +6186,6 @@
       "nullable": true,
       "emptyStringAllowed": true,
       "enumValues": [
-        "(no selection)",
         "Condition Assessment N/A",
         "Fairly Good",
         "Fairly Poor",
@@ -6368,7 +6197,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Proposed condition assessment stripped of list-index prefix."
@@ -6555,7 +6384,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Riparian-zone encroachment category."
@@ -6575,7 +6404,7 @@
       ],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Watercourse encroachment category."
@@ -6586,19 +6415,10 @@
       "required": false,
       "nullable": true,
       "emptyStringAllowed": true,
-      "enumValues": [
-        "(no selection)",
-        "Area/compensation not in local strategy/ no local strategy",
-        "Formally identified in local strategy",
-        "High",
-        "Location ecologically desirable but not in local strategy",
-        "Low",
-        "N/A",
-        "Within area formally identified in local strategy"
-      ],
+      "enumValues": ["High", "Low"],
       "constraints": [
         "max 99 characters",
-        "one of its lists (case, spacing and list numbers aside)"
+        "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
       "description": "Strategic Significance from the GeoPackage."

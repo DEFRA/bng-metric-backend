@@ -8,10 +8,7 @@ import { enrichBaselineDocumentWithUnits } from '../../utilities/enrichment/base
 import { postInterventionEnrichOptions } from '../../utilities/enrichment/post-intervention/post-intervention-enrich-options.js'
 import { enrichPostInterventionDocumentWithUnits } from '../../utilities/enrichment/post-intervention/enrich-post-intervention-units.js'
 import { extractHabitatData } from '../../validation/geopackage/baseline/extract-habitat-data.js'
-import {
-  extractPostIntervention,
-  filterLostPostInterventionLayers
-} from '../../validation/geopackage/post-intervention/extract-post-intervention.js'
+import { extractPostIntervention } from '../../validation/geopackage/post-intervention/extract-post-intervention.js'
 import { rejectInvalidEnhancements } from '../../validation/geopackage/post-intervention/reject-invalid-enhancements.js'
 import { refuseUnenhanceableFeatures } from '../../validation/geopackage/post-intervention/refuse-unenhanceable-baselines.js'
 import { refuseIncompleteBaselines } from '../../validation/geopackage/post-intervention/refuse-incomplete-baselines.js'
@@ -167,18 +164,11 @@ export function layersForUpload(
     storedProject?.[projectDocumentKey]
   )
   if (projectDocumentKey === POST_INTERVENTION_DOCUMENT_KEY) {
-    // Sizes are stamped on BEFORE the post-intervention Lost filter, because they
-    // are keyed by a feature's position and that filter renumbers what is left.
-    // Ids stay on the unfiltered layers: a Lost row and the Created row that
-    // replaces it share a ref, and both belong in this document.
     const layersWithSizes = attachGeometrySizes(
       assignFeatureIds(layers, featureIdByRef),
       geometrySizes
     )
-    return {
-      layersWithIds: layersWithSizes,
-      layersForSizing: filterLostPostInterventionLayers(layersWithSizes)
-    }
+    return { layersWithIds: layersWithSizes, layersForSizing: layersWithSizes }
   }
   const baselineLayers = assignFeatureIds(
     attachGeometrySizes(layers, geometrySizes),

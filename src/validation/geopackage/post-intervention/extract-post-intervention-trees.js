@@ -14,7 +14,7 @@ import {
   treeHabitatTypeFromRuralUrban
 } from '../tree-constants.js'
 import { treeAreaFields } from '../tree-sizes.js'
-import { stripConditionPrefix } from '../../../utilities/enrichment/shared/condition.js'
+import { trimCondition } from '../../../utilities/enrichment/shared/condition.js'
 import {
   copyRetainedProposedFromBaseline,
   RETAINED_TREE_EMPTINESS_FIELDS,
@@ -52,7 +52,7 @@ function buildTreeSide(props, keys) {
   return {
     type: treeHabitatTypeFromRuralUrban(ruralOrUrban),
     broadType: INDIVIDUAL_TREES_BROAD_HABITAT,
-    condition: stripConditionPrefix(pickProp(props, keys.condition)),
+    condition: trimCondition(pickProp(props, keys.condition)),
     ...emptyHabitatScoreFields(),
     treeSize,
     treeSpecies: pickProp(props, keys.treeType),

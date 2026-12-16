@@ -15,8 +15,7 @@ import {
   feature
 } from './extract-post-intervention.test-fixtures.js'
 
-const LOW_STRATEGIC_SIGNIFICANCE =
-  'Area/compensation not in local strategy/ no local strategy'
+const LOW_STRATEGIC_SIGNIFICANCE = 'Low'
 const PARCEL_SQM = 5000
 const HEDGEROW_M = 120
 const WATERCOURSE_M = 250
@@ -453,9 +452,9 @@ describe('importing a post-intervention file', () => {
       }
     }
 
-    it('refuses a legacy file, reading its Baseline columns, before anything is priced', () => {
+    it('refuses a row that names no parent, reading its Baseline columns, before anything is priced', () => {
       const { document, validationError, schemaError } = importDocument({
-        areas: [enhancedNeutralGrassland('3. Good')],
+        areas: [enhancedNeutralGrassland('Good')],
         watercourses: []
       })
 

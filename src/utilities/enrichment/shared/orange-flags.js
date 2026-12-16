@@ -20,7 +20,6 @@ import {
 } from 'bng-library/metric'
 
 import { engineHabitatTypeCandidates } from './engine-helpers.js'
-import { stripConditionPrefix } from './condition.js'
 
 export const ORANGE_FLAG = Object.freeze({
   /** Head start: target condition already reached. */
@@ -170,7 +169,7 @@ function trimmed(value) {
 }
 
 function isFairlyCondition(condition) {
-  return FAIRLY_CONDITIONS.has(trimmed(stripConditionPrefix(condition)))
+  return FAIRLY_CONDITIONS.has(trimmed(condition))
 }
 
 function isWatercourseFootprint({ type, broadType }) {

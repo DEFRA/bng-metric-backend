@@ -133,10 +133,10 @@ describe('enrichBaselineDocumentWithUnits — hedgerows', () => {
     ).toThrow('unexpected hedgerow failure')
   })
 
-  it('strips a numbered condition prefix for hedgerows before calling the engine', () => {
+  it('trims a hedgerow condition before calling the engine', () => {
     const document = {
       hedgerows: [
-        { type: 'Native hedgerow', condition: '3. Good', sizeMetres: 500 }
+        { type: 'Native hedgerow', condition: ' Good ', sizeMetres: 500 }
       ]
     }
     enrichBaselineDocumentWithUnits(document)
@@ -194,15 +194,15 @@ describe('enrichBaselineDocumentWithUnits — watercourses', () => {
   })
 
   it('applies encroachment multipliers when present on the watercourse record', () => {
-    // 1000 m = 1 km × 8 (V.High) × 3 (Good) × 0.8 (2. Minor) × 0.98 (3. Minor/ No Encroachment) × 1 = 18.816
+    // 1000 m = 1 km × 8 (V.High) × 3 (Good) × 0.8 (Minor) × 0.98 (Minor/ No Encroachment) × 1 = 18.816
     const document = {
       watercourses: [
         {
           type: 'Priority habitat',
           condition: 'Good',
           sizeMetres: 1000,
-          watercourseEncroachment: '2. Minor',
-          riparianEncroachment: '3. Minor/ No Encroachment'
+          watercourseEncroachment: 'Minor',
+          riparianEncroachment: 'Minor/ No Encroachment'
         }
       ]
     }

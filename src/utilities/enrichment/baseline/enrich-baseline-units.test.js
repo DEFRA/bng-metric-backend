@@ -28,7 +28,7 @@ afterEach(() => {
 })
 
 describe('enrichBaselineDocumentWithUnits — area habitats and trees', () => {
-  it('resolves Urban sealed surface from separate broad / type + numbered condition (real GeoPackage shape)', () => {
+  it('resolves Urban sealed surface from separate broad / type + condition (real GeoPackage shape)', () => {
     const document = {
       habitats: [
         {
@@ -36,7 +36,7 @@ describe('enrichBaselineDocumentWithUnits — area habitats and trees', () => {
           ref: 'H1',
           type: 'Developed land; sealed surface',
           broadType: 'Urban',
-          condition: '6. N/A - Other',
+          condition: 'N/A - Other',
           area: 676
         }
       ]

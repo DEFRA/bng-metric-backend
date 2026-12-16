@@ -16,7 +16,7 @@ import {
 
 import { engineHabitatTypeCandidates } from '../../../utilities/enrichment/shared/engine-helpers.js'
 import { conditionScore } from '../service-template/lineage/habitat-change.js'
-import { stripConditionPrefix } from '../../../utilities/enrichment/shared/condition.js'
+import { trimCondition } from '../../../utilities/enrichment/shared/condition.js'
 import {
   canonicalHabitatType,
   canonicalHedgerowType,
@@ -106,7 +106,7 @@ export function checkTreeEnhancement(tree) {
   }
   const side = (value) => ({
     habitat: areaHabitat(value) ?? '',
-    condition: stripConditionPrefix(value?.condition)
+    condition: trimCondition(value?.condition)
   })
   return {
     rule: TREE_ENHANCEMENT_RULE,
@@ -124,7 +124,7 @@ export function checkTreeEnhancement(tree) {
 function readSide(layerKind, side) {
   return {
     habitat: layerKind.habitatOf(side),
-    condition: stripConditionPrefix(side?.condition)
+    condition: trimCondition(side?.condition)
   }
 }
 

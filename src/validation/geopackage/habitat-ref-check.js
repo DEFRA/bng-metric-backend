@@ -23,9 +23,6 @@ export function isHabitatRefTooLong(ref) {
   return characterCount(ref) > MAX_HABITAT_REF_LENGTH
 }
 
-/** The legacy template's name for a habitat's reference column. */
-const LEGACY_REF_COLUMN = 'Parcel Ref'
-
 /**
  * The layers whose references these rules cover: every layer that uses the
  * Parcel Ref column. Trees use Tree Ref and are not covered (BMD-1058).
@@ -101,10 +98,8 @@ function hasInvalidCharacters(ref) {
 export function checkHabitatRefs(layers) {
   const missing = []
   const invalid = []
-  // A BNG Service template file names its tables, and calls the column Habitat
-  // Ref; the messages use the file's own names.
+  // The messages use the file's own names: its tables, and Habitat Ref.
   const tables = layers?.layerTables
-  const refColumn = tables ? HABITAT_REF : LEGACY_REF_COLUMN
   for (const layer of HABITAT_REF_LAYERS) {
     const features = layers?.[layer] ?? []
     const table = tables?.[layer]
@@ -124,12 +119,12 @@ export function checkHabitatRefs(layers) {
   return [
     collated(
       ERROR_CODES.HABITAT_REF_MISSING,
-      `Every habitat must have a ${refColumn}`,
+      `Every habitat must have a ${HABITAT_REF}`,
       missing
     ),
     collated(
       ERROR_CODES.HABITAT_REF_INVALID_CHARACTERS,
-      `One or more ${refColumn}s contain characters that are not valid UTF-8`,
+      `One or more ${HABITAT_REF}s contain characters that are not valid UTF-8`,
       invalid
     )
   ].filter(Boolean)
