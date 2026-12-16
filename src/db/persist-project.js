@@ -396,9 +396,10 @@ function refuseChangedValues(failures) {
  * @returns {Promise<object | null>}
  */
 async function storedFeatureAt(exec, id, path) {
+  const pgPath = `{${path.join(',')}}`
   const [row] = await exec
     .select({
-      feature: sql`${projects.project} #> ${`{${path.join(',')}}`}::text[]`
+      feature: sql`${projects.project} #> ${pgPath}::text[]`
     })
     .from(projects)
     .where(eq(projects.id, id))
@@ -539,6 +540,45 @@ function assertFeatureEditValid({
 }
 
 /**
+ * The project JSONB a feature edit writes: the feature and its document's
+ * unit totals, then each refreshed subtree the edit carries, as nested
+ * jsonb_set calls so the whole edit is one UPDATE.
+ *
+ * @param {object} edit the validated fragments of setProjectFeature
+ * @returns {import('drizzle-orm').SQL}
+ */
+function featureEditProject({
+  documentKey,
+  layer,
+  index,
+  feature,
+  unitsTotals,
+  tradingRules,
+  lostHabitats,
+  baselineOutcomes,
+  habitatSizes,
+  postIntervention
+}) {
+  const withFeature = jsonbSet(
+    projects.project,
+    [documentKey, layer, index],
+    feature
+  )
+  const withTotals = jsonbSet(withFeature, [documentKey, 'units'], unitsTotals)
+  const refreshedSubtrees = [
+    [[documentKey, 'tradingRules'], tradingRules],
+    [[documentKey, 'lostHabitats'], lostHabitats],
+    [[documentKey, 'baselineOutcomes'], baselineOutcomes],
+    [[documentKey, 'habitatSizes'], habitatSizes],
+    [[POST_INTERVENTION_DOCUMENT_KEY], postIntervention]
+  ]
+  return refreshedSubtrees.reduce(
+    (target, [path, value]) => (value ? jsonbSet(target, path, value) : target),
+    withTotals
+  )
+}
+
+/**
  * Patch a single baseline feature and the refreshed unit totals — two small
  * jsonb_set writes instead of rewriting the whole features array. The feature
  * is validated against its layer's item schema and the totals against
@@ -609,42 +649,21 @@ async function setProjectFeature(
     refuseChangedValues(changedValueFailures(featureFailures, stored, feature))
   }
 
-  const withFeature = jsonbSet(
-    projects.project,
-    [documentKey, layer, index],
-    feature
-  )
-  const withTotals = jsonbSet(withFeature, [documentKey, 'units'], unitsTotals)
-  const withTradingRules = tradingRules
-    ? jsonbSet(withTotals, [documentKey, 'tradingRules'], tradingRules)
-    : withTotals
-  const withLostHabitats = lostHabitats
-    ? jsonbSet(withTradingRules, [documentKey, 'lostHabitats'], lostHabitats)
-    : withTradingRules
-  const withBaselineOutcomes = baselineOutcomes
-    ? jsonbSet(
-        withLostHabitats,
-        [documentKey, 'baselineOutcomes'],
-        baselineOutcomes
-      )
-    : withLostHabitats
-  const withHabitatSizes = habitatSizes
-    ? jsonbSet(
-        withBaselineOutcomes,
-        [documentKey, 'habitatSizes'],
-        habitatSizes
-      )
-    : withBaselineOutcomes
-  const withPostIntervention = postIntervention
-    ? jsonbSet(
-        withHabitatSizes,
-        [POST_INTERVENTION_DOCUMENT_KEY],
-        postIntervention
-      )
-    : withHabitatSizes
+  const project = featureEditProject({
+    documentKey,
+    layer,
+    index,
+    feature,
+    unitsTotals,
+    tradingRules,
+    lostHabitats,
+    baselineOutcomes,
+    habitatSizes,
+    postIntervention
+  })
   await exec
     .update(projects)
-    .set({ project: withPostIntervention, lastModifiedBy: actorId })
+    .set({ project, lastModifiedBy: actorId })
     .where(eq(projects.id, id))
 }
 
