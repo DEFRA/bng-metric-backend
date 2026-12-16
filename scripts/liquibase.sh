@@ -2,6 +2,9 @@
 set -euo pipefail
 
 COMMAND="${1:-update}"
+# The database to migrate. The integration tests' global setup sets it to their
+# own template database (see integration-tests/global-setup.js).
+DATABASE="${LIQUIBASE_DATABASE:-bng_metric_backend}"
 CHANGELOG_DIR="$(cd "$(dirname "$0")/../changelog" && pwd)"
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
@@ -23,4 +26,4 @@ docker run --rm \
   -v "${CHANGELOG_DIR}:/liquibase/changelog" \
   -v "${DRIVER_JAR}:/liquibase/lib/postgresql-${POSTGRES_JDBC_VERSION}.jar:ro" \
   liquibase/liquibase \
-  -c "liquibase --changelog-file=changelog/db.changelog.xml --url=jdbc:postgresql://postgres:5432/bng_metric_backend --username=dev --password=dev ${COMMAND}"
+  -c "liquibase --changelog-file=changelog/db.changelog.xml --url=jdbc:postgresql://postgres:5432/${DATABASE} --username=dev --password=dev ${COMMAND}"

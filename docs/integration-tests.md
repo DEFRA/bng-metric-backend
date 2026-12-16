@@ -24,7 +24,7 @@ This brings up the full stack on the `cdp-tenant` Docker network:
 | `caddy`             | 4001 | not used by tests directly        |
 | `cdp-defra-id-stub` | 3200 | not used by tests directly        |
 
-The integration suite's global setup applies Liquibase migrations automatically (`npm run db:update`) — you don't have to run them by hand.
+The integration suite's global setup applies Liquibase migrations automatically (`npm run db:update`) to a database of its own, `bng_metric_backend_it_template` — you don't have to run them by hand. The tests never write to `bng_metric_backend`, the database `npm run dev` uses, so a run leaves your local data alone, and it doesn't migrate it either: run `npm run db:update` for that.
 
 You don't need `npm run dev` to be running. The tests boot Hapi in-process via `server.inject` and don't bind a port.
 
@@ -73,11 +73,11 @@ Integration tests are gated by **two** independent checks. The intent is to prov
 
 and excludes framework wiring (`src/plugins/`, `src/common/`, `src/config.js`, `src/server.js`, `src/index.js`). Thresholds are intentionally **not yet committed** — they will be set in a follow-up PR after measuring on `main`.
 
-**Layer 2 — route coverage.** `helpers/server.js` registers a Hapi `onPreResponse` extension on every test server (the `routeRecorder` plugin). For every request, it records `${method} ${request.route.path}` (the route _template_, e.g. `GET /projects/{id}`, not the concrete URL `GET /projects/abc-123`) and writes the result synchronously to `coverage/route-hits.json` whenever it sees a previously-unseen entry.
+**Layer 2 — route coverage.** `helpers/server.js` registers a Hapi `onPreResponse` extension on every test server (the `routeRecorder` plugin). For every request, it records `${method} ${request.route.path}` (the route _template_, e.g. `GET /projects/{id}`, not the concrete URL `GET /projects/abc-123`) and writes the result synchronously to its worker's own file, `coverage/route-hits/worker-<n>.json`, whenever it sees a previously-unseen entry.
 
-`global-setup.js` resets that file to `[]` once at the start of every run, so stale hits from prior runs don't leak in.
+`global-setup.js` empties `coverage/route-hits/` once at the start of every run, so stale hits from prior runs don't leak in.
 
-`scripts/assert-route-coverage.mjs` then boots the server (no port — it just reads `server.table()`) and asserts three things:
+`scripts/assert-route-coverage.mjs` then reads every worker's file, boots the server (no port — it just reads `server.table()`) and asserts three things:
 
 1. Every route registered by `src/plugins/router.js` is listed in `integration-tests/route-manifest.json`.
 2. Every entry in the manifest is actually a registered route (catches typos and stale entries).
@@ -92,6 +92,8 @@ A single line-% threshold is gameable: trivial wiring code drags the metric down
 ### Why hits are written inline instead of at end-of-run
 
 Vitest's `globalTeardown` runs in the main process, but tests run in a worker fork — different module instances, separate `Set`s. A teardown-time flush would see an empty set. Vitest workers also default to `isolate: true`, so each test file gets a fresh module graph (a worker-scoped flush would see only the last file's hits). Writing synchronously inside the recorder, with the recorder reading + merging the on-disk file before each write, sidesteps both.
+
+Each worker writes a file of its own because test files run in parallel. If every worker read, merged and rewrote one shared file, two workers writing at the same moment could each overwrite the other's new hit, and the route gate would fail for a route that was hit. A worker runs its files one at a time, so its own file only ever has one writer, with no locking needed on any platform.
 
 ## File upload tests (LocalStack + cdp-uploader)
 
@@ -127,9 +129,15 @@ GeoPackage fixtures live in `integration-tests/fixtures/`. They are committed co
        │
        ▼
   globalSetup (integration-tests/global-setup.js)
-       │  1. wipe coverage/route-hits.json (Layer 2 reset)
+       │  1. empty coverage/route-hits/ (Layer 2 reset)
        │  2. probe Postgres on DB_HOST:DB_PORT
-       │  3. npm run db:update  (Liquibase via Docker, idempotent)
+       │  3. npm run db:update against <DB_DATABASE>_it_template
+       │     (Liquibase via Docker, idempotent; skipped in CI)
+       │  4. copy the migrated database once per worker
+       │     (<DB_DATABASE>_it_1 … _it_N, CREATE DATABASE … TEMPLATE)
+       ▼
+  setupFiles (integration-tests/worker-database.js), in each worker
+       │  - point DB_DATABASE at this worker's copy
        ▼
   beforeAll (helpers/server.js: startServer)
        │  - createServer() then register the routeRecorder plugin
@@ -145,7 +153,7 @@ GeoPackage fixtures live in `integration-tests/fixtures/`. They are committed co
        │                            Postgres / cdp-uploader / LocalStack
        │
        │  routeRecorder onPreResponse fires:
-       │    if route is new, write coverage/route-hits.json
+       │    if route is new, write coverage/route-hits/worker-<n>.json
        ▼
   afterEach: truncateTestData(dbClient)  (DB-using files only)
   afterAll:  server.stop()
@@ -165,7 +173,8 @@ integration-tests/
 ├── upload.test.js                   ← POST /upload/initiate + GET /upload/{id}/status
 ├── users.test.js                    ← GET /users/{userId}/projects (sort/order, list projection, paging)
 ├── route-manifest.json              ← every endpoint that should exist
-├── global-setup.js                  ← DB probe + Liquibase + reset route-hits.json
+├── global-setup.js                  ← DB probe + Liquibase + worker databases + reset route-hits/
+├── worker-database.js               ← setup file: points each worker at its own database
 ├── fixtures/
 │   ├── baseline-complete.gpkg       ← a legacy Natural England file, which the gate refuses
 │   ├── not-a-valid-geopackage.gpkg  ← 26-byte junk
@@ -174,7 +183,9 @@ integration-tests/
     ├── server.js                    ← startServer + stopServer (registers routeRecorder)
     ├── db.js                        ← raw pg.Client factory for assertions
     ├── db-cleanup.js                ← truncateTestData for between-test isolation
-    ├── route-recorder.js            ← Hapi plugin → coverage/route-hits.json
+    ├── route-hits.js                ← where the per-worker hits files live; reset + read them all
+    ├── route-recorder.js            ← Hapi plugin → coverage/route-hits/worker-<n>.json
+    ├── workers.js                   ← worker count + each worker's database name
     └── upload-fixtures.js           ← uploadViaCdpUploader, waitForUploadStatus,
                                        assertS3ObjectExists, pre-flight checks
 
@@ -218,15 +229,40 @@ Most env vars are pre-set by `vitest.integration.config.js`'s `env` block so the
 | `CDP_UPLOADER_URL`                            | no                    | `http://localhost:7337` (service default) |
 | `FIXTURES_DIR`                                | no                    | `integration-tests/fixtures`              |
 | `SKIP_MIGRATIONS`                             | no (set by CI only)   | unset                                     |
+| `INTEGRATION_TEST_WORKERS`                    | no                    | CPU count, at most 12                     |
 
 Override the DB ones if you're pointing at a non-default Postgres. The S3/AWS ones are forced by vitest because Vitest sets `NODE_ENV=test` by default, which suppresses the backend's `isDevelopment` LocalStack defaults — without these the AWS SDK would try to talk to real AWS and hang.
+
+## Running in parallel
+
+Test files run in parallel: as many at once as the machine has CPUs, up to 12. On a 24-core machine that takes the suite from about 92s to about 30s. Past 12 workers it gets no faster, because every file that uploads goes through the one cdp-uploader and LocalStack, which become the bottleneck.
+
+Files used to run one at a time, because they shared one database and each empties its tables after its tests (`truncateTestData`): two files at once would wipe each other's rows and deadlock on table locks. Now each worker has a database of its own:
+
+1. `global-setup.js` migrates a template database, `<DB_DATABASE>_it_template`, creating it with PostGIS if it is missing, and then copies it once per worker, as `<DB_DATABASE>_it_1` to `_it_<N>`, with `CREATE DATABASE … TEMPLATE`. A copy brings the schema and extensions with it and takes well under a second. Copies left by an earlier run are dropped and made again, so each run starts from the current schema. The copies stay after the run, so you can look at what a failed test left behind. The template is kept, so the next run's Liquibase applies only new changesets; drop it to start from nothing.
+
+   Postgres copies a database only while no other session is connected to it. That is why the copies come from a template of the tests' own rather than from `DB_DATABASE`: a running `npm run dev`, or a psql session on `bng_metric_backend`, would otherwise stop the run. In CI (`SKIP_MIGRATIONS=1`) the workflow has already migrated `DB_DATABASE` and nothing else connects to it, so the copies are made from it.
+
+2. `worker-database.js`, a setup file, runs in each worker before its test file loads and sets `DB_DATABASE` to that worker's copy (Vitest numbers workers in `VITEST_POOL_ID`). `src/config.js` and `helpers/db.js` both read `DB_DATABASE`, so the server under test and the assertion client use the same copy.
+
+Making the copies needs a role that may create databases. The `dev` user in the local and CI Postgres is a superuser, so it can.
+
+To run the files one at a time, as before (to rule out an interaction between files, say):
+
+```sh
+INTEGRATION_TEST_WORKERS=1 npm run test:integration
+```
+
+Set the number of workers with `INTEGRATION_TEST_WORKERS`, not Vitest's `--maxWorkers` flag: global setup makes a database for each of `INTEGRATION_TEST_WORKERS` workers, and a worker beyond that would have none. `worker-database.js` stops such a worker with a message saying so.
+
+Things in the stack that are still shared between workers (the S3 buckets, Redis, cdp-uploader) are safe to share: every upload has its own id, and no test lists a whole bucket.
 
 ## Why a separate vitest config?
 
 `vitest.config.js` (the unit config) loads `.vite/setup-files.js`, which globally mocks `fetch` via `vitest-fetch-mock`. Integration tests must talk to real services, so they use a dedicated config (`vitest.integration.config.js`) that omits the setup file and adds:
 
-- `globalSetup` to probe Postgres, apply migrations, and reset the route-hits file once before the suite.
-- `pool: 'forks'` with `singleFork: true` and `fileParallelism: false`. Both are required: `singleFork` keeps everything in one process, `fileParallelism: false` makes files run sequentially within that process. Without the second flag, files run concurrently and trample each other (concurrent `TRUNCATE` deadlocks on overlapping table locks; an `afterEach` truncate in one file wipes data created by another file's in-flight test).
+- `globalSetup` to probe Postgres, apply migrations, copy the database once per worker, and reset the route hits once before the suite.
+- `pool: 'forks'` with `fileParallelism: true`, so test files run in parallel, one per worker, and `setupFiles` pointing each worker at its own copy of the database. See [Running in parallel](#running-in-parallel).
 - `env` block forcing `S3_ENDPOINT`, `AWS_*`, and friends so the backend's S3 client points at LocalStack regardless of `NODE_ENV`.
 - `coverage` block scoped to `src/routes/**`, `src/services/**`, `src/validation/**`.
 - Longer timeouts (the first Liquibase run pulls a Docker image; uploads go through cdp-uploader).
@@ -243,7 +279,7 @@ The integration suite runs on every PR via the `backend-integration-tests` job i
 6. Runs `npm run test:integration:full` — coverage plus the route gate.
 7. Uploads `coverage/` as a build artifact.
 
-`SKIP_MIGRATIONS=1` tells `global-setup.js` to skip its own `npm run db:update` step (which would otherwise try to start a Liquibase Docker container on the `cdp-tenant` network — fine locally, doesn't apply in CI). When `SKIP_MIGRATIONS` is set, the suite still runs the Postgres readiness probe.
+`SKIP_MIGRATIONS=1` tells `global-setup.js` to skip its own `npm run db:update` step and to copy the worker databases from `DB_DATABASE`, which the workflow has migrated, instead of from its own template (which would otherwise try to start a Liquibase Docker container on the `cdp-tenant` network — fine locally, doesn't apply in CI). When `SKIP_MIGRATIONS` is set, the suite still runs the Postgres readiness probe.
 
 ### Branch protection
 
@@ -259,6 +295,8 @@ The harness-level `scripts/test.mjs` (in `bng-metric-harness`) invokes `npm test
 
 - **"Postgres not reachable"** — `docker compose up -d` first. Check `docker compose ps` for the postgres service status.
 - **"Liquibase migrations failed"** — confirm the `cdp-tenant` Docker network exists (`docker network ls | grep cdp-tenant`); compose creates it. Re-run `npm run db:update` standalone to see Liquibase's output.
+- **"Could not copy … for the integration test workers: another session is connected to it"** — Postgres copies a database only while nothing else is connected to it. Locally the source is `bng_metric_backend_it_template`, which only the tests open, so look for a psql, pgAdmin or DBeaver session on it. With `SKIP_MIGRATIONS=1` the source is `DB_DATABASE`: stop anything connected to it, such as a running `npm run dev`.
+- **"Integration test worker … has no database"** — the run was started with more workers than global setup made databases for, usually through `--maxWorkers`. Use `INTEGRATION_TEST_WORKERS` instead.
 - **"cdp-uploader not reachable at http://localhost:7337"** — `docker compose up -d cdp-uploader` (it may not have started if you ran an older `docker compose up` that predates its addition to `compose.yml`).
 - **"LocalStack is missing the cdp-uploader buckets"** — run `bash compose/start-localstack.sh`. The init script creates buckets, SQS queues, and bucket-notification wiring; LocalStack only runs it once on fresh state, so a stale `./localstack/` directory can leave the wiring missing.
 - **Upload tests stuck at status `initiated`** — symptom of the bucket-notification wiring being missing; same fix as above.
@@ -266,4 +304,4 @@ The harness-level `scripts/test.mjs` (in `bng-metric-harness`) invokes `npm test
 - **"Route hits file not found"** — only happens if you run `test:integration:routes` without first running `test:integration:coverage`. Use `test:integration:full` to run both in order.
 - **Adding a route fails the push** — you also need to add `"METHOD /path"` to `integration-tests/route-manifest.json` and write at least one test that hits it. See [Adding a new endpoint](#adding-a-new-endpoint).
 - **Test hangs** — the postgres plugin verifies connectivity at register time and will hang if credentials are wrong. Check the env vars above against what `compose.yml` sets.
-- **Stale data** — most tests now use `truncateTestData` in `afterEach`. If a previous run failed before that ran and left rows behind, the next run's first `afterEach` will clean it. To clean manually, note that `bng.audit_log` is append-only — its guard triggers reject `TRUNCATE` — so suspend the guard for the session first: `psql -h localhost -U dev bng_metric_backend -c "SET session_replication_role='replica'; TRUNCATE bng.audit_log, bng.projects RESTART IDENTITY CASCADE;"` (needs the superuser the local Postgres runs as). See [Audit Log Immutability](DATABASE.md#audit-log-immutability).
+- **Stale data** — most tests now use `truncateTestData` in `afterEach`. If a previous run failed before that ran and left rows behind, the next run's first `afterEach` will clean it. Each worker has its own database (`bng_metric_backend_it_<n>`), and the next run drops and remakes them all, so there is rarely a reason to clean one by hand. To clean one manually, note that `bng.audit_log` is append-only — its guard triggers reject `TRUNCATE` — so suspend the guard for the session first: `psql -h localhost -U dev bng_metric_backend_it_1 -c "SET session_replication_role='replica'; TRUNCATE bng.audit_log, bng.projects RESTART IDENTITY CASCADE;"` (needs the superuser the local Postgres runs as). See [Audit Log Immutability](DATABASE.md#audit-log-immutability).

@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { readAllRouteHits } from '../integration-tests/helpers/route-hits.js'
 import { createServer } from '../src/server.js'
 
 const projectRoot = path.resolve(
@@ -13,18 +14,18 @@ const manifestPath = path.join(
   projectRoot,
   'integration-tests/route-manifest.json'
 )
-const hitsPath = path.join(projectRoot, 'coverage/route-hits.json')
+// One file per test worker, under coverage/route-hits/.
+const hitsSet = readAllRouteHits(projectRoot)
 
-if (!fs.existsSync(hitsPath)) {
+if (!hitsSet) {
   console.error(
-    `Route hits file not found at ${hitsPath}.\n` +
+    `Route hits not found in ${path.join(projectRoot, 'coverage/route-hits')}.\n` +
       'Run `npm run test:integration:coverage` first so the route recorder writes hits.'
   )
   process.exit(1)
 }
 
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
-const hits = JSON.parse(fs.readFileSync(hitsPath, 'utf8'))
 
 const server = await createServer()
 const registered = server
@@ -36,7 +37,6 @@ await server.stop()
 
 const manifestSet = new Set(manifest)
 const registeredSet = new Set(registered)
-const hitsSet = new Set(hits)
 
 const missingFromManifest = registered.filter((r) => !manifestSet.has(r))
 const extraInManifest = manifest.filter((r) => !registeredSet.has(r))
