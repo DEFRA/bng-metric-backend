@@ -54,7 +54,7 @@ function initParsedFeature(feature) {
   return {
     featureId,
     props,
-    ref: cleanHabitatRef(pickProp(props, PROP_KEYS.parcelRef))
+    ref: cleanHabitatRef(pickProp(props, PROP_KEYS.habitatRef))
   }
 }
 

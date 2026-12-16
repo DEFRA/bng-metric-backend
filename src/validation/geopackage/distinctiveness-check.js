@@ -74,7 +74,7 @@ function collectOffenders(features, getKey, getBand, offenders) {
       offenders.push({
         idx,
         fid: rawFid == null ? null : String(rawFid),
-        feature_ref: pickProp(props, PROP_KEYS.parcelRef),
+        feature_ref: pickProp(props, PROP_KEYS.habitatRef),
         habitat_type: habitatType,
         distinctiveness: band
       })

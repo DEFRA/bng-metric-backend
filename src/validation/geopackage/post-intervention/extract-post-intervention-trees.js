@@ -92,7 +92,7 @@ export function buildPostInterventionTree(
   buildGeometryRow
 ) {
   const { featureId, props } = initParsedFeature(feature)
-  const ref = pickProp(props, PROP_KEYS.treeRef)
+  const ref = pickProp(props, PROP_KEYS.habitatRef)
   const proposed = buildTreeProposedSubObject(props)
   const baseline = buildTreeBaselineSubObject(props)
   const document = {

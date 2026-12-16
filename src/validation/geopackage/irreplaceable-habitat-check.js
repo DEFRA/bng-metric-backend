@@ -38,19 +38,19 @@ function areaMayBeIrreplaceable(properties) {
 const LAYERS = [
   {
     layer: 'areas',
-    refKeys: PROP_KEYS.parcelRef,
+    refKeys: PROP_KEYS.habitatRef,
     typeKeys: PROP_KEYS.habitatType,
     mayBeIrreplaceable: areaMayBeIrreplaceable
   },
   {
     layer: 'verticalHabitats',
-    refKeys: PROP_KEYS.parcelRef,
+    refKeys: PROP_KEYS.habitatRef,
     typeKeys: PROP_KEYS.habitatType,
     mayBeIrreplaceable: areaMayBeIrreplaceable
   },
   {
     layer: 'trees',
-    refKeys: PROP_KEYS.treeRef,
+    refKeys: PROP_KEYS.habitatRef,
     typeKeys: PROP_KEYS.ruralOrUrbanTree,
     mayBeIrreplaceable: () => true
   }

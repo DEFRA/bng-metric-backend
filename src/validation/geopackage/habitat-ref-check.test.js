@@ -19,8 +19,8 @@ import {
   cleanHabitatRef
 } from './habitat-ref-check.js'
 
-function feature(parcelRef, extra = {}) {
-  return { properties: { 'Habitat Ref': parcelRef, ...extra } }
+function feature(habitatRef, extra = {}) {
+  return { properties: { 'Habitat Ref': habitatRef, ...extra } }
 }
 
 function codesOf(errors) {

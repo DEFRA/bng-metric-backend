@@ -4,7 +4,7 @@ import { extractPostIntervention } from './extract-post-intervention.js'
 import { postInterventionDataSchema } from '../../project.js'
 import { enrichPostInterventionDocumentWithUnits } from '../../../utilities/enrichment/post-intervention/enrich-post-intervention-units.js'
 import {
-  PARCEL_REF,
+  HABITAT_REF,
   SAMPLE_LINESTRING,
   SAMPLE_POLYGON,
   UPLOADED_FILE_SIZE,
@@ -49,7 +49,7 @@ describe('extractPostIntervention — top-level shape', () => {
     // BMD-914: persist reads row.geometryJson, so the string readGeoPackage
     // cached at decode has to survive the feature → row copy.
     const cached = (geometry) => ({
-      ...feature({ [PARCEL_REF]: 'P1' }, geometry),
+      ...feature({ [HABITAT_REF]: 'P1' }, geometry),
       geometryJson: JSON.stringify(geometry)
     })
 
@@ -119,7 +119,7 @@ describe('extractPostIntervention — habitat nested structure', () => {
       redline: [],
       areas: [
         feature({
-          [PARCEL_REF]: 'H1-1',
+          [HABITAT_REF]: 'H1-1',
           'Baseline Habitat Type': 'Modified grassland',
           'Baseline Broad Habitat Type': 'Grassland',
           'Baseline Condition': 'Moderate',
@@ -152,7 +152,7 @@ describe('extractPostIntervention — habitat nested structure', () => {
       redline: [],
       areas: [
         feature({
-          [PARCEL_REF]: 'H1-1',
+          [HABITAT_REF]: 'H1-1',
           'Proposed Habitat Type': 'Developed land; sealed surface',
           'Proposed Broad Habitat Type': 'Urban',
           'Proposed Condition': 'N/A - Other',
@@ -187,7 +187,7 @@ describe('extractPostIntervention — habitat nested structure', () => {
       redline: [],
       areas: [
         feature({
-          [PARCEL_REF]: 'H1-1',
+          [HABITAT_REF]: 'H1-1',
           'Baseline Habitat Type': 'Grassland',
           'Proposed Habitat Type': 'Urban'
         })
@@ -209,7 +209,7 @@ describe('extractPostIntervention — habitat nested structure', () => {
       redline: [],
       areas: [
         feature({
-          [PARCEL_REF]: 'P1',
+          [HABITAT_REF]: 'P1',
           'Baseline Condition': ' Moderate',
           'Proposed Condition': 'N/A - Other '
         })
@@ -225,7 +225,7 @@ describe('extractPostIntervention — habitat nested structure', () => {
   it('preserves null advanceYears and delayYears when columns are absent', () => {
     const out = extractPostIntervention({
       redline: [],
-      areas: [feature({ [PARCEL_REF]: 'P1' })],
+      areas: [feature({ [HABITAT_REF]: 'P1' })],
       hedgerows: [],
       watercourses: []
     })
@@ -236,7 +236,7 @@ describe('extractPostIntervention — habitat nested structure', () => {
 
   it('preserves raw GPKG row as top-level properties', () => {
     const row = {
-      [PARCEL_REF]: 'P1',
+      [HABITAT_REF]: 'P1',
       'Baseline Habitat Type': 'Grassland',
       'Proposed Habitat Type': 'Urban',
       fid: 5
@@ -258,7 +258,7 @@ describe('extractPostIntervention — Retained empty proposed copy', () => {
       redline: [],
       areas: [
         feature({
-          [PARCEL_REF]: 'H1',
+          [HABITAT_REF]: 'H1',
           'Retention Category': 'Retained',
           'Baseline Habitat Type': 'Developed land; sealed surface',
           'Baseline Broad Habitat Type': 'Urban',
@@ -292,7 +292,7 @@ describe('extractPostIntervention — Retained empty proposed copy', () => {
       redline: [],
       areas: [
         feature({
-          [PARCEL_REF]: 'H1',
+          [HABITAT_REF]: 'H1',
           'Retention Category': 'Retained',
           'Baseline Habitat Type': 'Modified grassland',
           'Baseline Broad Habitat Type': 'Grassland',
@@ -317,7 +317,7 @@ describe('extractPostIntervention — Retained empty proposed copy', () => {
       redline: [],
       areas: [
         feature({
-          [PARCEL_REF]: 'H1',
+          [HABITAT_REF]: 'H1',
           'Retention Category': 'Enhanced',
           'Baseline Habitat Type': 'Modified grassland',
           'Baseline Broad Habitat Type': 'Grassland',
@@ -344,7 +344,7 @@ describe('extractPostIntervention — Retained empty proposed copy', () => {
       hedgerows: [
         feature(
           {
-            [PARCEL_REF]: 'HW1',
+            [HABITAT_REF]: 'HW1',
             'Retention Category': 'Retained',
             'Baseline Hedge Type': 'Native hedgerow',
             'Baseline Condition': 'Moderate',
@@ -371,7 +371,7 @@ describe('extractPostIntervention — Retained empty proposed copy', () => {
       watercourses: [
         feature(
           {
-            [PARCEL_REF]: 'WC1',
+            [HABITAT_REF]: 'WC1',
             'Retention Category': 'Retained',
             'Baseline River Type': 'Other rivers and streams',
             'Baseline Condition': 'Moderate',
@@ -407,7 +407,7 @@ describe('extractPostIntervention — habitat status', () => {
       redline: [],
       areas: [
         feature({
-          [PARCEL_REF]: 'P1',
+          [HABITAT_REF]: 'P1',
           'Proposed Broad Habitat Type': 'Grassland',
           'Proposed Habitat Type': 'Lowland meadows',
           'Proposed Condition': 'Good'
@@ -425,7 +425,7 @@ describe('extractPostIntervention — habitat status', () => {
       redline: [],
       areas: [
         feature({
-          [PARCEL_REF]: 'P1',
+          [HABITAT_REF]: 'P1',
           'Proposed Broad Habitat Type': 'Grassland',
           'Proposed Habitat Type': 'Lowland meadows',
           'Proposed Condition': 'N/A'
@@ -443,7 +443,7 @@ describe('extractPostIntervention — habitat status', () => {
       redline: [],
       areas: [
         feature({
-          [PARCEL_REF]: 'P1',
+          [HABITAT_REF]: 'P1',
           'Proposed Broad Habitat Type': 'Grassland',
           'Proposed Condition': 'Good'
         })
@@ -464,7 +464,7 @@ describe('extractPostIntervention — hedgerow nested structure', () => {
       hedgerows: [
         feature(
           {
-            [PARCEL_REF]: 'HW1',
+            [HABITAT_REF]: 'HW1',
             'Baseline Hedge Type': 'Native species-rich hedgerow',
             'Baseline Condition': 'Good',
             'Proposed Hedge Type': 'Native hedge with trees - rare species',
@@ -504,7 +504,7 @@ describe('extractPostIntervention — hedgerow nested structure', () => {
       hedgerows: [
         feature(
           {
-            [PARCEL_REF]: 'HW1',
+            [HABITAT_REF]: 'HW1',
             'Proposed Hedge Type': 'Native species-rich hedgerow',
             'Proposed Condition': 'Good'
           },
@@ -524,7 +524,7 @@ describe('extractPostIntervention — hedgerow nested structure', () => {
       hedgerows: [
         feature(
           {
-            [PARCEL_REF]: 'HW1',
+            [HABITAT_REF]: 'HW1',
             'Proposed Hedge Type': 'Native species-rich hedgerow'
           },
           SAMPLE_LINESTRING
@@ -551,7 +551,7 @@ describe('extractPostIntervention — hedgerow strategic significance', () => {
   const createdHedgerow = (strategicSignificance) =>
     feature(
       {
-        [PARCEL_REF]: 'HW1',
+        [HABITAT_REF]: 'HW1',
         'Retention Category': 'Created',
         'Baseline Strategic Significance': 'N/A',
         'Proposed Hedge Type': 'Native hedgerow',
@@ -584,7 +584,7 @@ describe('extractPostIntervention — hedgerow strategic significance', () => {
     const out = extractHedgerows(
       feature(
         {
-          [PARCEL_REF]: 'HW1',
+          [HABITAT_REF]: 'HW1',
           'Retention Category': 'Enhanced',
           'Baseline Hedge Type': 'Native hedgerow',
           'Baseline Condition': 'Moderate',
@@ -607,7 +607,7 @@ describe('extractPostIntervention — hedgerow strategic significance', () => {
     const out = extractHedgerows(
       feature(
         {
-          [PARCEL_REF]: 'HW1',
+          [HABITAT_REF]: 'HW1',
           'Retention Category': 'Retained',
           'Baseline Hedge Type': 'Native hedgerow',
           'Baseline Condition': 'Moderate',
@@ -652,7 +652,7 @@ describe('extractPostIntervention — watercourse nested structure', () => {
       watercourses: [
         feature(
           {
-            [PARCEL_REF]: 'WC1',
+            [HABITAT_REF]: 'WC1',
             'Baseline River Type': 'Chalk stream',
             'Baseline Condition': 'Good',
             'Baseline Encroachment into riparian zone':
@@ -707,7 +707,7 @@ describe('extractPostIntervention — watercourse nested structure', () => {
       watercourses: [
         feature(
           {
-            [PARCEL_REF]: 'WC2',
+            [HABITAT_REF]: 'WC2',
             'Baseline River Type': 'Other rivers and streams',
             'Baseline Condition': 'Moderate',
             'Baseline Encroachment into riparian zone': 'Moderate/ Moderate',
@@ -748,7 +748,7 @@ describe('extractPostIntervention — watercourse nested structure', () => {
       watercourses: [
         feature(
           {
-            [PARCEL_REF]: 'WC1',
+            [HABITAT_REF]: 'WC1',
             'Proposed River Type': 'Chalk stream',
             'Proposed Condition': 'Good',
             'Proposed Encroachment into riparian zone':
@@ -771,7 +771,7 @@ describe('extractPostIntervention — watercourse nested structure', () => {
       watercourses: [
         feature(
           {
-            [PARCEL_REF]: 'WC1',
+            [HABITAT_REF]: 'WC1',
             'Proposed River Type': 'Chalk stream',
             'Proposed Condition': 'Good'
           },
@@ -1093,9 +1093,9 @@ describe('extractPostIntervention — Habitat Ref clean-up (BMD-1058)', () => {
     const long = `${'P'.repeat(99)}  `
     const out = extractPostIntervention({
       redline: [],
-      areas: [feature({ [PARCEL_REF]: ' H001 ' }, SAMPLE_POLYGON)],
-      hedgerows: [feature({ [PARCEL_REF]: long }, SAMPLE_LINESTRING)],
-      watercourses: [feature({ [PARCEL_REF]: 'R001\n' }, SAMPLE_LINESTRING)]
+      areas: [feature({ [HABITAT_REF]: ' H001 ' }, SAMPLE_POLYGON)],
+      hedgerows: [feature({ [HABITAT_REF]: long }, SAMPLE_LINESTRING)],
+      watercourses: [feature({ [HABITAT_REF]: 'R001\n' }, SAMPLE_LINESTRING)]
     })
 
     expect(out.document.habitats[0].ref).toBe('H001')
@@ -1114,16 +1114,16 @@ describe('extractPostIntervention — baseline strategic significance (BMD-1086)
     }
     const out = extractPostIntervention({
       redline: [],
-      areas: [feature({ [PARCEL_REF]: 'H1', ...significance })],
+      areas: [feature({ [HABITAT_REF]: 'H1', ...significance })],
       hedgerows: [
-        feature({ [PARCEL_REF]: 'HG1', ...significance }, SAMPLE_LINESTRING)
+        feature({ [HABITAT_REF]: 'HG1', ...significance }, SAMPLE_LINESTRING)
       ],
       watercourses: [
-        feature({ [PARCEL_REF]: 'W1', ...significance }, SAMPLE_LINESTRING)
+        feature({ [HABITAT_REF]: 'W1', ...significance }, SAMPLE_LINESTRING)
       ],
       trees: [treeFeature({ 'Habitat Ref': 'T1', ...significance })],
       verticalHabitats: [
-        feature({ [PARCEL_REF]: 'V1', ...significance }, SAMPLE_LINESTRING)
+        feature({ [HABITAT_REF]: 'V1', ...significance }, SAMPLE_LINESTRING)
       ]
     })
 
@@ -1152,17 +1152,17 @@ describe('extractPostIntervention — comments', () => {
         redline: [],
         areas: [
           feature({
-            [PARCEL_REF]: 'H-retained',
+            [HABITAT_REF]: 'H-retained',
             'Retention Category': 'Retained',
             Comment: '  retained note  '
           }),
           feature({
-            [PARCEL_REF]: 'H-enhanced',
+            [HABITAT_REF]: 'H-enhanced',
             'Retention Category': 'Enhanced',
             Comment: 'enhanced note'
           }),
           feature({
-            [PARCEL_REF]: 'H-created',
+            [HABITAT_REF]: 'H-created',
             'Retention Category': 'Created',
             Comment: 'created note'
           })

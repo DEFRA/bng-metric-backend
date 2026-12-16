@@ -7,7 +7,7 @@ const UUID_REGEX =
 
 const BNG_SRID = 27700
 const WGS84_SRID = 4326
-const PARCEL_REF = 'Habitat Ref'
+const HABITAT_REF = 'Habitat Ref'
 const HABITAT_TYPE = 'Baseline Habitat Type'
 const HEDGEROW_TYPE = 'Baseline Hedge Type'
 const RIVER_TYPE = 'Baseline River Type'
@@ -287,11 +287,11 @@ describe('extractHabitatData — habitatSizes embedding', () => {
       {
         redline: [],
         areas: [
-          { ...feature({ [PARCEL_REF]: 'P1' }), featureId: FEAT_ID_AREA }
+          { ...feature({ [HABITAT_REF]: 'P1' }), featureId: FEAT_ID_AREA }
         ],
         hedgerows: [
           {
-            ...feature({ [PARCEL_REF]: 'H1' }, SAMPLE_LINESTRING),
+            ...feature({ [HABITAT_REF]: 'H1' }, SAMPLE_LINESTRING),
             featureId: FEAT_ID_HEDGE
           }
         ],
@@ -343,7 +343,7 @@ describe('extractHabitatData — habitatSizes embedding', () => {
           {
             ...feature(
               {
-                [PARCEL_REF]: 'W1',
+                [HABITAT_REF]: 'W1',
                 'Baseline River Type': 'Priority habitat',
                 [CONDITION]: 'Good'
               },
@@ -370,7 +370,7 @@ describe('extractHabitatData — habitatSizes embedding', () => {
     const out = extractHabitatData(
       {
         redline: [],
-        areas: [feature({ [PARCEL_REF]: 'P1' })],
+        areas: [feature({ [HABITAT_REF]: 'P1' })],
         hedgerows: [],
         watercourses: []
       },
@@ -400,7 +400,7 @@ describe('extractHabitatData — habitatSizes embedding', () => {
         redline: [],
         areas: [
           {
-            ...feature({ [PARCEL_REF]: 'P1', Area: 4999 }),
+            ...feature({ [HABITAT_REF]: 'P1', Area: 4999 }),
             featureId: FEAT_ID_AREA
           }
         ],
@@ -430,9 +430,9 @@ describe('extractHabitatData — featureId join keys', () => {
   it('assigns a UUID featureId to every feature, matched between document and geometry halves', () => {
     const out = extractHabitatData({
       redline: [feature({ name: 'r' })],
-      areas: [feature({ [PARCEL_REF]: 'P1' })],
-      hedgerows: [feature({ [PARCEL_REF]: 'H1' }, SAMPLE_LINESTRING)],
-      watercourses: [feature({ [PARCEL_REF]: 'W1' }, SAMPLE_LINESTRING)]
+      areas: [feature({ [HABITAT_REF]: 'P1' })],
+      hedgerows: [feature({ [HABITAT_REF]: 'H1' }, SAMPLE_LINESTRING)],
+      watercourses: [feature({ [HABITAT_REF]: 'W1' }, SAMPLE_LINESTRING)]
     })
 
     expect(out.document.redLine.featureId).toMatch(UUID_REGEX)
@@ -456,7 +456,10 @@ describe('extractHabitatData — featureId join keys', () => {
   it('produces a unique featureId per feature within the same layer', () => {
     const out = extractHabitatData({
       redline: [],
-      areas: [feature({ [PARCEL_REF]: 'P1' }), feature({ [PARCEL_REF]: 'P2' })],
+      areas: [
+        feature({ [HABITAT_REF]: 'P1' }),
+        feature({ [HABITAT_REF]: 'P2' })
+      ],
       hedgerows: [],
       watercourses: []
     })
@@ -472,7 +475,7 @@ describe('extractHabitatData — habitat document fields and shape', () => {
       redline: [],
       areas: [
         feature({
-          [PARCEL_REF]: 'P1',
+          [HABITAT_REF]: 'P1',
           [HABITAT_TYPE]: LOWLAND_MEADOWS,
           'Baseline Broad Habitat Type': 'Grassland',
           [CONDITION]: 'Good',
@@ -508,9 +511,9 @@ describe('extractHabitatData — habitat document fields and shape', () => {
   it('does not include geometry or srid in document features', () => {
     const out = extractHabitatData({
       redline: [feature({ name: 'r' })],
-      areas: [feature({ [PARCEL_REF]: 'P1' })],
-      hedgerows: [feature({ [PARCEL_REF]: 'H1' }, SAMPLE_LINESTRING)],
-      watercourses: [feature({ [PARCEL_REF]: 'W1' }, SAMPLE_LINESTRING)]
+      areas: [feature({ [HABITAT_REF]: 'P1' })],
+      hedgerows: [feature({ [HABITAT_REF]: 'H1' }, SAMPLE_LINESTRING)],
+      watercourses: [feature({ [HABITAT_REF]: 'W1' }, SAMPLE_LINESTRING)]
     })
 
     expect(out.document.redLine).not.toHaveProperty('geometry')
@@ -526,7 +529,7 @@ describe('extractHabitatData — habitat document fields and shape', () => {
       redline: [],
       areas: [
         feature({
-          [PARCEL_REF]: 'P1',
+          [HABITAT_REF]: 'P1',
           [HABITAT_TYPE]: LOWLAND_MEADOWS,
           [CONDITION]: ' Moderate '
         })
@@ -534,7 +537,7 @@ describe('extractHabitatData — habitat document fields and shape', () => {
       hedgerows: [
         feature(
           {
-            [PARCEL_REF]: 'H1',
+            [HABITAT_REF]: 'H1',
             [HEDGEROW_TYPE]: 'Native species-rich hedgerow',
             [CONDITION]: 'Poor '
           },
@@ -544,7 +547,7 @@ describe('extractHabitatData — habitat document fields and shape', () => {
       watercourses: [
         feature(
           {
-            [PARCEL_REF]: 'W1',
+            [HABITAT_REF]: 'W1',
             [RIVER_TYPE]: 'Chalk stream',
             [CONDITION]: ' N/A - Other'
           },
@@ -560,7 +563,7 @@ describe('extractHabitatData — habitat document fields and shape', () => {
 
   it('preserves the raw GPKG row as `properties` so nothing is lost in extraction', () => {
     const row = {
-      [PARCEL_REF]: 'P1',
+      [HABITAT_REF]: 'P1',
       [HABITAT_TYPE]: 'Grassland - Modified grassland',
       ExtraField: 'something custom',
       fid: 42
@@ -585,7 +588,7 @@ describe('extractHabitatData — document property key fallbacks', () => {
       redline: [],
       areas: [
         feature({
-          [PARCEL_REF]: 'P1',
+          [HABITAT_REF]: 'P1',
           'Baseline Broad Habitat Type': 'Grassland',
           [HABITAT_TYPE]: 'Lowland meadows'
         })
@@ -613,7 +616,7 @@ describe('extractHabitatData — document hedgerows, watercourses, and missing-f
       hedgerows: [
         feature(
           {
-            [PARCEL_REF]: 'H1',
+            [HABITAT_REF]: 'H1',
             [HEDGEROW_TYPE]: 'Native species-rich hedgerow',
             [CONDITION]: 'Good'
           },
@@ -623,7 +626,7 @@ describe('extractHabitatData — document hedgerows, watercourses, and missing-f
       watercourses: [
         feature(
           {
-            [PARCEL_REF]: 'W1',
+            [HABITAT_REF]: 'W1',
             [RIVER_TYPE]: 'Chalk stream',
             [CONDITION]: 'Moderate',
             'Baseline Encroachment into Watercourse': 'Minor',
@@ -660,7 +663,7 @@ describe('extractHabitatData — document hedgerows, watercourses, and missing-f
       watercourses: [
         feature(
           {
-            [PARCEL_REF]: 'W2',
+            [HABITAT_REF]: 'W2',
             [RIVER_TYPE]: 'Other rivers and streams',
             [CONDITION]: 'Moderate',
             // The template's riparian values carry a space after "/" that
@@ -725,7 +728,7 @@ describe('extractHabitatData — geometries half', () => {
       redline: [],
       areas: [
         feature({
-          [PARCEL_REF]: 'P1',
+          [HABITAT_REF]: 'P1',
           [HABITAT_TYPE]: LOWLAND_MEADOWS
         })
       ],
@@ -746,7 +749,7 @@ describe('extractHabitatData — geometries half', () => {
     // BMD-914: persist reads row.geometryJson, so the string readGeoPackage
     // cached at decode has to survive the feature → row copy.
     const cached = (geometry) => ({
-      ...feature({ [PARCEL_REF]: 'P1' }, geometry),
+      ...feature({ [HABITAT_REF]: 'P1' }, geometry),
       geometryJson: JSON.stringify(geometry)
     })
 
@@ -774,7 +777,7 @@ describe('extractHabitatData — geometries half', () => {
   it('keeps the source SRID alongside each geometry so the persistence layer can ST_Transform', () => {
     const out = extractHabitatData({
       redline: [],
-      areas: [feature({ [PARCEL_REF]: 'P1' }, SAMPLE_POLYGON, WGS84_SRID)],
+      areas: [feature({ [HABITAT_REF]: 'P1' }, SAMPLE_POLYGON, WGS84_SRID)],
       hedgerows: [],
       watercourses: []
     })
@@ -786,8 +789,8 @@ describe('extractHabitatData — geometries half', () => {
     const out = extractHabitatData({
       redline: [],
       areas: [],
-      hedgerows: [feature({ [PARCEL_REF]: 'H1' }, SAMPLE_LINESTRING)],
-      watercourses: [feature({ [PARCEL_REF]: 'W1' }, SAMPLE_LINESTRING)]
+      hedgerows: [feature({ [HABITAT_REF]: 'H1' }, SAMPLE_LINESTRING)],
+      watercourses: [feature({ [HABITAT_REF]: 'W1' }, SAMPLE_LINESTRING)]
     })
 
     expect(out.geometries.hedgerows).toHaveLength(1)
@@ -823,7 +826,7 @@ describe('extractHabitatData — habitat status', () => {
       redline: [],
       areas: [
         feature({
-          [PARCEL_REF]: 'P1',
+          [HABITAT_REF]: 'P1',
           'Baseline Broad Habitat Type': 'Grassland',
           [HABITAT_TYPE]: 'Lowland meadows',
           [CONDITION]: 'Good'
@@ -841,7 +844,7 @@ describe('extractHabitatData — habitat status', () => {
       redline: [],
       areas: [
         feature({
-          [PARCEL_REF]: 'P1',
+          [HABITAT_REF]: 'P1',
           [HABITAT_TYPE]: 'Lowland meadows'
           // condition and broadType absent
         })
@@ -860,7 +863,7 @@ describe('extractHabitatData — habitat status', () => {
       hedgerows: [
         feature(
           {
-            [PARCEL_REF]: 'H1',
+            [HABITAT_REF]: 'H1',
             [HEDGEROW_TYPE]: 'Native species rich hedgerow',
             [CONDITION]: 'Good'
           },
@@ -880,7 +883,7 @@ describe('extractHabitatData — habitat status', () => {
       hedgerows: [
         feature(
           {
-            [PARCEL_REF]: 'H1',
+            [HABITAT_REF]: 'H1',
             [HEDGEROW_TYPE]: 'Native species rich hedgerow'
           },
           SAMPLE_LINESTRING
@@ -900,7 +903,7 @@ describe('extractHabitatData — habitat status', () => {
       watercourses: [
         feature(
           {
-            [PARCEL_REF]: 'W1',
+            [HABITAT_REF]: 'W1',
             [RIVER_TYPE]: 'Watercourse footprint - Watercourse footprint',
             [CONDITION]: 'Moderate',
             'Baseline Encroachment into riparian zone': 'None',
@@ -922,7 +925,7 @@ describe('extractHabitatData — habitat status', () => {
       watercourses: [
         feature(
           {
-            [PARCEL_REF]: 'W1',
+            [HABITAT_REF]: 'W1',
             [RIVER_TYPE]: 'Watercourse footprint - Watercourse footprint',
             [CONDITION]: 'Moderate',
             'Baseline Encroachment into Watercourse': 'None'
@@ -944,7 +947,7 @@ describe('extractHabitatData — habitat status', () => {
       watercourses: [
         feature(
           {
-            [PARCEL_REF]: 'W1',
+            [HABITAT_REF]: 'W1',
             [RIVER_TYPE]: 'Watercourse footprint - Watercourse footprint',
             [CONDITION]: 'Moderate',
             'Baseline Encroachment into riparian zone': 'None'
@@ -966,7 +969,7 @@ describe('extractHabitatData — habitat status', () => {
       watercourses: [
         feature(
           {
-            [PARCEL_REF]: 'W1',
+            [HABITAT_REF]: 'W1',
             'Baseline Encroachment into riparian zone': 'Low',
             'Baseline Encroachment into Watercourse': 'High'
           },
@@ -992,7 +995,7 @@ describe('extractHabitatData — post-intervention reads Proposed columns (varia
         redline: [],
         areas: [
           feature({
-            [PARCEL_REF]: 'P1',
+            [HABITAT_REF]: 'P1',
             // Baseline columns present but should be ignored for this variant.
             'Baseline Broad Habitat Type': 'Grassland',
             [HABITAT_TYPE]: 'Lowland meadows',
@@ -1033,7 +1036,7 @@ describe('extractHabitatData — post-intervention reads Proposed columns (varia
         hedgerows: [
           feature(
             {
-              [PARCEL_REF]: 'H1',
+              [HABITAT_REF]: 'H1',
               [HEDGEROW_TYPE]: 'Native hedgerow',
               [CONDITION]: 'Poor',
               'Proposed Hedge Type': 'Native hedgerow with trees',
@@ -1067,7 +1070,7 @@ describe('extractHabitatData — post-intervention reads Proposed columns (varia
         watercourses: [
           feature(
             {
-              [PARCEL_REF]: 'W1',
+              [HABITAT_REF]: 'W1',
               [RIVER_TYPE]: 'Ditches',
               [CONDITION]: 'Poor',
               'Baseline Encroachment into Watercourse': 'High',
@@ -1102,7 +1105,7 @@ describe('extractHabitatData — post-intervention reads Proposed columns (varia
       redline: [],
       areas: [
         feature({
-          [PARCEL_REF]: 'P1',
+          [HABITAT_REF]: 'P1',
           'Baseline Broad Habitat Type': 'Grassland',
           [HABITAT_TYPE]: 'Lowland meadows',
           [CONDITION]: 'Good',
@@ -1132,9 +1135,9 @@ describe('extractHabitatData — Habitat Ref clean-up (BMD-1058)', () => {
     const long = 'L'.repeat(99)
     const layers = {
       redline: [],
-      areas: [feature({ [PARCEL_REF]: '  H001  ' })],
-      hedgerows: [feature({ [PARCEL_REF]: long }, SAMPLE_LINESTRING)],
-      watercourses: [feature({ [PARCEL_REF]: '\tR001' }, SAMPLE_LINESTRING)],
+      areas: [feature({ [HABITAT_REF]: '  H001  ' })],
+      hedgerows: [feature({ [HABITAT_REF]: long }, SAMPLE_LINESTRING)],
+      watercourses: [feature({ [HABITAT_REF]: '\tR001' }, SAMPLE_LINESTRING)],
       trees: [
         feature(
           { 'Habitat Ref': '  T001  ' },
@@ -1173,7 +1176,7 @@ describe('extractHabitatData — vertical area habitats', () => {
       {
         redline: [],
         areas: [
-          { ...feature({ [PARCEL_REF]: 'P1' }), featureId: FEAT_ID_AREA }
+          { ...feature({ [HABITAT_REF]: 'P1' }), featureId: FEAT_ID_AREA }
         ],
         hedgerows: [],
         watercourses: [],
@@ -1181,7 +1184,7 @@ describe('extractHabitatData — vertical area habitats', () => {
           {
             ...feature(
               {
-                [PARCEL_REF]: 'V001',
+                [HABITAT_REF]: 'V001',
                 'Baseline Broad Habitat Type': 'Urban',
                 [HABITAT_TYPE]: 'Facade-bound green wall',
                 [CONDITION]: 'Poor',
@@ -1257,18 +1260,18 @@ describe('extractHabitatData — baseline strategic significance (BMD-1086)', ()
       const significance = { 'Baseline Strategic Significance': value }
       const out = extractHabitatData({
         redline: [],
-        areas: [feature({ [PARCEL_REF]: 'H1', ...significance })],
+        areas: [feature({ [HABITAT_REF]: 'H1', ...significance })],
         hedgerows: [
-          feature({ [PARCEL_REF]: 'HG1', ...significance }, SAMPLE_LINESTRING)
+          feature({ [HABITAT_REF]: 'HG1', ...significance }, SAMPLE_LINESTRING)
         ],
         watercourses: [
-          feature({ [PARCEL_REF]: 'W1', ...significance }, SAMPLE_LINESTRING)
+          feature({ [HABITAT_REF]: 'W1', ...significance }, SAMPLE_LINESTRING)
         ],
         trees: [
           feature({ 'Habitat Ref': 'T1', ...significance }, SAMPLE_POINT)
         ],
         verticalHabitats: [
-          feature({ [PARCEL_REF]: 'V1', ...significance }, SAMPLE_LINESTRING)
+          feature({ [HABITAT_REF]: 'V1', ...significance }, SAMPLE_LINESTRING)
         ]
       })
 

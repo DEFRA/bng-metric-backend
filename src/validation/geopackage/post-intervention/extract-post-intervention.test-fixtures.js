@@ -2,7 +2,7 @@ export const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export const BNG_SRID = 27700
-export const PARCEL_REF = 'Habitat Ref'
+export const HABITAT_REF = 'Habitat Ref'
 
 export const HABITAT_SQM = 5000
 export const HEDGEROW_M = 120

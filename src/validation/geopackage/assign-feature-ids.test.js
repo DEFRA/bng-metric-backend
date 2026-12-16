@@ -14,9 +14,9 @@ const STORED_ID = '11111111-1111-4111-8111-111111111111'
 const STORED_ID_2 = '22222222-2222-4222-8222-222222222222'
 const STORED_RED_LINE_ID = '33333333-3333-4333-8333-333333333333'
 
-const areaFeature = (parcelRef) => ({
+const areaFeature = (habitatRef) => ({
   nativeGeometry: { type: 'Polygon' },
-  properties: { 'Habitat Ref': parcelRef }
+  properties: { 'Habitat Ref': habitatRef }
 })
 
 describe('assignFeatureIds', () => {
@@ -243,8 +243,8 @@ describe('assignFeatureIds — a BNG Service template feature’s own uuid', () 
   const FILE_UUID_2 = '55555555-5555-4555-8555-555555555555'
   const STORED_ID_2 = '22222222-2222-4222-8222-222222222222'
 
-  const templateFeature = (parcelRef, featureUuid) => ({
-    properties: { 'Habitat Ref': parcelRef, feature_uuid: featureUuid }
+  const templateFeature = (habitatRef, featureUuid) => ({
+    properties: { 'Habitat Ref': habitatRef, feature_uuid: featureUuid }
   })
   const storedFor = (...entries) =>
     new Map(entries.map(([uuid, id]) => [featureUuidLookupKey(uuid), id]))
