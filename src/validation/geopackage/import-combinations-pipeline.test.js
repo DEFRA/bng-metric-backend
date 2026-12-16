@@ -27,6 +27,7 @@ function row(retention = 'Created', overrides = {}) {
     properties: {
       parent_uuid: PARENT_UUID,
       'Habitat Ref': 'P1',
+      'Irreplaceable Habitat': 'No',
       'Retention Category': retention,
       'Baseline Broad Habitat Type': 'Grassland',
       'Baseline Habitat Type': 'Modified grassland',

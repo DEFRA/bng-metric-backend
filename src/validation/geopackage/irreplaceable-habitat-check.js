@@ -58,17 +58,12 @@ const LAYERS = [
 
 /**
  * Whether a feature makes the file refused: it is marked "Yes", or it could
- * be irreplaceable and is not marked "No". Undefined for a file with no
- * Irreplaceable Habitat column, as a legacy file has none.
+ * be irreplaceable and is not marked "No".
  */
 function isRefused(properties, mayBeIrreplaceable) {
-  const notIrreplaceable = markedNotIrreplaceable(properties)
-  if (notIrreplaceable === undefined) {
-    return undefined
-  }
   return (
-    irreplaceableFromProps(properties) === true ||
-    (!notIrreplaceable && mayBeIrreplaceable(properties))
+    irreplaceableFromProps(properties) ||
+    (!markedNotIrreplaceable(properties) && mayBeIrreplaceable(properties))
   )
 }
 
@@ -105,8 +100,7 @@ function labelOf(sample) {
  * or when it is a habitat the template lets be irreplaceable, such as a
  * woodland or any tree, and it does not say "No": a blank cell is not taken
  * as "No" for these. Run on each stage's tables, so a habitat at either stage
- * refuses the file. A legacy file, which has no such column, is never refused
- * by it.
+ * refuses the file.
  *
  * @param {object} layers Output of readGeoPackage
  * @returns {{ code: string, message: string, details: { count: number, sample: object[] } }|null}

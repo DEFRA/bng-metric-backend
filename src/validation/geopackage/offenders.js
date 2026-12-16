@@ -25,8 +25,9 @@ export function hasInvalidUtf8Text(text) {
 
 /**
  * Where an offending feature sits, for the dropout page. A BNG Service
- * template file names its table; a legacy file names the layer. `fid` is
- * included when the row has one.
+ * template file's check names its table; a check given no table, such as
+ * refuse-incomplete-baselines.js, names the layer. `fid` is included when
+ * the row has one.
  *
  * @param {string} layer
  * @param {object} feature

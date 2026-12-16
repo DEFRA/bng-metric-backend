@@ -168,14 +168,6 @@ describe('checkIrreplaceableHabitats', () => {
     }
   )
 
-  it('accepts a legacy file with trees, which has no Irreplaceable Habitat column', () => {
-    expect(
-      checkIrreplaceableHabitats({
-        trees: [{ properties: { fid: 1, 'Habitat Ref': 'T001' } }]
-      })
-    ).toBeNull()
-  })
-
   it('refuses habitats and trees in one error', () => {
     const error = checkIrreplaceableHabitats(
       layers(
@@ -189,14 +181,6 @@ describe('checkIrreplaceableHabitats', () => {
     expect(error.message).toMatch(
       /Area Habitats Post-Intervention Habitat Ref H001, Individual Trees Baseline Habitat Ref T001$/
     )
-  })
-
-  it('accepts a legacy file, which has no Irreplaceable Habitat column', () => {
-    expect(
-      checkIrreplaceableHabitats({
-        areas: [{ properties: { fid: 1, 'Baseline Habitat Type': WOODLAND } }]
-      })
-    ).toBeNull()
   })
 
   it('accepts a file with no habitats', () => {

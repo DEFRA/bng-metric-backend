@@ -19,19 +19,16 @@ describe('irreplaceableFromProps', () => {
   ])('reads %j as %s', (value, expected) => {
     expect(irreplaceableFromProps({ [COLUMN]: value })).toBe(expected)
   })
-
-  it('is undefined for a file with no such column, as a legacy file has none', () => {
-    expect(irreplaceableFromProps({ 'Habitat Ref': 'H001' })).toBeUndefined()
-    expect(irreplaceableFromProps(undefined)).toBeUndefined()
-  })
 })
 
 describe('irreplaceableField', () => {
-  it('gives the status to spread onto a feature, or nothing', () => {
+  it('gives the status to spread onto a feature', () => {
     expect(irreplaceableField({ [COLUMN]: 'Yes' })).toEqual({
       irreplaceable: true
     })
-    expect(irreplaceableField({})).toEqual({})
+    expect(irreplaceableField({ [COLUMN]: null })).toEqual({
+      irreplaceable: false
+    })
   })
 })
 
@@ -50,8 +47,4 @@ describe('markedNotIrreplaceable', () => {
       )
     }
   )
-
-  it('is undefined for a file with no Irreplaceable Habitat column', () => {
-    expect(markedNotIrreplaceable({ fid: 1 })).toBeUndefined()
-  })
 })
