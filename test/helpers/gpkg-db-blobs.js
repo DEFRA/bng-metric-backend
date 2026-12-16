@@ -4,11 +4,7 @@ import {
   EPSG_BNG,
   GPKG_MAGIC_BYTE_G,
   GPKG_MAGIC_BYTE_P,
-  GPKG_FLAGS_BYTE_INDEX,
-  WKB_MIN_BYTES,
-  WKB_POLYGON,
-  WKB_LINE_STRING,
-  WKB_POINT
+  GPKG_FLAGS_BYTE_INDEX
 } from '../../src/validation/geopackage/geopackage-constants.js'
 
 import {
@@ -21,37 +17,6 @@ import {
   TEST_QUARTER_EASTING,
   TEST_QUARTER_NORTHING
 } from './gpkg-db-fixtures.js'
-
-export function makeGpkgBlob(wkbType) {
-  return makeGpkgBlobWithSrid(wkbType, 0, true)
-}
-
-export function makeGpkgBlobWithSrid(
-  wkbType,
-  srsId,
-  littleEndianWkbAndSrs = true
-) {
-  const flags = littleEndianWkbAndSrs ? 0x01 : 0x00
-  const header = Buffer.alloc(8)
-  header[0] = GPKG_MAGIC_BYTE_G
-  header[1] = GPKG_MAGIC_BYTE_P
-  header[2] = 0x00
-  header[GPKG_FLAGS_BYTE_INDEX] = flags
-  if (littleEndianWkbAndSrs) {
-    header.writeInt32LE(srsId, 4)
-  } else {
-    header.writeInt32BE(srsId, 4)
-  }
-  const wkb = Buffer.allocUnsafe(WKB_MIN_BYTES)
-  if (littleEndianWkbAndSrs) {
-    wkb.writeUInt8(1, 0)
-    wkb.writeUInt32LE(wkbType, 1)
-  } else {
-    wkb.writeUInt8(0, 0)
-    wkb.writeUInt32BE(wkbType, 1)
-  }
-  return Buffer.concat([header, wkb])
-}
 
 export function wrapGpkgWkb(
   wkbBuffer,
@@ -99,15 +64,5 @@ export function readTestPointWkb() {
   return new wkx.Point(TEST_QUARTER_EASTING, TEST_QUARTER_NORTHING).toWkb()
 }
 
-export const makePolygon = () => makeGpkgBlob(WKB_POLYGON)
-export const makeLineString = () => makeGpkgBlob(WKB_LINE_STRING)
-export const makePoint = () => makeGpkgBlob(WKB_POINT)
-
-export const makeCorruptBlob = () =>
-  Buffer.from([GPKG_MAGIC_BYTE_G, GPKG_MAGIC_BYTE_P])
-
 export const makeInvalidEnvelopeBlob = () =>
   Buffer.from([GPKG_MAGIC_BYTE_G, GPKG_MAGIC_BYTE_P, 0x00, 0x0a, 0x00, 0x00, 0x00, 0x00]) // prettier-ignore
-
-export const makeTruncatedEnvelopeBlob = () =>
-  Buffer.from([GPKG_MAGIC_BYTE_G, GPKG_MAGIC_BYTE_P, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00]) // prettier-ignore
