@@ -29,7 +29,7 @@ function pushNeitherTableParsesIntegerSrs(
     withVariant(
       makeError(
         ERROR_CODES.GPKG_BASELINE_SRS_ID,
-        `Layer "${actualTable}" baseline mismatch: expected srs_id ${layerDef.srsId} but could not read a valid integer srs_id from gpkg_contents (${formatSrsIdForError(contentMeta?.srs_id)}) nor gpkg_geometry_columns (${formatSrsIdForError(geomRow.geom_srs_raw)})`,
+        `Layer "${actualTable}" does not match the BNG Service template: expected srs_id ${layerDef.srsId} but could not read a valid integer srs_id from gpkg_contents (${formatSrsIdForError(contentMeta?.srs_id)}) nor gpkg_geometry_columns (${formatSrsIdForError(geomRow.geom_srs_raw)})`,
         {
           layer: actualTable,
           expectedSrsId: layerDef.srsId,
@@ -65,7 +65,7 @@ function pushExpectedSrsIdMismatch(layerDef, actualTable, unified, errors) {
   errors.push(
     makeError(
       ERROR_CODES.GPKG_BASELINE_SRS_ID,
-      `Layer "${actualTable}" baseline mismatch: expected srs_id ${layerDef.srsId} but GeoPackage srs_id is ${unified}`,
+      `Layer "${actualTable}" does not match the BNG Service template: expected srs_id ${layerDef.srsId} but GeoPackage srs_id is ${unified}`,
       { layer: actualTable, expectedSrsId: layerDef.srsId, foundSrsId: unified }
     )
   )
@@ -90,7 +90,7 @@ function compareBaselineLayerSrsWhenGeomMissing(
     withVariant(
       makeError(
         ERROR_CODES.GPKG_BASELINE_SRS_ID,
-        `Layer "${actualTable}" baseline mismatch: expected srs_id ${layerDef.srsId} but gpkg_contents has ${formatSrsIdForError(contentMeta?.srs_id)}`,
+        `Layer "${actualTable}" does not match the BNG Service template: expected srs_id ${layerDef.srsId} but gpkg_contents has ${formatSrsIdForError(contentMeta?.srs_id)}`,
         {
           layer: actualTable,
           expectedSrsId: layerDef.srsId,

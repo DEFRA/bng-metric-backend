@@ -207,7 +207,7 @@ function fallbackTypeLabel(head) {
 }
 
 /**
- * User-facing type category for SQLite baseline mismatch strings.
+ * User-facing type category for SQLite column type mismatch strings.
  * @param {unknown} value
  */
 export function sqliteTypeFriendlyCategoryLabel(value) {
@@ -259,7 +259,7 @@ export function classifyActualSqliteType(actualTypeRaw) {
  * @param {string} actualTable
  * @param {string} columnName
  * @param {unknown} actualTypeRaw pragma `type`
- * @param {string} expectedSchemaSqlite sqliteType from baseline template
+ * @param {string} expectedSchemaSqlite sqliteType from the template
  */
 export function formatColumnSQLiteTypeMismatchMessage(
   actualTable,
@@ -270,7 +270,7 @@ export function formatColumnSQLiteTypeMismatchMessage(
   const expectedLabel = sqliteTypeFriendlyCategoryLabel(expectedSchemaSqlite)
   const actual = classifyActualSqliteType(actualTypeRaw)
   if (actual.kind === 'undeclared') {
-    return `Layer "${actualTable}" baseline mismatch: column "${columnName}" has no SQLite column type declared but ${expectedLabel} was expected`
+    return `Layer "${actualTable}" does not match the BNG Service template: column "${columnName}" has no SQLite column type declared but ${expectedLabel} was expected`
   }
 
   const article = indefiniteArticleDeterminer(actual.label)
@@ -279,7 +279,7 @@ export function formatColumnSQLiteTypeMismatchMessage(
       ? `${article} ${actual.label} data type`
       : `${article} ${actual.label}`
 
-  return `Layer "${actualTable}" baseline mismatch: column "${columnName}" has ${actualFragment} but ${expectedLabel} was expected`
+  return `Layer "${actualTable}" does not match the BNG Service template: column "${columnName}" has ${actualFragment} but ${expectedLabel} was expected`
 }
 
 /**
@@ -290,7 +290,7 @@ export function formatColumnSQLiteTypeMismatchMessage(
  * @param {string} actualTable
  * @param {string} columnName
  * @param {unknown} actualTypeRaw pragma `type`
- * @param {string} expectedSchemaSqlite sqliteType from baseline template
+ * @param {string} expectedSchemaSqlite sqliteType from the template
  */
 export function columnSQLiteTypeMismatchDetails(
   actualTable,

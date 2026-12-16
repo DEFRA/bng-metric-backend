@@ -233,7 +233,7 @@ describe('compareDefinedColumnsToSchema (wording — affinity labels)', () => {
       pragmaType: 'MEDIUMINT',
       templateType: 'TEXT(99)',
       expected:
-        'Layer "Habitats" baseline mismatch: column "Baseline Condition" has an Integer data type but Text was expected'
+        'Layer "Habitats" does not match the BNG Service template: column "Baseline Condition" has an Integer data type but Text was expected'
     },
     {
       title: 'BOOLEAN vs TEXT',
@@ -242,7 +242,7 @@ describe('compareDefinedColumnsToSchema (wording — affinity labels)', () => {
       pragmaType: 'BOOLEAN',
       templateType: 'TEXT(99)',
       expected:
-        'Layer "Habitats" baseline mismatch: column "Baseline Distinctiveness" has a Boolean data type but Text was expected'
+        'Layer "Habitats" does not match the BNG Service template: column "Baseline Distinctiveness" has a Boolean data type but Text was expected'
     }
   ])('$title', ({ column, mapKey, pragmaType, templateType, expected }) => {
     const layer = {
@@ -269,7 +269,7 @@ describe('compareDefinedColumnsToSchema (unknown and custom template tokens)', (
     const e = firstSqliteTypeMismatch(runCompareColumns(layer, 'T', map))
     expect(e).toBeDefined()
     expect(e.message).toBe(
-      `Layer "T" baseline mismatch: column "x" has a Text data type but unknown was expected`
+      `Layer "T" does not match the BNG Service template: column "x" has a Text data type but unknown was expected`
     )
   })
 
@@ -281,7 +281,7 @@ describe('compareDefinedColumnsToSchema (unknown and custom template tokens)', (
     const e = firstSqliteTypeMismatch(runCompareColumns(layer, 'T', map))
     expect(e).toBeDefined()
     expect(e.message).toContain(
-      'Layer "T" baseline mismatch: column "c" has an Integer data type but Custom kind name was expected'
+      'Layer "T" does not match the BNG Service template: column "c" has an Integer data type but Custom kind name was expected'
     )
   })
 })

@@ -1,12 +1,6 @@
 import { FORMAT_BNG_SERVICE, RED_LINE_BOUNDARY } from 'bng-library/bng-service'
 
-import {
-  ERROR_CODES,
-  ERROR_CODE_DETAILS,
-  TEMPLATE_VARIANT,
-  makeError,
-  withVariant
-} from '../errors.js'
+import { ERROR_CODES, makeError } from '../errors.js'
 import {
   checkGeoPackageIdentity,
   checkRequiredLayersFromSchema,
@@ -40,43 +34,6 @@ const LEGACY_ONLY_TABLES = Object.freeze(['habitats'])
 
 const LEGACY_TEMPLATE_MESSAGE =
   'This file is in the legacy Natural England template. The service now takes the BNG Service template: convert the file with the QGIS plugin, then upload it again.'
-
-/**
- * The structural comparison calls the template it compares against the
- * "baseline" template. That word means a stage in this one, so its messages
- * are put in this template's terms. The codes are unchanged.
- */
-const TEMPLATE_WORDING = [
-  [' baseline mismatch:', ' does not match the BNG Service template:'],
-  [
-    ' — not listed in baseline template schema',
-    ' — not a table of the BNG Service template'
-  ]
-]
-
-/**
- * Whether the code's shared check is worded in this template's terms
- * (ERROR_CODE_DETAILS), so its error names the bng-service variant. Decided
- * by the code, not by whether the message changed: the message holds names
- * from the file.
- */
-function hasTemplateWording(error) {
-  return (
-    ERROR_CODE_DETAILS[error.code]?.variants?.includes(TEMPLATE_VARIANT) &&
-    !error.details?.variants?.includes(TEMPLATE_VARIANT)
-  )
-}
-
-function inTemplateTerms(error) {
-  let message = error.message
-  for (const [shared, template] of TEMPLATE_WORDING) {
-    message = message.replaceAll(shared, template)
-  }
-  const reworded = { ...error, message }
-  return hasTemplateWording(error)
-    ? withVariant(reworded, TEMPLATE_VARIANT)
-    : reworded
-}
 
 function isLegacyTemplate(db) {
   const tables = getFeatureLayerNames(db)
@@ -120,8 +77,7 @@ function checkRedLineBoundaryGeometry(db, errors) {
     errors.push(
       makeError(
         ERROR_CODES.GPKG_RLB_NO_GEOMETRY_COLUMN,
-        `The ${RED_LINE_BOUNDARY} table has no geometry column`,
-        { variants: [TEMPLATE_VARIANT] }
+        `The ${RED_LINE_BOUNDARY} table has no geometry column`
       )
     )
   }
@@ -197,7 +153,7 @@ function checkStructure(db, schema) {
   if (tables.has(RED_LINE_BOUNDARY.toLowerCase())) {
     checkRedLineBoundaryGeometry(db, errors)
   }
-  return errors.map(inTemplateTerms)
+  return errors
 }
 
 /**

@@ -227,8 +227,7 @@ describe('validateServiceTemplateGpkgFile', () => {
           message: `Layer "${AREA_BASELINE}" does not match the BNG Service template: missing column "Baseline Condition"`,
           details: {
             layer: AREA_BASELINE,
-            column: 'Baseline Condition',
-            variants: ['bng-service']
+            column: 'Baseline Condition'
           }
         }
       ])
@@ -244,12 +243,12 @@ describe('validateServiceTemplateGpkgFile', () => {
 
     test.each([
       ['TEXT', { actualType: 'Text' }],
-      ['', { variants: ['undeclared', 'bng-service'] }],
+      ['', { variants: ['undeclared'] }],
       [
         'POINT',
         {
           actualType: 'Point geometry',
-          variants: ['not-scalar', 'bng-service']
+          variants: ['not-scalar']
         }
       ]
     ])(
@@ -270,7 +269,6 @@ describe('validateServiceTemplateGpkgFile', () => {
           layer: AREA_BASELINE,
           column: 'Area',
           expectedType: AREA_EXPECTED_TYPE,
-          variants: ['bng-service'],
           ...wording
         })
         result.errors.forEach(expectDeclaredDetails)
@@ -295,8 +293,7 @@ describe('validateServiceTemplateGpkgFile', () => {
         expect(result.errors[0].details).toEqual({
           layer: table,
           expected: expect.any(String),
-          found: geometryType,
-          variants: ['bng-service']
+          found: geometryType
         })
         result.errors.forEach(expectDeclaredDetails)
       }
@@ -307,8 +304,7 @@ describe('validateServiceTemplateGpkgFile', () => {
 
       expect(codes(result)).toEqual([ERROR_CODES.GPKG_BASELINE_SRS_ID])
       expect(result.errors[0].details).toMatchObject({
-        layer: RED_LINE_BOUNDARY,
-        variants: expect.arrayContaining(['bng-service'])
+        layer: RED_LINE_BOUNDARY
       })
       expectDeclaredDetails(result.errors[0])
     })
@@ -336,8 +332,7 @@ describe('validateServiceTemplateGpkgFile', () => {
       const result = await gate({ unregisteredGeometry: [RED_LINE_BOUNDARY] })
 
       expect(codes(result)).toEqual([ERROR_CODES.GPKG_RLB_NO_GEOMETRY_COLUMN])
-      expect(result.errors[0].details).toEqual({ variants: ['bng-service'] })
-      expectDeclaredDetails(result.errors[0])
+      expect(result.errors[0].details).toBeUndefined()
     })
 
     test('refuses another habitat table with no geometry column', async () => {
@@ -346,10 +341,7 @@ describe('validateServiceTemplateGpkgFile', () => {
       expect(codes(result)).toEqual([
         ERROR_CODES.GPKG_BASELINE_GEOMETRY_REGISTRATION_MISSING
       ])
-      expect(result.errors[0].details).toEqual({
-        layer: AREA_BASELINE,
-        variants: ['bng-service']
-      })
+      expect(result.errors[0].details).toEqual({ layer: AREA_BASELINE })
       expectDeclaredDetails(result.errors[0])
     })
 
@@ -361,7 +353,7 @@ describe('validateServiceTemplateGpkgFile', () => {
           code: ERROR_CODES.GPKG_UNEXPECTED_FEATURE_LAYER,
           message:
             'Unexpected feature layer "Ponds" — not a table of the BNG Service template',
-          details: { layer: 'Ponds', variants: ['bng-service'] }
+          details: { layer: 'Ponds' }
         }
       ])
     })
@@ -379,10 +371,9 @@ describe('validateServiceTemplateGpkgFile', () => {
       }
     })
 
-    // The gate rewords the shared comparison's messages by matching their
-    // legacy text (TEMPLATE_WORDING). If that text changes, the rewording
-    // quietly stops: so every message the comparison gives, for each kind of
-    // flaw, must be in this template's terms and keep no legacy wording.
+    // The structural comparison words its messages in this template's terms:
+    // every message it gives, for each kind of flaw, names the BNG Service
+    // template and keeps none of the legacy template's wording.
     test.each([
       ['a missing column', { dropColumns: { [AREA_BASELINE]: ['Area'] } }],
       [
