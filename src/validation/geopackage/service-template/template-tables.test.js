@@ -11,10 +11,7 @@ import {
   populatedBaselineRows,
   populatedPostInterventionRows
 } from '../../../../test/helpers/service-template-gpkg.js'
-import {
-  fullReadBuffer,
-  withTempGpkgFile
-} from '../../../../test/helpers/gpkg.js'
+import { withTempGpkgFile } from '../../../../test/helpers/gpkg.js'
 
 const BASELINE_SOURCE = templateReadSource('1.0', STAGE_BASELINE)
 
@@ -63,7 +60,7 @@ describe('reading a BNG Service template file', () => {
     )
   })
 
-  test('reads a tree under the names the pipeline reads, and no IGGIs', async () => {
+  test('reads a tree under the names the pipeline reads, and no IGGI layer', async () => {
     const layers = await read({ rows: populatedBaselineRows() })
 
     expect(layers.trees[0].properties).toEqual({
@@ -78,7 +75,7 @@ describe('reading a BNG Service template file', () => {
       Comment: null,
       feature_uuid: '3b1f6c2a-8d4e-5f70-9a1b-2c3d4e5f6a7b'
     })
-    expect(layers.iggis).toEqual([])
+    expect(layers).not.toHaveProperty('iggis')
   })
 
   test('carries a habitat’s columns under the names the pipeline reads, and drops those it does not', async () => {
@@ -232,15 +229,6 @@ describe('reading a BNG Service template file', () => {
 
     expect(layers.missingLayers).toEqual(['hedgerows'])
     expect(layers.hedgerows).toEqual([])
-  })
-
-  test('leaves a legacy read as it was', async () => {
-    const layers = await withTempGpkgFile(fullReadBuffer(), (filePath) =>
-      readGeoPackage(filePath, FEATURE_READ_MODE.properties)
-    )
-
-    expect(layers.areas).toHaveLength(1)
-    expect(layers).not.toHaveProperty('layerTables')
   })
 })
 

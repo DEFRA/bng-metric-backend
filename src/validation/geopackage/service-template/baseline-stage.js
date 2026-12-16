@@ -22,9 +22,8 @@ import { FEATURE_READ_MODE } from '../read-feature-tables.js'
 
 /**
  * Check the Baseline tables: the geometry checks in a worker, then the
- * baseline data-quality checks over `loadBaselineLayers()`. Null when the
- * upload has no Baseline tables to check: a legacy file, or the baseline
- * endpoint, which reads them as its own stage.
+ * baseline data-quality checks over `loadBaselineLayers()`. Null at the
+ * baseline endpoint, which reads the Baseline tables as its own stage.
  *
  * @param {object} upload the route's context for the upload
  * @param {string} upload.filePath

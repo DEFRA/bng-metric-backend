@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  buildBaselineLinearLengthByRef,
+  buildBaselineLinearLengthById,
   linearLengthKmFromSizeMetres,
   lookupBaselineLinearLength,
   withEnhancedWatercourseShares
-} from './linear-baseline-length-by-ref.js'
+} from './linear-baseline-length-by-parent.js'
 
 describe('linearLengthKmFromSizeMetres', () => {
   it('converts sizeMetres to kilometres without rounding', () => {
@@ -14,62 +14,16 @@ describe('linearLengthKmFromSizeMetres', () => {
   })
 })
 
-describe('buildBaselineLinearLengthByRef', () => {
-  it('includes hedgerows and watercourses keyed by parcel ref', () => {
-    const map = buildBaselineLinearLengthByRef(
-      [{ ref: 'H1', sizeMetres: 1000 }],
-      [{ ref: 'R1', sizeMetres: 2000 }]
+describe('buildBaselineLinearLengthById', () => {
+  it('includes hedgerows and watercourses keyed by featureId', () => {
+    const map = buildBaselineLinearLengthById(
+      [{ featureId: 'h-1', ref: 'H1', sizeMetres: 1000 }],
+      [{ featureId: 'r-1', ref: 'R1', sizeMetres: 2000 }]
     )
 
-    expect(map.get('H1')).toBe(1)
-    expect(map.get('R1')).toBe(2)
-  })
-})
-
-describe('a baseline saved before references were cleaned (BMD-1058)', () => {
-  // The post-intervention ref is the cleaned one; the stored baseline ref is
-  // raw, as it was saved before references were trimmed and cut. A new ref
-  // over 99 characters is refused at upload (BMD-1175), but a stored project
-  // keeps the refs it was saved with, so they still match (REF_COMPARE_LENGTH).
-  it.each([
-    ['surrounded by spaces', ' H001 ', 'H001'],
-    ['a number', 12, '12'],
-    ['over 100 characters', `${'L'.repeat(120)}`, 'L'.repeat(100)]
-  ])(
-    'finds the length of a stored ref %s from the cleaned ref',
-    (_, storedRef, cleanedRef) => {
-      const map = buildBaselineLinearLengthByRef(
-        [{ ref: storedRef, sizeMetres: 1000 }],
-        []
-      )
-
-      expect(
-        lookupBaselineLinearLength({ ref: cleanedRef }, map, 'hedgerow')
-      ).toBe(1)
-    }
-  )
-
-  it('still finds a ref saved cleaned, looked up with an uncleaned one', () => {
-    const map = buildBaselineLinearLengthByRef(
-      [],
-      [{ ref: 'R1', sizeMetres: 2000 }]
-    )
-
-    expect(lookupBaselineLinearLength({ ref: ' R1' }, map, 'watercourse')).toBe(
-      2
-    )
-  })
-
-  it('leaves out a stored feature with a blank ref', () => {
-    const map = buildBaselineLinearLengthByRef(
-      [{ ref: '   ', sizeMetres: 1000 }],
-      []
-    )
-
-    expect(map.size).toBe(0)
-    expect(() =>
-      lookupBaselineLinearLength({ ref: '   ' }, map, 'hedgerow')
-    ).toThrow(/no baseline hedgerow found/)
+    expect(map.get('h-1')).toBe(1)
+    expect(map.get('r-1')).toBe(2)
+    expect(map.has('H1')).toBe(false)
   })
 })
 
@@ -80,7 +34,7 @@ describe('lookupBaselineLinearLength', () => {
     ).toThrow(/no baseline data was provided/)
   })
 
-  it('throws when the ref is absent from the map', () => {
+  it('throws when the feature names no parent in the map', () => {
     expect(() =>
       lookupBaselineLinearLength({ ref: 'R1' }, new Map(), 'watercourse')
     ).toThrow(/no baseline watercourse found/)
@@ -90,7 +44,7 @@ describe('lookupBaselineLinearLength', () => {
 describe('a BNG Service template feature, linked to its parent (BMD-1083)', () => {
   const HEDGE_ID = '6d5f2c1e-8f43-4a8e-9b51-2a3c4d5e6f70'
   const RIVER_ID = '7e6a3d2f-9a54-4b9f-8c62-3b4d5e6f7081'
-  const lengths = buildBaselineLinearLengthByRef(
+  const lengths = buildBaselineLinearLengthById(
     [{ ref: 'HG005', featureId: HEDGE_ID, sizeMetres: 1000 }],
     [{ ref: 'R001', featureId: RIVER_ID, sizeMetres: 2000 }]
   )
@@ -132,27 +86,9 @@ describe('a BNG Service template feature, linked to its parent (BMD-1083)', () =
   })
 })
 
-describe('lookupBaselineLinearLength with an explicit null parent (BMD-1046)', () => {
-  it('does not fall back to the ref, which no longer names its baseline', () => {
-    const map = buildBaselineLinearLengthByRef([
-      { featureId: 'h1', ref: 'R1', sizeMetres: 90 }
-    ])
-    expect(() =>
-      lookupBaselineLinearLength(
-        { ref: 'R1', parentFeatureId: null },
-        map,
-        'hedgerow'
-      )
-    ).toThrow(/Cannot calculate Enhanced hedgerow units/)
-    expect(lookupBaselineLinearLength({ ref: 'R1' }, map, 'hedgerow')).toBe(
-      0.09
-    )
-  })
-})
-
 describe('withEnhancedWatercourseShares (BMD-1212)', () => {
   const RIVER_ID = '7e6a3d2f-9a54-4b9f-8c62-3b4d5e6f7081'
-  const lengths = buildBaselineLinearLengthByRef(
+  const lengths = buildBaselineLinearLengthById(
     [],
     [{ ref: 'R001', featureId: RIVER_ID, sizeMetres: 100 }]
   )
@@ -215,30 +151,10 @@ describe('withEnhancedWatercourseShares (BMD-1212)', () => {
     expect(() => priced(enhanced, shares)).toThrow(/none is left to enhance/)
   })
 
-  it('leaves a legacy watercourse, priced by its ref, as it was', () => {
-    const legacy = {
-      ref: 'R001',
-      retentionCategory: 'Enhanced',
-      sizeMetres: 130
-    }
-    const shares = withEnhancedWatercourseShares(lengths, [
-      { ref: 'R001', retentionCategory: 'Retained', sizeMetres: 40 },
-      legacy
-    ])
-
-    expect(priced(legacy, shares)).toBe(0.1)
-  })
-
   it('does not change the lengths it was given', () => {
     const enhanced = part('Enhanced', 90)
     withEnhancedWatercourseShares(lengths, [part('Retained', 40), enhanced])
 
     expect(priced(enhanced, lengths)).toBe(0.1)
-  })
-
-  it('passes through lengths with no feature ids, as a legacy caller builds', () => {
-    const plain = new Map([['R1', 1]])
-
-    expect(withEnhancedWatercourseShares(plain, [])).toBe(plain)
   })
 })

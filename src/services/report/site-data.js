@@ -31,7 +31,6 @@ import {
   RETENTION_RETAINED,
   normaliseRetentionCategory
 } from '../../utilities/enrichment/post-intervention/retention-category.js'
-import { treeCountOrDefault } from '../../validation/geopackage/tree-sizes.js'
 
 /** Which side of the project a feature belongs to, as `readProjectGeometry` spells it. */
 const SIDE = Object.freeze({
@@ -41,6 +40,9 @@ const SIDE = Object.freeze({
 
 /** The layer whose points are individual trees, as `GEOMETRY_LAYERS` names it. */
 const TREE_LAYER = 'trees'
+
+/** Each tree point is one tree. */
+const ONE_TREE = 1
 
 /**
  * The post-intervention document nests the values a parcel will have after the
@@ -169,17 +171,14 @@ function scores(feature, proposed) {
  * Size is never taken from `proposed`: a parcel's area or length is a fact
  * about the ground, not something an intervention proposes.
  *
- * A tree point's size is its size class's area times the number of trees it
- * stands for: its Count in the legacy template, one in the BNG Service
- * template, which has no Count. A blank Count is one tree, as the import
- * prices it (`treeCountOrDefault`) and the tree details screens show it.
+ * A tree point stands for one tree, and its size is its size class's area.
  * Every other layer has no count.
  */
 function sizes(feature, layer) {
   return {
     sizeSquareMetres: numberOrNull(feature.sizeSquareMetres),
     sizeMetres: numberOrNull(feature.sizeMetres),
-    treeCount: layer === TREE_LAYER ? treeCountOrDefault(feature.count) : null
+    treeCount: layer === TREE_LAYER ? ONE_TREE : null
   }
 }
 
@@ -201,10 +200,7 @@ function intervention(feature, proposed) {
 /** Recorded against the parcel in the GeoPackage rather than calculated. */
 function recorded(feature) {
   return {
-    spatialRiskCategory: feature.spatialRiskCategory ?? null,
     status: feature.status ?? null,
-    surveyDate: feature.surveyDate ?? null,
-    surveyDetails: feature.surveyDetails ?? null,
     comment: feature.comment ?? null
   }
 }

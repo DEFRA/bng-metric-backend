@@ -182,12 +182,12 @@ describe('BMD-1059 imported attributes', () => {
     expect(attributes).toEqual(original)
   })
 
-  it('preserves numbered condition and encroachment label support', () => {
+  it("trims a condition and reads the template's encroachment labels", () => {
     const attributes = {
       ...watercourse(),
-      condition: '3. Good',
-      watercourseEncroachment: '2. Minor',
-      riparianEncroachment: '3. Minor/ No Encroachment'
+      condition: ' Good ',
+      watercourseEncroachment: 'Minor',
+      riparianEncroachment: 'Minor/ No Encroachment'
     }
     normaliseImportedAttributes(attributes, 'watercourses')
     expect(attributes).toMatchObject({

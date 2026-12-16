@@ -4,8 +4,6 @@ export const ERROR_CODES = Object.freeze({
   GPKG_MISSING_SYSTEM_TABLE: 'GPKG_MISSING_SYSTEM_TABLE',
   GPKG_MISSING_LAYER: 'GPKG_MISSING_LAYER',
   GPKG_RLB_NO_GEOMETRY_COLUMN: 'GPKG_RLB_NO_GEOMETRY_COLUMN',
-  GPKG_RLB_UNREADABLE_GEOMETRY: 'GPKG_RLB_UNREADABLE_GEOMETRY',
-  GPKG_RLB_NO_POLYGON: 'GPKG_RLB_NO_POLYGON',
   GPKG_RLB_TOO_MANY_POLYGONS: 'GPKG_RLB_TOO_MANY_POLYGONS',
   GPKG_UNEXPECTED_FEATURE_LAYER: 'GPKG_UNEXPECTED_FEATURE_LAYER',
   GPKG_BASELINE_CONTENTS_DATA_TYPE: 'GPKG_BASELINE_CONTENTS_DATA_TYPE',
@@ -22,23 +20,8 @@ export const ERROR_CODES = Object.freeze({
   GPKG_BASELINE_COLUMN_PRIMARY_KEY: 'GPKG_BASELINE_COLUMN_PRIMARY_KEY',
   GPKG_BASELINE_GEOMETRY_REGISTRATION_MISSING:
     'GPKG_BASELINE_GEOMETRY_REGISTRATION_MISSING',
-  /**
-   * More features than the synchronous validation pipeline can finish inside
-   * its timeout ladder. Sized by VALIDATION_MAX_FEATURE_COUNT.
-   */
-  GPKG_TOO_MANY_FEATURES: 'GPKG_TOO_MANY_FEATURES',
 
   NO_REDLINE: 'NO_REDLINE',
-  GPKG_HABITATS_NO_GEOMETRY_COLUMN: 'GPKG_HABITATS_NO_GEOMETRY_COLUMN',
-  GPKG_HABITATS_UNREADABLE_GEOMETRY: 'GPKG_HABITATS_UNREADABLE_GEOMETRY',
-  GPKG_HABITATS_WRONG_GEOMETRY_TYPE: 'GPKG_HABITATS_WRONG_GEOMETRY_TYPE',
-  GPKG_HEDGEROWS_UNREADABLE_GEOMETRY: 'GPKG_HEDGEROWS_UNREADABLE_GEOMETRY',
-  GPKG_HEDGEROWS_NO_LINESTRING_GEOMETRY:
-    'GPKG_HEDGEROWS_NO_LINESTRING_GEOMETRY',
-  GPKG_HEDGEROWS_WRONG_GEOMETRY_TYPE: 'GPKG_HEDGEROWS_WRONG_GEOMETRY_TYPE',
-  GPKG_RIVERS_UNREADABLE_GEOMETRY: 'GPKG_RIVERS_UNREADABLE_GEOMETRY',
-  GPKG_RIVERS_NO_LINESTRING_GEOMETRY: 'GPKG_RIVERS_NO_LINESTRING_GEOMETRY',
-  GPKG_RIVERS_WRONG_GEOMETRY_TYPE: 'GPKG_RIVERS_WRONG_GEOMETRY_TYPE',
   REDLINE_OUTSIDE_ENGLAND: 'REDLINE_OUTSIDE_ENGLAND',
   REDLINE_AREA_TOO_LARGE: 'REDLINE_AREA_TOO_LARGE',
   NO_HABITAT_AREAS: 'NO_HABITAT_AREAS',
@@ -50,7 +33,6 @@ export const ERROR_CODES = Object.freeze({
   AREA_PARCELS_OUTSIDE_REDLINE: 'AREA_PARCELS_OUTSIDE_REDLINE',
   HEDGEROWS_OUTSIDE_REDLINE: 'HEDGEROWS_OUTSIDE_REDLINE',
   WATERCOURSES_OUTSIDE_REDLINE: 'WATERCOURSES_OUTSIDE_REDLINE',
-  IGGIS_OUTSIDE_REDLINE: 'IGGIS_OUTSIDE_REDLINE',
   TREES_OUTSIDE_REDLINE: 'TREES_OUTSIDE_REDLINE',
   VERTICAL_HABITATS_OUTSIDE_REDLINE: 'VERTICAL_HABITATS_OUTSIDE_REDLINE',
   AREA_SUM_MISMATCH: 'AREA_SUM_MISMATCH',
@@ -69,7 +51,6 @@ export const ERROR_CODES = Object.freeze({
    * parcel, so the rename would merge two parcels' rows. Imports may still
    * repeat a reference (BMD-1058).
    */
-  HABITAT_REF_IN_USE: 'HABITAT_REF_IN_USE',
 
   /** An edit would leave an enhanced habitat that is not a valid enhancement of its baseline. */
   ENHANCEMENT_NOT_VALID: 'ENHANCEMENT_NOT_VALID',
@@ -92,11 +73,11 @@ export const ERROR_CODES = Object.freeze({
   HABITAT_DEGRADE_NOT_VALID: 'HABITAT_DEGRADE_NOT_VALID',
 
   /**
-   * An edit to a habitat saved before the service checked text limits and
-   * lists (BMD-1175): the habitat, or its post-intervention document, holds a
-   * value longer than its limit or outside its list. The edit is refused, not
-   * saved with the old value cut or cleared; uploading the file again, with
-   * the value corrected, updates it.
+   * An edit that sets a field to a value longer than its limit or outside
+   * its list (BMD-1175). Only a field the edit changes is checked: a stored
+   * value it leaves as it was is kept, even one the lists no longer offer.
+   * The page offers no such value, so only a stale page or a crafted request
+   * meets this; `fields` names the fields, as paths within the feature.
    */
   STORED_VALUE_NOT_ALLOWED: 'STORED_VALUE_NOT_ALLOWED',
 
@@ -138,13 +119,6 @@ export const ERROR_CODES = Object.freeze({
    * drop-out page.
    */
   TREE_NOT_ENHANCEABLE: 'TREE_NOT_ENHANCEABLE',
-
-  /**
-   * A tree point's "Count" is filled in but is not a whole number of trees
-   * (1 or more). The template declares the column an integer, so there is no
-   * right way to price 2.5 trees; the user corrects the file instead.
-   */
-  TREE_COUNT_NOT_WHOLE: 'TREE_COUNT_NOT_WHOLE',
 
   /**
    * One or more habitat comments hold characters that are not valid UTF-8.
@@ -209,26 +183,18 @@ export const ERROR_CODES = Object.freeze({
   SIZING_FAILED: 'SIZING_FAILED',
 
   /**
-   * The baseline derived from a post-intervention file has no area habitats.
-   * Persisting it would replace the stored baseline, including any feature
-   * edits, with an empty one. A file whose Baseline columns are blank or
-   * placeholders does this. For a BNG Service template file, whose baseline
-   * is read from its own tables, the message names the empty Area Habitats
-   * Baseline table instead; the code is the same, as the frontend's answer is.
+   * The Baseline tables of a file uploaded as baseline and post-intervention
+   * hold no area habitats. Persisting them would replace the stored baseline,
+   * including any feature edits, with an empty one. The baseline checks
+   * refuse an empty Area Habitats Baseline table first (NO_HABITAT_AREAS), so
+   * this is a backstop. Its message names the empty table (variant `read`).
    */
   NO_DERIVED_BASELINE_HABITATS: 'NO_DERIVED_BASELINE_HABITATS',
 
   /**
-   * A Retained or Enhanced row has no Baseline type. That habitat belongs in
-   * the derived baseline; dropping it would understate the baseline and
-   * overstate the net change, so the upload is rejected.
-   */
-  BASELINE_TYPE_MISSING: 'BASELINE_TYPE_MISSING',
-
-  /**
    * One or more post-intervention habitats, hedgerows, watercourses, trees or
    * vertical area habitats have no intervention type, or one that is not
-   * Retained, Created, Enhanced or Lost, whether or not the value is in a
+   * Retained, Created or Enhanced, whether or not the value is in a
    * drop-down list (BMD-847). The file is refused before it is priced, with
    * one error for them all; `details.sample` lists each one's layer, position,
    * fid and Habitat Ref. Without it the schema refused the file as
@@ -471,7 +437,6 @@ export const ERROR_SURFACES = Object.freeze({
 // when a habitat is edited on screen must be added, or the frontend is asked
 // for drop-out page wording for an error that page never shows.
 const EDIT_ONLY_CODES = new Set([
-  ERROR_CODES.HABITAT_REF_IN_USE,
   ERROR_CODES.ENHANCEMENT_NOT_VALID,
   ERROR_CODES.TREE_DEGRADE_NOT_VALID,
   ERROR_CODES.HABITAT_DEGRADE_NOT_VALID,
@@ -599,10 +564,6 @@ export const ERROR_CODE_DETAILS = Object.freeze({
     values: ['layer'],
     variants: [TEMPLATE_VARIANT]
   },
-  // The message writes the counts with en-GB thousands separators.
-  [ERROR_CODES.GPKG_TOO_MANY_FEATURES]: {
-    values: ['featureCount', 'maxFeatureCount']
-  },
   [ERROR_CODES.TEMPLATE_VERSION_DUPLICATED]: { values: ['recordCount'] },
   // allowedBands is the list of distinctiveness bands the service takes, in
   // the order the note names them. Only the upload check sends it; an edit's
@@ -621,8 +582,7 @@ export const ERROR_CODE_DETAILS = Object.freeze({
   [ERROR_CODES.AREA_SUM_MISMATCH]: {
     values: ['habitatsAreaSqM', 'redlineAreaSqM']
   },
-  [ERROR_CODES.NO_DERIVED_BASELINE_HABITATS]: { variants: ['read'] },
-  [ERROR_CODES.BASELINE_TYPE_MISSING]: { values: ['rowCount'] }
+  [ERROR_CODES.NO_DERIVED_BASELINE_HABITATS]: { variants: ['read'] }
 })
 
 export function makeError(code, message, details) {

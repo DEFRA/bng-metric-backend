@@ -3,7 +3,6 @@ import { describe, expect, test } from 'vitest'
 import { metricRowsFromProject } from './project-rows.js'
 
 const LOW = 'Area/compensation not in local strategy/ no local strategy'
-const HIGH = 'Formally identified in local strategy'
 const TEMPLATE = { name: 'bng-service', version: '1.0' }
 
 const area = (overrides) => ({
@@ -46,202 +45,6 @@ function post(retentionCategory, overrides = {}, proposed = {}) {
     }
   }
 }
-
-describe('metricRowsFromProject — a legacy upload, linked by ref', () => {
-  const rows = metricRowsFromProject({
-    baseline: {
-      habitats: [
-        area({ ref: 'H1', irreplaceable: true }),
-        area({ ref: 'H2', sizeSquareMetres: 5000 }),
-        area({ ref: 'H3', sizeSquareMetres: 8000 })
-      ],
-      hedgerows: [hedgerow({ ref: 'HG1' })],
-      watercourses: [watercourse({ ref: 'R1' })]
-    },
-    postIntervention: {
-      habitats: [
-        post('Retained', { ref: 'H1', sizeSquareMetres: 20_000 }),
-        post(
-          'Enhanced',
-          { ref: 'H2', sizeSquareMetres: 5000 },
-          {
-            broadType: 'Grassland',
-            type: 'Other neutral grassland',
-            condition: 'Moderate',
-            strategicSignificanceCategory: 'High',
-            advanceYears: 2
-          }
-        ),
-        // A legacy Lost area habitat, stored as Created under its ref.
-        post(
-          'Created',
-          { ref: 'H3', sizeSquareMetres: 8000 },
-          { broadType: 'Urban', type: 'Vegetated garden', condition: 'Poor' }
-        ),
-        post(
-          'Created',
-          { ref: 'H4', sizeSquareMetres: 1000 },
-          {
-            broadType: 'Woodland and forest',
-            type: 'Other woodland; broadleaved',
-            condition: 'Good',
-            delayYears: 3
-          }
-        )
-      ],
-      // HG1 has no post-intervention row: it is lost.
-      hedgerows: [],
-      watercourses: [
-        post(
-          'Enhanced',
-          { ref: 'R1', sizeMetres: 300 },
-          {
-            type: 'Ditches',
-            condition: 'Good',
-            watercourseEncroachment: 'Minor',
-            riparianEncroachment: 'Minor/No Encroachment'
-          }
-        )
-      ]
-    }
-  })
-
-  test('writes each baseline habitat at Low strategic significance, in hectares, with its own reference', () => {
-    expect(rows.habitatBaseline).toEqual([
-      {
-        reference: 'H1',
-        broadHabitat: 'Grassland',
-        habitatType: 'Modified grassland',
-        irreplaceable: 'Yes',
-        size: 2,
-        condition: 'Poor',
-        strategicSignificance: LOW,
-        userComments: null,
-        retained: 2
-      },
-      {
-        reference: 'H2',
-        broadHabitat: 'Grassland',
-        habitatType: 'Modified grassland',
-        irreplaceable: 'No',
-        size: 0.5,
-        condition: 'Poor',
-        strategicSignificance: LOW,
-        userComments: null,
-        enhanced: 0.5
-      },
-      {
-        reference: 'H3',
-        broadHabitat: 'Grassland',
-        habitatType: 'Modified grassland',
-        irreplaceable: 'No',
-        size: 0.8,
-        condition: 'Poor',
-        strategicSignificance: LOW,
-        userComments: null
-      }
-    ])
-  })
-
-  test('pairs each enhanced baseline habitat with its enhancement row', () => {
-    expect(rows.habitatEnhancement).toEqual([
-      {
-        reference: 'H2',
-        broadHabitat: 'Grassland',
-        habitatType: 'Other neutral grassland',
-        size: 0.5,
-        condition: 'Moderate',
-        strategicSignificance: HIGH,
-        advanceYears: 2,
-        delayYears: 0,
-        userComments: null
-      }
-    ])
-  })
-
-  test('writes every Created habitat as a creation, a lost one’s replacement included', () => {
-    expect(
-      rows.habitatCreation.map((r) => [r.reference, r.habitatType])
-    ).toEqual([
-      ['H3', 'Vegetated garden'],
-      ['H4', 'Other woodland; broadleaved']
-    ])
-    expect(rows.habitatCreation[1]).toMatchObject({
-      size: 0.1,
-      advanceYears: 0,
-      delayYears: 3
-    })
-  })
-
-  test('writes a hedgerow nothing carries forward as lost, in kilometres', () => {
-    expect(rows.hedgerowBaseline).toEqual([
-      {
-        reference: 'HG1',
-        habitatType: 'Native hedgerow',
-        size: 0.4,
-        condition: 'Poor',
-        strategicSignificance: LOW,
-        userComments: null
-      }
-    ])
-    expect(rows.hedgerowCreation).toEqual([])
-    expect(rows.hedgerowEnhancement).toEqual([])
-  })
-
-  test('writes watercourse encroachments in the metric’s own spelling', () => {
-    expect(rows.watercourseBaseline[0]).toMatchObject({
-      riparianEncroachment: 'No Encroachment/ No Encroachment',
-      watercourseEncroachment: 'No Encroachment',
-      enhanced: 0.3
-    })
-    expect(rows.watercourseEnhancement[0]).toMatchObject({
-      riparianEncroachment: 'Minor/ No Encroachment',
-      watercourseEncroachment: 'Minor',
-      condition: 'Good'
-    })
-  })
-})
-
-describe('metricRowsFromProject — a legacy hedgerow or watercourse marked Lost', () => {
-  // As a legacy file stores it: no category of its own, and Lost on its
-  // baseline, which reads as Created. The service counts it as lost.
-  const lost = (overrides) => ({
-    ...overrides,
-    baseline: { retentionCategory: 'Lost' },
-    proposed: { type: 'Native hedgerow', condition: 'Good' }
-  })
-  const rows = metricRowsFromProject({
-    baseline: {
-      hedgerows: [hedgerow({ ref: 'HG1' })],
-      watercourses: [watercourse({ ref: 'R1' })]
-    },
-    postIntervention: {
-      hedgerows: [
-        lost({ ref: 'HG1', sizeMetres: 400 }),
-        post(
-          'Created',
-          { ref: 'HG2', sizeMetres: 100 },
-          { type: 'Native hedgerow', condition: 'Good' }
-        )
-      ],
-      watercourses: [lost({ ref: 'R1', sizeMetres: 300 })]
-    }
-  })
-
-  test('writes no creation row for it, and keeps a truly Created one', () => {
-    expect(rows.hedgerowCreation.map((row) => row.reference)).toEqual(['HG2'])
-    expect(rows.watercourseCreation).toEqual([])
-  })
-
-  test('leaves its baseline row lost: neither retained nor enhanced', () => {
-    for (const row of [...rows.hedgerowBaseline, ...rows.watercourseBaseline]) {
-      expect(row).not.toHaveProperty('retained')
-      expect(row).not.toHaveProperty('enhanced')
-    }
-    expect(rows.hedgerowEnhancement).toEqual([])
-    expect(rows.watercourseEnhancement).toEqual([])
-  })
-})
 
 describe('metricRowsFromProject — a BNG Service template upload, linked by parent', () => {
   const rows = metricRowsFromProject({
@@ -893,7 +696,7 @@ describe('metricRowsFromProject — a template watercourse kept in sections', ()
   })
 
   // The service gives an Enhanced part no units when the Retained parts take
-  // its parent's whole length (linear-baseline-length-by-ref.js).
+  // its parent's whole length (linear-baseline-length-by-parent.js).
   test('retains a ditch whole, with no enhancement, where Retained parts drawn a hair longer leave its Enhanced part none of it', () => {
     const rows = rowsFor(
       'watercourses',
@@ -1046,26 +849,6 @@ describe('metricRowsFromProject — user comments', () => {
     expect(rows.habitatCreation).toEqual([
       expect.objectContaining({ reference: 'H4', userComments: 'New pond' })
     ])
-  })
-
-  test('writes a legacy upload’s comments where the service keeps them', () => {
-    const rows = metricRowsFromProject({
-      baseline: {
-        hedgerows: [hedgerow({ ref: 'HG1', comment: 'Gappy in places' })]
-      },
-      postIntervention: {
-        hedgerows: [
-          post('Enhanced', {
-            ref: 'HG1',
-            sizeMetres: 400,
-            comment: 'Gaps planted up'
-          })
-        ]
-      }
-    })
-
-    expect(rows.hedgerowBaseline[0].userComments).toBe('Gappy in places')
-    expect(rows.hedgerowEnhancement[0].userComments).toBe('Gaps planted up')
   })
 
   test('keeps every Enhanced part’s comment on the one enhancement row they share', () => {

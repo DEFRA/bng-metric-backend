@@ -15,8 +15,7 @@ import {
   feature
 } from './extract-post-intervention.test-fixtures.js'
 
-const LOW_STRATEGIC_SIGNIFICANCE =
-  'Area/compensation not in local strategy/ no local strategy'
+const LOW_STRATEGIC_SIGNIFICANCE = 'Low'
 const PARCEL_SQM = 5000
 const HEDGEROW_M = 120
 const WATERCOURSE_M = 250
@@ -188,21 +187,6 @@ describe('rejectInvalidEnhancements', () => {
     }
   )
 
-  it('reads the intervention type from the baseline when the feature has none at its root', () => {
-    const habitat = enhancedHabitat({
-      baseline: {
-        type: 'Modified grassland',
-        condition: 'Moderate',
-        retentionCategory: 'Enhanced'
-      },
-      proposed: { type: 'Modified grassland', condition: 'Poor' }
-    })
-    delete habitat.retentionCategory
-
-    expect(rejectInvalidEnhancements({ habitats: [habitat] })).toBe(1)
-    expect(habitat.invalidEnhancement).toBe(ENHANCEMENT_RULE.LOW_AREA)
-  })
-
   it('leaves an enhancement no rule can check to the other validation', () => {
     const habitat = enhancedHabitat({
       baseline: { type: 'Modified grassland', condition: 'Moderate' },
@@ -325,7 +309,13 @@ describe('importing a post-intervention file', () => {
     return withFeatureId(row, ref)
   }
 
-  function importDocument(layers, { template, baselineDocument } = {}) {
+  function importDocument(
+    layers,
+    {
+      template = { name: 'bng-service', version: '1.0' },
+      baselineDocument
+    } = {}
+  ) {
     return extractAndValidateDocument({
       handlers: saveHandlersForConfig({
         projectDocumentKey: 'postIntervention'
@@ -338,7 +328,13 @@ describe('importing a post-intervention file', () => {
       },
       storedProject: {
         baseline: {
-          watercourses: [{ ref: 'W1', sizeMetres: WATERCOURSE_M }]
+          watercourses: [
+            {
+              featureId: '11111111-1111-4111-8111-000000000004',
+              ref: 'W1',
+              sizeMetres: WATERCOURSE_M
+            }
+          ]
         }
       },
       context: {
@@ -456,9 +452,9 @@ describe('importing a post-intervention file', () => {
       }
     }
 
-    it('refuses a legacy file, reading its Baseline columns, before anything is priced', () => {
+    it('refuses a row that names no parent, reading its Baseline columns, before anything is priced', () => {
       const { document, validationError, schemaError } = importDocument({
-        areas: [enhancedNeutralGrassland('3. Good')],
+        areas: [enhancedNeutralGrassland('Good')],
         watercourses: []
       })
 
@@ -592,13 +588,5 @@ describe('rejectInvalidEnhancements — a BNG Service template upload’s indivi
     expect(rejectInvalidEnhancements(document)).toBe(0)
     expect(retained.proposed.condition).toBe('Poor')
     expect(unscored.proposed.condition).toBe('N/A')
-  })
-
-  it('leaves a legacy upload’s trees as they were', () => {
-    const tree = enhancedTree('Moderate', 'Moderate')
-
-    expect(rejectInvalidEnhancements({ trees: [tree] })).toBe(0)
-    expect(tree.proposed.condition).toBe('Moderate')
-    expect(tree).not.toHaveProperty('invalidEnhancement')
   })
 })

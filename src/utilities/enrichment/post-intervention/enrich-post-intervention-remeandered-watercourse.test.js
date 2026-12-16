@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { calculateEnhancedWatercoursePostIntervention } from 'bng-library/metric'
 
 import { enrichPostInterventionDocumentWithUnits } from './enrich-post-intervention-units.js'
-import { buildBaselineLinearLengthByRef } from './linear-baseline-length-by-ref.js'
+import { buildBaselineLinearLengthById } from './linear-baseline-length-by-parent.js'
 
 const PARENT_ID = '11111111-1111-4111-8111-111111111111'
 const NO_ENCROACHMENT = {
@@ -68,7 +68,7 @@ function part(retentionCategory, sizeMetres, enhancementType = null) {
 function enrich(watercourses) {
   const doc = { habitats: [], hedgerows: [], watercourses }
   enrichPostInterventionDocumentWithUnits(doc, undefined, {
-    baselineLengthByRef: buildBaselineLinearLengthByRef([], [PARENT])
+    baselineLengthById: buildBaselineLinearLengthById([], [PARENT])
   })
   return doc
 }

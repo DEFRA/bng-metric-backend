@@ -52,73 +52,18 @@ export const GPKG_ENVELOPE_SIZES = [
 ]
 
 /**
- * WKB geometry type codes (OGC SF; Z/M/ZM variants).
+ * WKB geometry type codes (OGC SF).
  * https://www.geopackage.org/spec/#geometry_types
  */
 export const WKB_POLYGON = 3
-export const WKB_MULTI_POLYGON = 6
-export const WKB_POLYGON_Z = 1003
-export const WKB_MULTI_POLYGON_Z = 1006
-export const WKB_POLYGON_M = 2003
-export const WKB_MULTI_POLYGON_M = 2006
-export const WKB_POLYGON_ZM = 3003
-export const WKB_MULTI_POLYGON_ZM = 3006
-
 export const WKB_LINE_STRING = 2
-export const WKB_MULTI_LINE_STRING = 5
-export const WKB_LINE_STRING_Z = 1002
-export const WKB_MULTI_LINE_STRING_Z = 1005
-export const WKB_LINE_STRING_M = 2002
-export const WKB_MULTI_LINE_STRING_M = 2005
-export const WKB_LINE_STRING_ZM = 3002
-export const WKB_MULTI_LINE_STRING_ZM = 3005
 export const WKB_POINT = 1
-
-export const POLYGON_WKB_TYPES = new Set([
-  WKB_POLYGON,
-  WKB_MULTI_POLYGON,
-  WKB_POLYGON_Z,
-  WKB_MULTI_POLYGON_Z,
-  WKB_POLYGON_M,
-  WKB_MULTI_POLYGON_M,
-  WKB_POLYGON_ZM,
-  WKB_MULTI_POLYGON_ZM
-])
 
 /** Lower-case `gpkg_contents.table_name` key for the Red Line Boundary layer */
 export const RLB_LYR = 'red line boundary'
 
-/** Lower-case `gpkg_contents.table_name` key for the Habitats layer */
-export const HABITATS_LYR = 'habitats'
-
-/** Lower-case `gpkg_contents.table_name` key for the Hedgerows layer */
-export const HEDGEROWS_LYR = 'hedgerows'
-
-/** Lower-case `gpkg_contents.table_name` key for the Rivers (watercourses) layer */
-export const RIVERS_LYR = 'rivers'
-
 /** Lower-case string stored in `gpkg_contents.data_type` for spatial feature layers. */
 export const GPKG_CONTENTS_FEATURES_DATA_TYPE = 'features'
-
-/** Red Line Boundary: expected polygon count (baseline metric rule). */
-export const RL_BOUNDARY_EXPECTED_POLYGON_COUNT = 1
-
-/** Habitats: minimum polygon / multi-polygon count required. */
-export const HABITATS_EXPECTED_MIN_POLYGON_COUNT = 1
-
-/** Optional linear layers: minimum linestring count when the layer has rows. */
-export const LINEAR_LAYER_EXPECTED_MIN_LINESTRING_COUNT = 1
-
-export const LINESTRING_WKB_TYPES = new Set([
-  WKB_LINE_STRING,
-  WKB_MULTI_LINE_STRING,
-  WKB_LINE_STRING_Z,
-  WKB_MULTI_LINE_STRING_Z,
-  WKB_LINE_STRING_M,
-  WKB_MULTI_LINE_STRING_M,
-  WKB_LINE_STRING_ZM,
-  WKB_MULTI_LINE_STRING_ZM
-])
 
 /** GeoPackage feature tables and gpkg_geometry_columns declare exactly one geometry column. */
 export const EXPECTED_GEOMETRY_COLUMN_COUNT = 1

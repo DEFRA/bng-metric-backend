@@ -7,15 +7,15 @@
 // each would let them drift in what they feed the enrichment — which is the
 // exact class of bug the re-derive exists to fix.
 
-import { buildBaselineLinearLengthByRef } from './linear-baseline-length-by-ref.js'
+import { buildBaselineLinearLengthById } from './linear-baseline-length-by-parent.js'
 
 /**
  * @param {object | undefined} baseline the project's stored baseline document
- * @returns {{ baselineLengthByRef: Map<string, number>, baselineUnits: object | undefined, baselineDocument: object | undefined }}
+ * @returns {{ baselineLengthById: Map<string, number>, baselineUnits: object | undefined, baselineDocument: object | undefined }}
  */
 export function postInterventionEnrichOptions(baseline) {
   return {
-    baselineLengthByRef: buildBaselineLinearLengthByRef(
+    baselineLengthById: buildBaselineLinearLengthById(
       baseline?.hedgerows ?? [],
       baseline?.watercourses ?? []
     ),

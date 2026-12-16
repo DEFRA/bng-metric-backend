@@ -75,10 +75,7 @@ function properties({
   sizeMetres = null,
   conditionScore = null,
   distinctivenessScore = null,
-  spatialRiskCategory = null,
   status = null,
-  surveyDate = null,
-  surveyDetails = null,
   comment = null,
   difficulty = null,
   difficultyMultiplier = null,
@@ -102,10 +99,7 @@ function properties({
     sizeMetres,
     conditionScore,
     distinctivenessScore,
-    spatialRiskCategory,
     status,
-    surveyDate,
-    surveyDetails,
     comment,
     difficulty,
     difficultyMultiplier,
@@ -116,16 +110,11 @@ function properties({
 }
 
 /**
- * Long enough to wrap in the card's value column, which is the point: the two
- * free-text fields are the only ones whose height cannot be counted, so a
- * fixture that kept them to a few words would leave the measuring path untested
- * in every end-to-end render.
+ * Long enough to wrap in the card's value column, which is the point: the
+ * comment is the free-text field whose height cannot be counted, so a fixture
+ * that kept it to a few words would leave the measuring path untested in every
+ * end-to-end render.
  */
-const SURVEY_DETAILS =
-  'UKHab Level 3 survey walked on foot in dry conditions, with quadrats at ' +
-  'twenty-metre intervals along the western boundary and a full species list ' +
-  'recorded for each.'
-
 const PARCEL_COMMENT =
   'Grazed by cattle until the previous season and now rank. Adjoins the ' +
   'watercourse along its northern edge, so the buffer strip is excluded from ' +
@@ -150,10 +139,7 @@ function habitats() {
         // records against a parcel rather than the engine calculating them.
         conditionScore: 2,
         distinctivenessScore: 2,
-        spatialRiskCategory: 'Within LPA',
         status: 'Complete',
-        surveyDate: '2025-06-14',
-        surveyDetails: SURVEY_DETAILS,
         comment: PARCEL_COMMENT
       }),
       geometry: parcel(SITE_WEST, SITE_SOUTH, SITE_MID_EASTING, SITE_NORTH)

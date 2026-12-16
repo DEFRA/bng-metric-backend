@@ -232,7 +232,9 @@ baseline-length lookup used only by Enhanced linear PI enrichment,
 and save orchestration for the PI path — not by baseline enrichment — so it is
 not shared. Export names (`buildBaselineLinearLengthByRef`, etc.) were left as
 they are — they describe baseline lengths consumed by the PI path, and were
-not part of the ticket 8 rename table.
+not part of the ticket 8 rename table. BMD-1097 later renamed the file
+`linear-baseline-length-by-parent.js` and `buildBaselineLinearLengthByRef`
+`buildBaselineLinearLengthById`, as it is keyed by the parent's `featureId`.
 
 **Also updated:** the ticket 3 ESLint `files` glob to
 `src/utilities/enrichment/post-intervention/enrich-post-intervention-*.js`, and

@@ -1,7 +1,4 @@
-import {
-  resyncPostInterventionBaselineSide,
-  rederivePostInterventionFromBaseline
-} from '../utilities/enrichment/post-intervention/resync-post-intervention-baseline.js'
+import { rederivePostInterventionFromBaseline } from '../utilities/enrichment/post-intervention/resync-post-intervention-baseline.js'
 import { describe, test, expect, vi, beforeEach } from 'vitest'
 import {
   calculateCreatedHedgerowPostIntervention,
@@ -362,23 +359,6 @@ describe('BMD-1049 Created hedgerow edits', () => {
     )
     expect(setGeometryRefs).toHaveBeenCalled()
   })
-  test('normalises legacy Created retention before persisting a hedgerow edit', async () => {
-    const stored = structuredClone(feature)
-    delete stored.retentionCategory
-    stored.baseline.retentionCategory = 'Created'
-    setProjectFeature.mockImplementationOnce((_tx, _id, { feature: saved }) => {
-      expect(
-        postInterventionLinearHabitatSchema.validate(saved).error
-      ).toBeUndefined()
-    })
-    const result = await updatePostInterventionHedgerow.handler(
-      request(edits, stored)
-    )
-    expect(result.retentionCategory).toBe('Created')
-    expect(result.baseline).not.toHaveProperty('retentionCategory')
-    expect(stored.baseline.retentionCategory).toBe('Created')
-    expect(setProjectFeature).toHaveBeenCalledOnce()
-  })
   test('validation fails before any persistence', async () => {
     await expect(
       updatePostInterventionHedgerow.handler(
@@ -467,70 +447,6 @@ test('omitted timing preserves 30+ metadata and validates positive fractions aga
     )
   ).rejects.toMatchObject({ output: { statusCode: 400 } })
 })
-
-test.each([true, false])(
-  'a renamed legacy Created hedgerow preserves its original parent (%s) through resync',
-  (hasParent) => {
-    const parentId = 'cccccccc-cccc-cccc-cccc-cccccccccccc'
-    const otherId = 'dddddddd-dddd-dddd-dddd-dddddddddddd'
-    const original = {
-      ...feature,
-      baseline: { type: 'Native hedgerow', condition: 'Poor' }
-    }
-    const baseline = {
-      hedgerows: [
-        ...(hasParent
-          ? [
-              {
-                featureId: parentId,
-                ref: 'H-1',
-                type: 'Native hedgerow',
-                condition: 'Poor'
-              }
-            ]
-          : []),
-        {
-          featureId: otherId,
-          ref: 'H-2',
-          type: 'Native hedgerow with trees',
-          condition: 'Good'
-        }
-      ]
-    }
-    const result = applyFeatureUpdate(
-      { baseline, postIntervention: { hedgerows: [original] } },
-      {
-        featureId,
-        edits: { ...edits, ref: 'H-2' },
-        expectedType: 'hedgerow',
-        documentKey: 'postIntervention'
-      }
-    )
-    const saved = result.feature
-    expect(saved).toMatchObject({
-      ref: 'H-2',
-      referenceEdited: true,
-      parentFeatureId: hasParent ? parentId : null
-    })
-    const changed = structuredClone(baseline)
-    if (hasParent) {
-      changed.hedgerows[0].ref = 'Baseline renamed'
-      changed.hedgerows[0].condition = 'Moderate'
-    }
-    resyncPostInterventionBaselineSide(
-      { hedgerows: [saved] },
-      { baseline: changed, previousBaseline: baseline }
-    )
-    expect(saved.ref).toBe('H-2')
-    expect(saved.baseline).toMatchObject({
-      type: 'Native hedgerow',
-      condition: hasParent ? 'Moderate' : 'Poor'
-    })
-    expect(
-      postInterventionLinearHabitatSchema.validate(saved).error
-    ).toBeUndefined()
-  }
-)
 
 test.each([null, ''])(
   'reference-only edit preserves omitted rejected significance when stored blank is %j',

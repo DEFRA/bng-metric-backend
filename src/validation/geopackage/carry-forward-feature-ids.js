@@ -7,9 +7,7 @@
 // relational consumer (the PowerBI / Synapse integration) that reads as a mass
 // delete-and-reinsert rather than an update, and no row-level history survives.
 //
-// The stable key is `ref` — the Parcel Ref / Tree Ref column. It is already
-// treated as a natural key elsewhere: buildBaselineLinearLengthByRef joins
-// post-intervention linear features back to the baseline on it.
+// The stable key is `ref` — the Parcel Ref / Tree Ref column.
 //
 // Matching is deliberately conservative. A ref only carries an id forward when
 // it is non-blank and unambiguous on BOTH sides — uniqueness is not enforced on

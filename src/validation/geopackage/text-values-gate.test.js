@@ -4,7 +4,6 @@ import {
   TEMPLATE_SCHEMA
 } from 'bng-library/bng-service'
 
-import { config } from '../../config.js'
 import { ERROR_CODES } from './errors.js'
 import { runFormatGate } from './format-gate.js'
 import { EXTRACT_VARIANT } from './properties.js'
@@ -21,11 +20,7 @@ import {
   buildServiceTemplateBuffer,
   populatedPostInterventionRows
 } from '../../../test/helpers/service-template-gpkg.js'
-import {
-  fullReadBuffer,
-  mutateSerializedBuffer,
-  withTempGpkgFile
-} from '../../../test/helpers/gpkg.js'
+import { withTempGpkgFile } from '../../../test/helpers/gpkg.js'
 import { expectDeclaredDetails } from '../../../test/helpers/declared-details.js'
 
 const AREA_BASELINE = 'Area Habitats Baseline'
@@ -79,17 +74,7 @@ const LISTED_COLUMNS = TEMPLATE_SCHEMA.tables
   )
 
 describe('text-values-gate', () => {
-  const flagAsSet = config.get('serviceTemplate.enabled')
-
-  afterEach(() => {
-    config.set('serviceTemplate.enabled', flagAsSet)
-  })
-
   describe('a BNG Service template file', () => {
-    beforeEach(() => {
-      config.set('serviceTemplate.enabled', true)
-    })
-
     test('limits every text column but the lineage columns', () => {
       const unlimited = TEMPLATE_SCHEMA.tables.flatMap((table) =>
         table.columns
@@ -335,30 +320,38 @@ describe('text-values-gate', () => {
       expect(codes(result)).toEqual([ERROR_CODES.TEXT_TOO_LONG])
     })
 
-    test('accepts a blank value, a list number and a value in another case', async () => {
+    test('accepts a blank value and a value in another case', async () => {
       const result = await templateGate({
         [AREA_BASELINE]: [
           { 'Baseline Condition': null, 'Baseline Habitat Type': '  ' },
           { 'Baseline Condition': ' \t\n ', feature_uuid: '\t' },
-          { 'Baseline Condition': '4. Fairly Poor' },
           { 'Baseline Condition': 'fairly  poor' }
         ]
       })
       expect(result.valid).toBe(true)
     })
 
+    test.each([
+      ['Baseline Condition', '4. Fairly Poor'],
+      ['Baseline Condition', '1. Good'],
+      [
+        'Baseline Strategic Significance',
+        'Formally identified in local strategy'
+      ]
+    ])(
+      'refuses %s %j, which only the legacy template offers',
+      async (column, value) => {
+        const result = await oneValue(AREA_BASELINE, column, value)
+        expect(codes(result)).toEqual([ERROR_CODES.VALUE_NOT_ALLOWED])
+      }
+    )
+
     test('accepts years written as a number, or as a whole decimal', async () => {
       const result = await templateGate({
         [AREA_PI]: [
           { 'Habitat created in advance/years': 5 },
           { 'Habitat created in advance/years': '5.0' },
-          { 'Delay in starting habitat creation/years': '30+' },
-          // In a list under a column name with a trailing space, as the
-          // legacy template spells one timing column.
-          {
-            'Habitat created in advance/years':
-              'Habitat already in target condition'
-          }
+          { 'Delay in starting habitat creation/years': '30+' }
         ]
       })
       expect(result.valid).toBe(true)
@@ -509,114 +502,6 @@ describe('text-values-gate', () => {
       expect(result.errors[0].details.sample).toHaveLength(50)
       expect(result.errors[0].message).toMatch(/\(and 10 more\)$/)
       expectDeclaredDetails(result.errors[0])
-    })
-  })
-
-  describe('a legacy file', () => {
-    beforeEach(() => {
-      config.set('serviceTemplate.enabled', false)
-    })
-
-    function legacyGate(mutate) {
-      return withTempGpkgFile(
-        mutateSerializedBuffer(fullReadBuffer(), mutate),
-        (file) => runFormatGate(file, EXTRACT_VARIANT.BASELINE)
-      )
-    }
-
-    test('passes as before', async () => {
-      expect((await legacyGate(() => {})).valid).toBe(true)
-    })
-
-    test.each([
-      ['Habitats', 'Parcel Ref', SHORT_TEXT_LIMIT],
-      ['Urban Trees', 'Tree Ref', SHORT_TEXT_LIMIT],
-      ['Hedgerows', 'Comments', LONG_TEXT_LIMIT],
-      ['Habitats', 'Comment', LONG_TEXT_LIMIT],
-      ['Red Line Boundary', 'Site Name', LONG_TEXT_LIMIT]
-    ])(
-      '%s: %s, under its own name, has the same limit',
-      async (table, column, limit) => {
-        const atLimit = await legacyGate((db) =>
-          db
-            .prepare(`UPDATE "${table}" SET "${column}" = ?`)
-            .run('a'.repeat(limit))
-        )
-        expect(codes(atLimit)).not.toContain(ERROR_CODES.TEXT_TOO_LONG)
-
-        const over = await legacyGate((db) =>
-          db
-            .prepare(`UPDATE "${table}" SET "${column}" = ?`)
-            .run('a'.repeat(limit + 1))
-        )
-        expect(codes(over)).toContain(ERROR_CODES.TEXT_TOO_LONG)
-        expect(new Set(codes(over))).toEqual(
-          new Set([ERROR_CODES.TEXT_TOO_LONG])
-        )
-      }
-    )
-
-    test('ignores a layer the legacy import does not read, whatever its primary key is called', async () => {
-      const result = await legacyGate((db) => {
-        db.exec(
-          'CREATE TABLE "Notes" ("id" INTEGER PRIMARY KEY, "geometry" POLYGON, "Comment" TEXT, "Baseline Condition" TEXT)'
-        )
-        db.prepare(
-          "INSERT INTO gpkg_contents (table_name, data_type, identifier, srs_id) VALUES ('Notes', 'features', 'Notes', 27700)"
-        ).run()
-        db.prepare(
-          "INSERT INTO gpkg_geometry_columns (table_name, column_name, geometry_type_name, srs_id, z, m) VALUES ('Notes', 'geometry', 'POLYGON', 27700, 0, 0)"
-        ).run()
-        db.prepare(
-          'INSERT INTO "Notes" ("Comment", "Baseline Condition") VALUES (?, ?)'
-        ).run('n'.repeat(LONG_TEXT_LIMIT + 1), 'Splendid')
-      })
-      expect(codes(result)).not.toContain(ERROR_CODES.TEXT_TOO_LONG)
-      expect(codes(result)).not.toContain(ERROR_CODES.VALUE_NOT_ALLOWED)
-    })
-
-    // The legacy import reads an alias column when the template column is
-    // blank (pickProp), so an alias is checked as its template column is.
-    test('checks an alias column, such as Baseline_Condition or Comment_s, as its template column', async () => {
-      const result = await legacyGate((db) => {
-        db.exec(
-          'ALTER TABLE "Habitats" ADD COLUMN "Baseline_Condition" TEXT; ALTER TABLE "Habitats" ADD COLUMN "Comment_s" TEXT'
-        )
-        db.prepare(
-          'UPDATE "Habitats" SET "Baseline Condition" = NULL, "Comment" = NULL, "Baseline_Condition" = ?, "Comment_s" = ?'
-        ).run('Splendid', 'c'.repeat(LONG_TEXT_LIMIT + 1))
-      })
-      expect(codes(result)).toEqual([ERROR_CODES.TEXT_TOO_LONG])
-      expect(new Set(sampleOf(result).map((entry) => entry.column))).toEqual(
-        new Set(['Comment_s'])
-      )
-
-      const unlisted = await legacyGate((db) => {
-        db.exec('ALTER TABLE "Habitats" ADD COLUMN "Baseline_Condition" TEXT')
-        db.prepare(
-          'UPDATE "Habitats" SET "Baseline Condition" = NULL, "Baseline_Condition" = ?'
-        ).run('Splendid')
-      })
-      expect(codes(unlisted)).toEqual([ERROR_CODES.VALUE_NOT_ALLOWED])
-      expect(new Set(sampleOf(unlisted).map((entry) => entry.column))).toEqual(
-        new Set(['Baseline_Condition'])
-      )
-    })
-
-    test('refuses a value that no list offers, and accepts a numbered legacy label', async () => {
-      const refused = await legacyGate((db) =>
-        db
-          .prepare('UPDATE "Habitats" SET "Baseline Condition" = ?')
-          .run('Splendid')
-      )
-      expect(codes(refused)).toContain(ERROR_CODES.VALUE_NOT_ALLOWED)
-
-      const numbered = await legacyGate((db) =>
-        db
-          .prepare('UPDATE "Habitats" SET "Baseline Condition" = ?')
-          .run('2. Fairly Good')
-      )
-      expect(numbered.valid).toBe(true)
     })
   })
 })

@@ -1,5 +1,3 @@
-export { RLB_LYR, HABITATS_LYR } from './geopackage-constants.js'
-
 export { formatSrsIdForError } from './geopackage-internals-sqlite.js'
 
 export {
@@ -11,11 +9,3 @@ export {
   compareOneLayerToBaselineSchema,
   compareGpkgToBaselineSchema
 } from './geopackage-internals-schema-compare.js'
-
-export {
-  validateRedLineBoundary,
-  validateHabitats,
-  validateHedgerows,
-  validateWatercourses,
-  validateFeatureCount
-} from './geopackage-internals-validate-features.js'

@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  fullReadBuffer,
   mutateSerializedBuffer,
   withTempGpkgFile
 } from '../../../test/helpers/gpkg.js'
+import {
+  buildServiceTemplateBuffer,
+  populatedBaselineRows
+} from '../../../test/helpers/service-template-gpkg.js'
 import { ERROR_CODES } from './errors.js'
 import { readGeoPackage } from './geopackage.js'
+import { FEATURE_READ_MODE } from './read-feature-tables.js'
+import { templateReadSource } from './service-template/template-tables.js'
 import {
   MAX_HABITAT_REF_LENGTH,
   isHabitatRefTooLong,
@@ -90,7 +95,7 @@ describe('checkHabitatRefs — missing references (AC1)', () => {
       { layer: 'watercourses', idx: 0 }
     ])
     expect(err.message).toBe(
-      'Every habitat must have a Parcel Ref: areas fid 1, areas fid 2, areas fid 3, hedgerows fid 7, watercourses feature #0'
+      'Every habitat must have a Habitat Ref: areas fid 1, areas fid 2, areas fid 3, hedgerows fid 7, watercourses feature #0'
     )
   })
 
@@ -124,13 +129,20 @@ describe('checkHabitatRefs — invalid characters (AC2)', () => {
 
   it('catches bytes that are not UTF-8 in a real GeoPackage, as the upload reads it', async () => {
     // "H", an invalid byte, then "01", stored as TEXT.
-    const buffer = mutateSerializedBuffer(fullReadBuffer(), (db) => {
-      db.exec(`UPDATE "Habitats" SET "Parcel Ref" = CAST(X'48FF3031' AS TEXT)`)
-      db.exec(`UPDATE "Hedgerows" SET "Parcel Ref" = 'HG001'`)
-      db.exec(`UPDATE "Rivers" SET "Parcel Ref" = 'R001'`)
-    })
+    const buffer = mutateSerializedBuffer(
+      buildServiceTemplateBuffer({ rows: populatedBaselineRows() }),
+      (db) => {
+        db.exec(
+          `UPDATE "Area Habitats Baseline" SET "Habitat Ref" = CAST(X'48FF3031' AS TEXT)`
+        )
+      }
+    )
     await withTempGpkgFile(buffer, (filePath) => {
-      const layers = readGeoPackage(filePath)
+      const layers = readGeoPackage(
+        filePath,
+        FEATURE_READ_MODE.properties,
+        templateReadSource('1.0', 'baseline')
+      )
       expect(codesOf(checkHabitatRefs(layers))).toEqual([
         ERROR_CODES.HABITAT_REF_INVALID_CHARACTERS
       ])

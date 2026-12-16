@@ -80,11 +80,9 @@ const HABITATS = Object.freeze({
 })
 
 /**
- * A tree point is one tree in the BNG Service template, but in the legacy
- * template its Count can make it several, and its size is then its size
- * class's area times that count. So a tree's row gives the number of trees
- * beside the size class, as the tree details screens do, or a reader could not
- * tell why a Small tree measures 0.0123 ha.
+ * A tree point is one tree, and its size is its size class's area. A tree's
+ * row gives the number of trees beside the size class, as the tree details
+ * screens do.
  */
 const TREES = Object.freeze({
   key: 'trees',

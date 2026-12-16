@@ -25,34 +25,37 @@ vi.mock('../services/cdp-uploader/cdp-uploader.js', () => ({
 vi.mock('../validation/geopackage/geopackage.js', () => ({
   // The gate no longer unpacks: it answers valid/invalid from the file, and the
   // shapes are read separately once a worker is free.
-  validateGpkgFile: vi.fn(),
   readGeoPackage: vi.fn()
 }))
-
-// With the service-template flag on, the route asks the BNG Service template's
-// gate instead. These tests are about what the route does with a verdict, not
-// which gate gives it, so both gates give the one the test sets on
-// validateGpkgFile, and the tests hold in both CI runs.
-vi.mock(
-  '../validation/geopackage/service-template/service-template-gate.js',
-  async () => {
-    const { validateGpkgFile } =
-      await import('../validation/geopackage/geopackage.js')
-    return {
-      validateServiceTemplateGpkgFile: (...args) => validateGpkgFile(...args)
-    }
-  }
-)
 
 vi.mock('../validation/geopackage/baseline/extract-habitat-data.js', () => ({
   extractHabitatData: vi.fn()
 }))
 
+// The format gate's verdict, which each test sets. These tests are about what
+// the route does with a verdict, not how the gate reaches it, so a file that
+// passes is a BNG Service template file with post-intervention rows.
+const { gateVerdict } = vi.hoisted(() => ({ gateVerdict: vi.fn() }))
+vi.mock(
+  '../validation/geopackage/service-template/service-template-gate.js',
+  () => ({
+    validateServiceTemplateGpkgFile: vi.fn((...args) => {
+      const verdict = gateVerdict(...args)
+      return verdict.valid
+        ? { template: { name: 'bng-service', version: '1.0' }, ...verdict }
+        : verdict
+    })
+  })
+)
+vi.mock(
+  '../validation/geopackage/service-template/post-intervention-rows.js',
+  () => ({ hasPostInterventionFeatures: vi.fn(() => true) })
+)
+
 vi.mock(
   '../validation/geopackage/post-intervention/extract-post-intervention.js',
   () => ({
-    extractPostIntervention: vi.fn(),
-    filterLostPostInterventionLayers: vi.fn((layers) => layers)
+    extractPostIntervention: vi.fn()
   })
 )
 
@@ -111,7 +114,7 @@ vi.mock('../common/helpers/metrics.js', () => ({
 const { waitForUploadReady } =
   await import('../services/cdp-uploader/cdp-uploader.js')
 const { downloadFileToTemp } = await import('../services/s3/download-file.js')
-const { validateGpkgFile, readGeoPackage } =
+const { readGeoPackage } =
   await import('../validation/geopackage/geopackage.js')
 const { assignFeatureIds } =
   await import('../validation/geopackage/assign-feature-ids.js')
@@ -126,8 +129,8 @@ const { calculateHabitatSizes } =
 const { validatePostIntervention } = await import('./post-intervention.js')
 
 // One SET LOCAL lock_timeout + one INSERT per non-empty geometry layer
-// (red line, habitats, hedgerows, watercourses) for each of the derived
-// baseline and the post-intervention document. The stubs carry no individual
+// (red line, habitats, hedgerows, watercourses) for each of the baseline and
+// the post-intervention document. The stubs carry no individual
 // trees, so the trees tables are deleted but not inserted.
 const HAPPY_PATH_EXECUTE_COUNT = 9
 
@@ -154,7 +157,7 @@ function setupHappyPathMocks() {
     fileSize: MOCK_FILE_SIZE
   })
   vi.mocked(downloadFileToTemp).mockResolvedValue(makeDownload())
-  vi.mocked(validateGpkgFile).mockReturnValue({ valid: true, errors: [] })
+  vi.mocked(gateVerdict).mockReturnValue({ valid: true, errors: [] })
   vi.mocked(readGeoPackage).mockReturnValue(STUB_LAYERS)
   // Honours the real contract: when handed a loader rather than layers, the
   // pool calls it once a worker is free. A double that ignored the loader
@@ -202,7 +205,7 @@ describe('validatePostIntervention handler persistence', () => {
     setupHappyPathMocks()
   })
 
-  it('persists the derived baseline and the post-intervention document, replacing both sets of geometry rows', async () => {
+  it("persists the file's baseline and the post-intervention document, replacing both sets of geometry rows", async () => {
     const { drizzle, log } = makeDrizzle()
     const request = makePostInterventionRequest({
       drizzle,
@@ -215,7 +218,8 @@ describe('validatePostIntervention handler persistence', () => {
       uploadId: UPLOAD_ID,
       filename: MOCK_FILENAME,
       fileSize: MOCK_FILE_SIZE,
-      habitatSizes: EMPTY_HABITAT_SIZES
+      habitatSizes: EMPTY_HABITAT_SIZES,
+      template: { name: 'bng-service', version: '1.0' }
     })
     expect(extractHabitatData).toHaveBeenCalledWith(
       STUB_LAYERS,

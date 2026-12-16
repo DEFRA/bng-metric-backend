@@ -465,6 +465,35 @@ describe('#createProject validation', () => {
     expect(error).toBeDefined()
     expect(error.message).toContain('"project" must be of type object')
   })
+
+  test.each(['baseline', 'postIntervention'])(
+    'Should fail when the %s document records no template',
+    (documentKey) => {
+      const { error } = schema.validate({
+        project: { name: 'Test Project', [documentKey]: { habitats: [] } }
+      })
+      expect(error).toBeDefined()
+      expect(error.message).toContain(
+        `"project.${documentKey}.template" is required`
+      )
+    }
+  )
+
+  test.each(['baseline', 'postIntervention'])(
+    'Should pass when the %s document records its template',
+    (documentKey) => {
+      const { error } = schema.validate({
+        project: {
+          name: 'Test Project',
+          [documentKey]: {
+            template: { name: 'bng-service', version: '1.0' },
+            habitats: []
+          }
+        }
+      })
+      expect(error).toBeUndefined()
+    }
+  )
 })
 
 describe('#getProject', () => {

@@ -7,6 +7,10 @@ import {
 import { runDataQualityChecks } from './index.js'
 import { PROPOSED_PROP_KEYS, TREE_ADVANCE_DELAY_KEYS } from './properties.js'
 
+// Every row names the one stored baseline hedgerow and watercourse as its
+// parent, so an Enhanced linear row is priced against its length.
+const PARENT_UUID = '0b6f1b7e-5d1c-4c8e-9a3e-2f1d5c6b7a80'
+
 const LAYERS = [
   ['areas', 'habitats'],
   ['hedgerows', 'hedgerows'],
@@ -14,11 +18,26 @@ const LAYERS = [
   ['trees', 'trees']
 ]
 
+const TEMPLATE = { name: 'bng-service', version: '1.0' }
+
+// A row's properties as the document stores them: under the template's
+// column names, so a habitat's Parcel Ref, or a tree's Tree Ref, is kept as
+// Habitat Ref.
+function storedProperties(
+  { 'Parcel Ref': parcelRef, 'Tree Ref': treeRef, ...properties },
+  rawLayer = 'areas'
+) {
+  return rawLayer === 'trees'
+    ? { ...properties, 'Parcel Ref': parcelRef, 'Habitat Ref': treeRef }
+    : { ...properties, 'Tree Ref': treeRef, 'Habitat Ref': parcelRef }
+}
+
 function row(retention = 'Created', overrides = {}) {
   return {
     featureId: randomUUID(),
     nativeGeometry: { type: 'Polygon', coordinates: [] },
     properties: {
+      parent_uuid: PARENT_UUID,
       'Parcel Ref': 'P1',
       'Tree Ref': 'T1',
       'Retention Category': retention,
@@ -67,13 +86,28 @@ function importRows(rawLayer, rows, documentKey = 'postIntervention') {
     context: {
       uploadId: randomUUID(),
       filename: 'combinations.gpkg',
-      fileSize: 1
+      fileSize: 1,
+      template: TEMPLATE
     },
     config,
     storedProject: {
       baseline: {
-        hedgerows: [{ ref: 'P1', sizeMetres: 100 }],
-        watercourses: [{ ref: 'P1', sizeMetres: 100 }]
+        hedgerows: [
+          {
+            featureId: randomUUID(),
+            ref: 'P1',
+            sizeMetres: 100,
+            properties: { feature_uuid: PARENT_UUID }
+          }
+        ],
+        watercourses: [
+          {
+            featureId: randomUUID(),
+            ref: 'P1',
+            sizeMetres: 100,
+            properties: { feature_uuid: PARENT_UUID }
+          }
+        ]
       }
     },
     logger: { info: vi.fn(), warn: vi.fn() },
@@ -129,8 +163,8 @@ function timingColumns(rawLayer, advance, delay) {
 }
 
 describe('BMD-1060 full extraction, combination validation and enrichment', () => {
-  it('AC1 clears actual baseline timing fields rather than only proposed field names', () => {
-    const feature = row('Lost', {
+  it('AC1 stores no timing fields on a baseline habitat', () => {
+    const feature = row('Retained', {
       'Baseline Broad Habitat Type': 'Urban',
       'Habitat created in advance/years': '2',
       'Delay in starting habitat creation/years': '3'
@@ -139,14 +173,17 @@ describe('BMD-1060 full extraction, combination validation and enrichment', () =
     expect(document.habitats[0]).toMatchObject({
       broadType: 'Urban',
       type: null,
-      condition: null,
-      habitatCreatedInAdvanceYears: null,
-      delayInStartingHabitatCreationYears: null
+      condition: null
     })
-    expect(document.habitats[0].properties).toEqual(feature.properties)
+    expect(document.habitats[0]).not.toHaveProperty(
+      'habitatCreatedInAdvanceYears'
+    )
+    expect(document.habitats[0].properties).toEqual(
+      storedProperties(feature.properties)
+    )
   })
 
-  it.each(['Created', 'Enhanced', 'Retained', 'Lost', '4. Lost'])(
+  it.each(['Created', 'Enhanced', 'Retained'])(
     'AC1 saves the full proposed cascade for %s',
     (retention) => {
       const feature = row(retention, {
@@ -161,18 +198,13 @@ describe('BMD-1060 full extraction, combination validation and enrichment', () =
         condition: null,
         advanceYears: null,
         delayYears: null,
-        strategicSignificance: [
-          'Created',
-          'Enhanced',
-          'Lost',
-          '4. Lost'
-        ].includes(retention)
+        strategicSignificance: ['Created', 'Enhanced'].includes(retention)
           ? null
           : 'Low'
       })
       expect(habitat.baseline.type).toBe('Modified grassland')
       expect(habitat.status).toBe('Incomplete')
-      expect(habitat.properties).toEqual(feature.properties)
+      expect(habitat.properties).toEqual(storedProperties(feature.properties))
     }
   )
 
@@ -212,7 +244,9 @@ describe('BMD-1060 full extraction, combination validation and enrichment', () =
       expect(habitat.proposed.advanceYears).toBe(2)
       expect(habitat.proposed.delayYears).toBe(0)
       expect(habitat.status).toBe('Incomplete')
-      expect(habitat.properties).toEqual(feature.properties)
+      expect(habitat.properties).toEqual(
+        storedProperties(feature.properties, rawLayer)
+      )
     }
   )
 
@@ -269,38 +303,9 @@ describe('BMD-1060 full extraction, combination validation and enrichment', () =
       } else {
         expect(habitat).toMatchObject({ status: 'Incomplete', units: null })
       }
-      expect(habitat.properties).toEqual(feature.properties)
-    }
-  )
-
-  it.each([
-    ['2', '0', 2, 0],
-    ['0', '3', 0, 3],
-    ['0', '0', 0, 0],
-    [null, null, 0, 0],
-    [undefined, '3', 0, 3],
-    ['2', '3', null, null]
-  ])(
-    'AC5 treats Lost areas as Created for timing (%s, %s)',
-    (advance, delay, expectedAdvance, expectedDelay) => {
-      const lost = row('4. Lost', timingColumns('areas', advance, delay))
-      const created = row('1. Created', timingColumns('areas', advance, delay))
-      const [lostHabitat, createdHabitat] = importRows('areas', [
-        lost,
-        created
-      ]).habitats
-      expect(lostHabitat.retentionCategory).toBe('Created')
-      expect(lostHabitat.proposed).toMatchObject({
-        advanceYears: expectedAdvance,
-        delayYears: expectedDelay
-      })
-      expect(createdHabitat.proposed).toMatchObject({
-        advanceYears: expectedAdvance,
-        delayYears: expectedDelay
-      })
-      expect(lostHabitat.status).toBe(createdHabitat.status)
-      expect(lostHabitat.units).toEqual(createdHabitat.units)
-      expect(lostHabitat.properties).toEqual(lost.properties)
+      expect(habitat.properties).toEqual(
+        storedProperties(feature.properties, rawLayer)
+      )
     }
   )
 
@@ -344,15 +349,6 @@ describe('BMD-1060 full extraction, combination validation and enrichment', () =
         advanceYears: null,
         delayYears: null
       })
-    }
-  )
-
-  it.each(LAYERS.slice(1))(
-    'preserves existing exclusion of Lost %s from PI while keeping baseline rows',
-    (rawLayer, layer) => {
-      const feature = row('Lost', timingColumns(rawLayer, '2', '3'))
-      expect(importRows(rawLayer, [feature])[layer]).toHaveLength(0)
-      expect(importRows(rawLayer, [feature], 'baseline')[layer]).toHaveLength(1)
     }
   )
 })

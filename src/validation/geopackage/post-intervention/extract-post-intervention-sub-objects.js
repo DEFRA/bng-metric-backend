@@ -6,15 +6,12 @@ import {
   PROPOSED_PROP_KEYS,
   pickProp
 } from '../properties.js'
-import { stripConditionPrefix } from '../../../utilities/enrichment/shared/condition.js'
+import { trimCondition } from '../../../utilities/enrichment/shared/condition.js'
 import {
   RETENTION_CREATED,
   RETENTION_ENHANCED,
   deriveRetentionCategory
 } from '../../../utilities/enrichment/post-intervention/retention-category.js'
-
-/** GeoPackage literal when advance/delay columns do not apply (Lost features). */
-export const GPKG_NOT_APPLICABLE = 'N/A'
 
 /** Shared null score/multiplier placeholders on baseline and proposed sub-objects. */
 export function emptyHabitatScoreFields() {
@@ -30,9 +27,6 @@ export function emptyHabitatScoreFields() {
  * @returns {number | null}
  */
 function parseAdvanceDelayFromString(normalized) {
-  if (normalized.toUpperCase() === GPKG_NOT_APPLICABLE) {
-    return null
-  }
   if (normalized === MAX_YEARS_PLUS) {
     return MAX_YEARS
   }
@@ -59,10 +53,10 @@ export function isBlankTiming(rawValue) {
 
 /**
  * Parse "Habitat created in advance/years" / "Delay in starting habitat
- * creation/years" from the GeoPackage. NE template files use the literal
- * "N/A" for Lost linear features (and some Lost area rows) where advance/delay
- * do not apply; those map to null, as does any other text. A missing or blank
- * value gives `blankValue`: null unless the caller names another.
+ * creation/years" from the GeoPackage: a number of years, or "30+". Any other
+ * text maps to null; the text values gate refuses it before a file is read
+ * this far. A missing or blank value gives `blankValue`: null unless the
+ * caller names another.
  *
  * @param {unknown} rawValue
  * @param {number | null} [blankValue]
@@ -98,10 +92,7 @@ const BLANK_TIMING_YEARS = 0
 /**
  * The value a blank, whitespace-only or missing advance or delay is saved as
  * (BMD-1207): 0 on a Created or Enhanced habitat, where the Metric reads a
- * blank as no advance and no delay, and null on any other. A Lost row reads
- * as Created here; an area habitat keeps the 0 for its replacement habitat,
- * and normaliseProposedCombinations nulls the timing of any other Lost row,
- * as it does a Retained one.
+ * blank as no advance and no delay, and null on any other.
  *
  * @param {object} props
  * @returns {number | null}
@@ -143,7 +134,7 @@ export function buildAreaBaselineSubObject(props) {
   return {
     type: pickProp(props, PROP_KEYS.habitatType),
     broadType: pickProp(props, PROP_KEYS.broadHabitat),
-    condition: stripConditionPrefix(pickProp(props, PROP_KEYS.condition)),
+    condition: trimCondition(pickProp(props, PROP_KEYS.condition)),
     ...emptyHabitatScoreFields(),
     strategicSignificance: BASELINE_STRATEGIC_SIGNIFICANCE
   }
@@ -157,9 +148,7 @@ export function buildAreaProposedSubObject(props) {
   return {
     type: pickProp(props, PROPOSED_PROP_KEYS.habitatType),
     broadType: pickProp(props, PROPOSED_PROP_KEYS.broadHabitat),
-    condition: stripConditionPrefix(
-      pickProp(props, PROPOSED_PROP_KEYS.condition)
-    ),
+    condition: trimCondition(pickProp(props, PROPOSED_PROP_KEYS.condition)),
     ...emptyHabitatScoreFields(),
     strategicSignificance: pickProp(
       props,
@@ -177,7 +166,7 @@ export function buildAreaProposedSubObject(props) {
 export function buildLinearBaselineSubObject(props, typeKey) {
   return {
     type: pickProp(props, typeKey),
-    condition: stripConditionPrefix(pickProp(props, PROP_KEYS.condition)),
+    condition: trimCondition(pickProp(props, PROP_KEYS.condition)),
     ...emptyHabitatScoreFields(),
     strategicSignificance: BASELINE_STRATEGIC_SIGNIFICANCE
   }
@@ -191,9 +180,7 @@ export function buildLinearBaselineSubObject(props, typeKey) {
 export function buildLinearProposedSubObject(props, typeKey) {
   return {
     type: pickProp(props, typeKey),
-    condition: stripConditionPrefix(
-      pickProp(props, PROPOSED_PROP_KEYS.condition)
-    ),
+    condition: trimCondition(pickProp(props, PROPOSED_PROP_KEYS.condition)),
     ...emptyHabitatScoreFields(),
     strategicSignificance: pickProp(
       props,

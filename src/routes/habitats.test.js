@@ -75,11 +75,11 @@ function defaultPostInterventionHabitats() {
       sizeSquareMetres: 10_000,
       units: null,
       status: 'Incomplete',
+      retentionCategory: 'Retained',
       baseline: {
         type: 'Modified grassland',
         broadType: 'Grassland',
         condition: 'Poor',
-        retentionCategory: 'Retained',
         conditionScore: null,
         distinctiveness: null,
         distinctivenessScore: null

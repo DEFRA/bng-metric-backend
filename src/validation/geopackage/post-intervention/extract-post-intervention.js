@@ -8,7 +8,7 @@ import {
   PROPOSED_PROP_KEYS,
   pickProp
 } from '../properties.js'
-import { commentForPostIntervention } from '../comment-check.js'
+import { importedComment } from '../comment-check.js'
 import { cleanHabitatRef } from '../habitat-ref-check.js'
 import {
   postInterventionAreaStatus,
@@ -21,8 +21,7 @@ import {
   buildExtractResult,
   verticalAreaFields
 } from '../extract-shared.js'
-import { stripConditionPrefix } from '../../../utilities/enrichment/shared/condition.js'
-import { isLostRetentionCategory } from '../../../utilities/enrichment/post-intervention/retention-category.js'
+import { trimCondition } from '../../../utilities/enrichment/shared/condition.js'
 import {
   copyRetainedProposedFromBaseline,
   RETAINED_AREA_PROPOSED_FIELDS,
@@ -100,7 +99,7 @@ function buildPostInterventionFeature(
   }
 }
 
-function buildPostInterventionHabitat(feature, template) {
+function buildPostInterventionHabitat(feature) {
   return buildPostInterventionFeature(
     feature,
     (featureId, ref, props) => ({
@@ -108,7 +107,7 @@ function buildPostInterventionHabitat(feature, template) {
       ref,
       ...parentUuidField(props),
       retentionCategory: retentionCategoryFromProps(props),
-      comment: commentForPostIntervention(props, { template }),
+      comment: importedComment(props),
       ...irreplaceableField(props),
       area: null,
       sizeSquareMetres: null,
@@ -129,13 +128,13 @@ function buildPostInterventionHabitat(feature, template) {
  * from its parent's
  * when part of a structure is kept.
  */
-function buildPostInterventionVerticalHabitat(feature, template) {
-  const built = buildPostInterventionHabitat(feature, template)
+function buildPostInterventionVerticalHabitat(feature) {
+  const built = buildPostInterventionHabitat(feature)
   Object.assign(built.document, verticalAreaFields(feature.properties))
   return built
 }
 
-function buildPostInterventionHedgerow(feature, template) {
+function buildPostInterventionHedgerow(feature) {
   return buildPostInterventionFeature(
     feature,
     (featureId, ref, props) => ({
@@ -143,7 +142,7 @@ function buildPostInterventionHedgerow(feature, template) {
       ref,
       ...parentUuidField(props),
       retentionCategory: retentionCategoryFromProps(props),
-      comment: commentForPostIntervention(props, { template }),
+      comment: importedComment(props),
       length: null,
       sizeMetres: null,
       units: null,
@@ -182,7 +181,7 @@ function buildWatercourseEncroachmentFields(
   }
 }
 
-function buildPostInterventionWatercourse(feature, template) {
+function buildPostInterventionWatercourse(feature) {
   return buildPostInterventionFeature(
     feature,
     (featureId, ref, props) => {
@@ -202,21 +201,21 @@ function buildPostInterventionWatercourse(feature, template) {
         ref,
         ...parentUuidField(props),
         retentionCategory: retentionCategoryFromProps(props),
-        comment: commentForPostIntervention(props, { template }),
+        comment: importedComment(props),
         length: null,
         sizeMetres: null,
         units: null,
         status: null,
         baseline: {
           type: pickProp(props, PROP_KEYS.riverType),
-          condition: stripConditionPrefix(pickProp(props, PROP_KEYS.condition)),
+          condition: trimCondition(pickProp(props, PROP_KEYS.condition)),
           ...emptyHabitatScoreFields(),
           ...baselineEncroachments,
           strategicSignificance: BASELINE_STRATEGIC_SIGNIFICANCE
         },
         proposed: {
           type: pickProp(props, PROPOSED_PROP_KEYS.riverType),
-          condition: stripConditionPrefix(
+          condition: trimCondition(
             pickProp(props, PROPOSED_PROP_KEYS.condition)
           ),
           ...emptyHabitatScoreFields(),
@@ -256,42 +255,6 @@ function buildRedLine(features) {
 }
 
 /**
- * @param {object} feature
- * @returns {boolean}
- */
-function isKeptPostInterventionFeature(feature) {
-  const props = feature.properties ?? {}
-  const category = pickProp(props, PROP_KEYS.retentionCategory)
-  return isLostRetentionCategory(category) === false
-}
-
-/**
- * Drop features whose GPKG Retention Category is Lost (hedgerows, watercourses,
- * trees and vertical area habitats). Area habitats with Lost are kept and
- * mapped to Created later.
- *
- * @param {object[]} features
- * @returns {object[]}
- */
-function excludeLostRetentionFeatures(features) {
-  return (features ?? []).filter(isKeptPostInterventionFeature)
-}
-
-/**
- * @param {object} layers
- * @returns {object}
- */
-export function filterLostPostInterventionLayers(layers) {
-  return {
-    ...layers,
-    hedgerows: excludeLostRetentionFeatures(layers.hedgerows),
-    watercourses: excludeLostRetentionFeatures(layers.watercourses),
-    trees: excludeLostRetentionFeatures(layers.trees),
-    verticalHabitats: excludeLostRetentionFeatures(layers.verticalHabitats)
-  }
-}
-
-/**
  * Shape an already-parsed `layers` object into the post-intervention JSONB
  * document (nested baseline/proposed per feature) and parallel geometry rows.
  *
@@ -311,36 +274,25 @@ export function filterLostPostInterventionLayers(layers) {
  * @returns {{ document: object, geometries: object }}
  */
 export function extractPostIntervention(layers, meta = {}) {
-  const filteredLayers = filterLostPostInterventionLayers(layers)
-  const redLine = buildRedLine(filteredLayers.redline)
-  const template = Boolean(meta.template)
+  const redLine = buildRedLine(layers.redline)
   const habitats = splitFeatures(
-    filteredLayers.areas ?? [],
-    buildPostInterventionHabitat,
-    template
+    layers.areas ?? [],
+    buildPostInterventionHabitat
   )
   const hedgerows = splitFeatures(
-    filteredLayers.hedgerows ?? [],
-    buildPostInterventionHedgerow,
-    template
+    layers.hedgerows ?? [],
+    buildPostInterventionHedgerow
   )
   const watercourses = splitFeatures(
-    filteredLayers.watercourses ?? [],
-    buildPostInterventionWatercourse,
-    template
+    layers.watercourses ?? [],
+    buildPostInterventionWatercourse
   )
-  const trees = splitFeatures(filteredLayers.trees ?? [], (feature) =>
-    buildPostInterventionTree(
-      feature,
-      initParsedFeature,
-      buildGeometryRow,
-      template
-    )
+  const trees = splitFeatures(layers.trees ?? [], (feature) =>
+    buildPostInterventionTree(feature, initParsedFeature, buildGeometryRow)
   )
   const verticalHabitats = splitFeatures(
-    filteredLayers.verticalHabitats ?? [],
-    buildPostInterventionVerticalHabitat,
-    template
+    layers.verticalHabitats ?? [],
+    buildPostInterventionVerticalHabitat
   )
 
   const habitatSizesSummary = meta.habitatSizes

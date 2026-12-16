@@ -4,11 +4,9 @@
 // every upload re-keyed every feature — a ~1000-parcel site looked like 1000
 // deletes and 1000 inserts on their side.
 import { describe, expect, it } from 'vitest'
-import { skipWithServiceTemplate } from '../test/helpers/template-mode.js'
 
 import { HTTP_OK } from './helpers/http-status.js'
 import {
-  FIXTURE,
   callValidate,
   createProject,
   fetchLayerRows,
@@ -19,6 +17,10 @@ import {
 } from './helpers/persistence-test-setup.js'
 
 const FEATURE_LAYERS = ['habitats', 'trees', 'hedgerows', 'watercourses']
+
+// A BNG Service template file whose Baseline tables give every feature a
+// reference of its own.
+const FIXTURE = 'service-template/plain-site.gpkg'
 
 registerPersistenceTestHooks()
 
@@ -57,10 +59,7 @@ describe('featureId stability across edits and re-uploads', () => {
     expect(project.projectId).toBe(project.id)
   })
 
-  it('keeps every featureId when the same GeoPackage is re-uploaded', async ({
-    skip
-  }) => {
-    skipWithServiceTemplate(skip)
+  it('keeps every featureId when the same GeoPackage is re-uploaded', async () => {
     const project = await createProject('Integration test — re-upload')
 
     const first = await importBaseline(project.id)
@@ -80,8 +79,7 @@ describe('featureId stability across edits and re-uploads', () => {
     }
   })
 
-  it('keeps the red line featureId across a re-upload', async ({ skip }) => {
-    skipWithServiceTemplate(skip)
+  it('keeps the red line featureId across a re-upload', async () => {
     const project = await createProject('Integration test — red line')
 
     const first = await importBaseline(project.id)
@@ -94,10 +92,7 @@ describe('featureId stability across edits and re-uploads', () => {
     )
   })
 
-  it('re-points the geometry rows at the carried-forward ids', async ({
-    skip
-  }) => {
-    skipWithServiceTemplate(skip)
+  it('re-points the geometry rows at the carried-forward ids', async () => {
     const project = await createProject('Integration test — geometry join')
 
     await importBaseline(project.id)
@@ -113,10 +108,7 @@ describe('featureId stability across edits and re-uploads', () => {
     expect(geometryIds).toEqual(documentIds)
   })
 
-  it('keeps the featureId when a feature is edited, then re-uploaded', async ({
-    skip
-  }) => {
-    skipWithServiceTemplate(skip)
+  it('keeps the featureId when a feature is edited, then re-uploaded', async () => {
     const { server, headers } = getPersistenceTestContext()
     const project = await createProject('Integration test — edit then reupload')
 
@@ -150,28 +142,31 @@ describe('featureId stability across edits and re-uploads', () => {
     )
   })
 
-  // The mixed case: one stored ref no longer matches anything incoming, so that
-  // feature re-keys while every other ref keeps its id. Mutating the stored ref
-  // is the cheapest way to model "a parcel was renamed in QGIS" without a
-  // second fixture.
-  it('re-keys only the features whose ref no longer matches', async ({
-    skip
-  }) => {
-    skipWithServiceTemplate(skip)
+  // The mixed case: one stored feature no longer matches anything incoming, so
+  // it re-keys while every other keeps its id. A template feature is matched
+  // by its ref and by its feature_uuid, so both stored values are changed: the
+  // cheapest way to model a parcel replaced in QGIS without a second fixture.
+  it('re-keys only the features the file no longer names', async () => {
     const { dbClient } = getPersistenceTestContext()
     const project = await createProject('Integration test — partial match')
 
     const first = await importBaseline(project.id)
     const before = idsByRef(first.baseline.habitats)
     const renamed = first.baseline.habitats.find((habitat) => habitat.ref)
+    const index = first.baseline.habitats.indexOf(renamed)
 
     await dbClient.query(
       `UPDATE bng.projects
-          SET project = jsonb_set(project, $2::text[], '"RENAMED-REF"'::jsonb)
+          SET project = jsonb_set(
+                jsonb_set(project, $2::text[], '"RENAMED-REF"'::jsonb),
+                $3::text[],
+                to_jsonb(gen_random_uuid()::text)
+              )
         WHERE id = $1`,
       [
         project.id,
-        `{baseline,habitats,${first.baseline.habitats.indexOf(renamed)},ref}`
+        `{baseline,habitats,${index},ref}`,
+        `{baseline,habitats,${index},properties,feature_uuid}`
       ]
     )
 

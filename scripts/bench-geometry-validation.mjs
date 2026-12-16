@@ -19,13 +19,15 @@
  * BENCH_WINDOW_MS shortens each throughput scenario (default 12000).
  *
  * <fixture-dir> holds p250/, p1000/ and p5000/ subdirectories, each with one
- * .gpkg. Generate them from the harness, in the legacy format the recorded
- * figures were measured on:
+ * BNG Service template .gpkg, whose Baseline tables are validated. Generate
+ * them from the harness:
  *
  *   for n in 250 1000 5000; do
- *     node scripts/gen-gpkg.mjs --format legacy --size $n --seed 1 \
- *       --outdir <fixture-dir>/p$n
+ *     node scripts/gen-gpkg.mjs --size $n --seed 1 --outdir <fixture-dir>/p$n
  *   done
+ *
+ * The figures in docs/geometry-validation.md were measured on legacy-template
+ * files of the same sizes, before the legacy template was retired.
  *
  * The `throughput` benchmark needs a running Postgres for its probe (docker
  * compose up -d). Nothing else here touches the database — which is the point.
@@ -33,9 +35,8 @@
  * A NOTE ON THE COMPARISON. The figures in docs/geometry-validation.md that put
  * this engine against the PostGIS statement it replaced were taken while both
  * existed. That statement has since been deleted, so this script no longer
- * measures it; to reproduce the comparison, check the old engine out of history
- * (see the `recordedAtCommit` in integration-tests/fixtures/
- * postgis-geometry-verdicts.json).
+ * measures it; to reproduce the comparison, check the old engine out of
+ * history.
  *
  * READ THE NUMBERS IN CONTEXT. Absolute timings depend heavily on how much CPU
  * the box has. What is durable is the SHAPE — the loop-lag difference between
@@ -54,8 +55,14 @@ import pg from 'pg'
 // statement here.
 process.env.ENABLE_PERF_EVIDENCE = 'false'
 
+const { CURRENT_TEMPLATE_VERSION, STAGE_BASELINE } =
+  await import('bng-library/bng-service')
 const { readGeoPackage } =
   await import('../src/validation/geopackage/geopackage.js')
+const { FEATURE_READ_MODE } =
+  await import('../src/validation/geopackage/read-feature-tables.js')
+const { templateReadSource } =
+  await import('../src/validation/geopackage/service-template/template-tables.js')
 const { validateGeoPackageLayersGeos } =
   await import('../src/validation/geopackage/geos/index.js')
 const { GeosWorkerPool } =
@@ -66,9 +73,16 @@ const LAYER_KEYS = [
   'areas',
   'hedgerows',
   'watercourses',
-  'iggis',
-  'trees'
+  'trees',
+  'verticalHabitats'
 ]
+
+/** The Baseline tables of the template version the fixtures are in. */
+const SOURCE = templateReadSource(CURRENT_TEMPLATE_VERSION, STAGE_BASELINE)
+
+/** The layers the geometry checks read, as the worker reads them. */
+const readLayers = (file) =>
+  readGeoPackage(file, FEATURE_READ_MODE.full, SOURCE)
 
 /** Pool size the app plugin uses — src/plugins/postgres.js. */
 const POOL_MAX = 10
@@ -172,7 +186,7 @@ async function benchLatency() {
   console.log('parcels | features |   inline | valid')
 
   for (const name of ['p250', 'p1000', 'p5000']) {
-    const layers = readGeoPackage(fixture(name))
+    const layers = readLayers(fixture(name))
     const timings = []
     let result
 
@@ -241,7 +255,7 @@ async function measureLag(name, run) {
 
 async function benchLag() {
   const file = fixture('p5000')
-  const layers = readGeoPackage(file)
+  const layers = readLayers(file)
   console.log('\nEvent-loop lag on the 5,000-parcel file\n')
   console.log(
     'scenario                         | duration | lag p50 | lag max | ticks'
@@ -252,7 +266,9 @@ async function benchLag() {
   )
 
   const workers = benchWorkerPool()
-  await measureLag('on a worker thread', () => workers.run(file))
+  await measureLag('on a worker thread', () =>
+    workers.run(file, { source: SOURCE })
+  )
   await workers.close()
 }
 
@@ -327,7 +343,7 @@ async function benchThroughput() {
   const workers = benchWorkerPool()
   console.log(`  (worker pool resolved to ${workers.size} worker(s))`)
   await throughputScenario('12 concurrent validations', (deadline) =>
-    spin(deadline, () => workers.run(file))
+    spin(deadline, () => workers.run(file, { source: SOURCE }))
   )
   await workers.close()
 

@@ -50,7 +50,7 @@ const BASELINE_LENGTHS = new Map([
   ['HW1', 1],
   ['R1', 1]
 ])
-const OPTIONS = { baselineLengthByRef: BASELINE_LENGTHS }
+const OPTIONS = { baselineLengthById: BASELINE_LENGTHS }
 const MISSING = [null, undefined, '', '   ']
 
 function makeProposedFeature(layer, factory, category) {
@@ -224,6 +224,7 @@ describe('BMD-1070 post-intervention required inputs', () => {
     '%s baseline edit clears old Retained units and recalculates totals',
     (layer, factory) => {
       const feature = factory()
+      feature.parentFeatureId = 'source'
       feature.units = 99
       feature.status = 'Complete'
       const before = {
@@ -236,7 +237,6 @@ describe('BMD-1070 post-intervention required inputs', () => {
       const result = rederivePostInterventionFromBaseline(
         { [layer]: [feature] },
         {
-          previousBaseline: { [layer]: [before] },
           baseline: { [layer]: [after] }
         }
       )
@@ -337,63 +337,6 @@ describe('BMD-1070 mixed documents and missing sizes', () => {
       expect(feature).toMatchObject({ units: null, status: 'Incomplete' })
     }
   )
-})
-
-describe('BMD-1060 AC5 Lost area replacements follow Created timing rules', () => {
-  it.each(['Lost', '4. Lost'])(
-    '%s uses its populated timing when calculating replacement units',
-    (retention) => {
-      const feature = makeAreaHabitat({
-        retentionCategory: 'Created',
-        properties: { Retention_Category: retention }
-      })
-      Object.assign(feature.proposed, { advanceYears: 2, delayYears: 0 })
-      enrichPostInterventionDocumentWithUnits({ habitats: [feature] })
-      expect(feature.status).toBe('Complete')
-      expect(feature.units).toBeGreaterThan(0)
-      expect(feature.proposed.advanceYears).toBe(2)
-      expect(feature.proposed.delayYears).toBe(0)
-      expect(
-        calculators.calculateCreatedAreaHabitatPostIntervention
-      ).toHaveBeenLastCalledWith(
-        1,
-        expect.any(String),
-        'Good',
-        2,
-        0,
-        expect.any(String)
-      )
-    }
-  )
-})
-
-it('legacy Lost area replacements with null timing stay incomplete after resync', () => {
-  const feature = makeAreaHabitat({ retentionCategory: undefined })
-  feature.baseline.retentionCategory = 'Lost'
-  Object.assign(feature, { units: 42, status: 'Complete' })
-  Object.assign(feature.proposed, {
-    advanceYears: null,
-    delayYears: null,
-    timeMultiplier: 0.8,
-    finalTimeToTargetCondition: '7 years (0.8)'
-  })
-  const result = rederivePostInterventionFromBaseline(
-    { habitats: [feature] },
-    { baseline: {} }
-  )
-  expect(result.habitats[0]).toMatchObject({
-    status: 'Incomplete',
-    units: null
-  })
-  expect(result.habitats[0].proposed).toMatchObject({
-    advanceYears: null,
-    delayYears: null,
-    timeMultiplier: null,
-    finalTimeToTargetCondition: null
-  })
-  expect(
-    calculators.calculateCreatedAreaHabitatPostIntervention
-  ).not.toHaveBeenCalled()
 })
 
 it.each(

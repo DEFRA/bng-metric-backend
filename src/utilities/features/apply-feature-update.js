@@ -26,19 +26,17 @@ import {
   RETENTION_ENHANCED,
   resolveRetentionCategory
 } from '../enrichment/post-intervention/retention-category.js'
-import { isTemplateUpload } from '../enrichment/post-intervention/lineage-outcomes.js'
 import {
   copyProposedDisplayFields,
   copyProposedEngineMetrics
 } from '../enrichment/shared/proposed-enrichment-fields.js'
 
-import { preserveCreatedParent } from '../enrichment/post-intervention/resync-post-intervention-baseline.js'
+import { markReferenceEdited } from '../enrichment/post-intervention/resync-post-intervention-baseline.js'
 import { NO_OP_LOGGER } from '../enrichment/shared/enrich-units-shared.js'
 import { baselineFeatureOrangeFlags } from '../enrichment/baseline/baseline-orange-flags.js'
 import { postInterventionFeatureOrangeFlags } from '../enrichment/post-intervention/post-intervention-orange-flags.js'
 import { refreshFiguresDownstreamOfEdit } from './refresh-edit-figures.js'
 import { findFeature } from './find-feature.js'
-import { renameClashes } from './ref-in-use.js'
 import {
   allowsTreeSizeEdit,
   withEditedTreeSize,
@@ -59,8 +57,7 @@ const APPLY_RESULT = Object.freeze({
   UNSUPPORTED_TYPE: 'unsupportedType',
   OUT_OF_SCOPE: 'outOfScope',
   INVALID_ENHANCEMENT: 'invalidEnhancement',
-  INVALID_DEGRADE: 'invalidDegrade',
-  REF_IN_USE: 'refInUse'
+  INVALID_DEGRADE: 'invalidDegrade'
 })
 
 /** The rejection for each kind of service rule an edit breaks. */
@@ -203,12 +200,7 @@ function withOrangeFlags(feature, layerKey, documentKey) {
   return { ...feature, orangeFlags: deriveFlags(feature, layerKey) }
 }
 
-function resolveUpdatedFeature(
-  found,
-  edits,
-  derived,
-  { documentKey, baseline, serviceTemplate }
-) {
+function resolveUpdatedFeature(found, edits, derived, { documentKey }) {
   const recomputedWholeFeature =
     documentKey === 'postIntervention' &&
     CREATED_EDIT_TYPES.has(found.type) &&
@@ -222,11 +214,9 @@ function resolveUpdatedFeature(
         derived,
         documentKey
       )
-  preserveCreatedParent(found.feature, updated, {
+  markReferenceEdited(found.feature, updated, {
     documentKey,
-    layer: found.key,
-    baseline,
-    serviceTemplate
+    layer: found.key
   })
   return withOrangeFlags(
     withoutImportedRejection(updated, documentKey),
@@ -307,55 +297,21 @@ function hasUnsupportedTimingEdit(found, edits, documentKey) {
 }
 
 /**
- * Whether a baseline edit renames its feature onto a reference another
- * baseline habitat already carries (ref-in-use.js). Post-intervention edits
- * ignore `ref`.
- *
- * @param {object} featureSet the document being edited
- * @param {{ key: string, feature: object }} found
- * @param {{ ref?: string }} normalizedEdits
- * @param {string} documentKey
- * @returns {boolean}
- */
-function renamesOntoRefInUse(featureSet, found, normalizedEdits, documentKey) {
-  return (
-    documentKey === 'baseline' &&
-    !isTemplateUpload(featureSet) &&
-    renameClashes(featureSet, {
-      layer: found.key,
-      current: found.feature.ref,
-      next: normalizedEdits.ref,
-      exceptFeatureId: found.feature.featureId
-    })
-  )
-}
-
-/**
  * Why an edit to a feature that was found is turned away before it is
  * priced, or null when it can be priced: a timing edit its feature does not
- * take, a size class its feature cannot change to, or, on a legacy upload, a
- * rename onto a reference in use.
+ * take, or a size class its feature cannot change to.
  *
- * @param {object} featureSet the document being edited
  * @param {{ type: string, key: string, feature: object }} found
  * @param {object} normalizedEdits
- * @param {{ documentKey: string, serviceTemplate: boolean }} context
+ * @param {{ documentKey: string }} context
  * @returns {object | null} the rejection
  */
-function refusedBeforePricing(featureSet, found, normalizedEdits, context) {
-  const { documentKey } = context
+function refusedBeforePricing(found, normalizedEdits, context) {
   if (
-    hasUnsupportedTimingEdit(found, normalizedEdits, documentKey) ||
+    hasUnsupportedTimingEdit(found, normalizedEdits, context.documentKey) ||
     !allowsTreeSizeEdit(found, normalizedEdits, context)
   ) {
     return { status: APPLY_RESULT.UNSUPPORTED_TYPE, type: found.type }
-  }
-  if (renamesOntoRefInUse(featureSet, found, normalizedEdits, documentKey)) {
-    return {
-      status: APPLY_RESULT.REF_IN_USE,
-      type: found.type,
-      ref: normalizedEdits.ref
-    }
   }
   return null
 }
@@ -384,19 +340,14 @@ function resolveEditTarget(
       rejection: { status: APPLY_RESULT.FEATURE_WRONG_TYPE, type: found.type }
     }
   }
-  const serviceTemplate = isTemplateUpload(featureSet)
-  const refused = refusedBeforePricing(featureSet, found, normalizedEdits, {
-    documentKey,
-    serviceTemplate
-  })
+  const refused = refusedBeforePricing(found, normalizedEdits, { documentKey })
   if (refused) {
     return { rejection: refused }
   }
   const derived = recomputeForType(found.type, found.feature, normalizedEdits, {
     documentKey,
     logger,
-    baseline,
-    serviceTemplate
+    baseline
   })
   if (!derived) {
     return {
@@ -420,11 +371,7 @@ function resolveEditTarget(
       }
     }
   }
-  const broken = brokenEditRule(found, derived, {
-    documentKey,
-    baseline,
-    serviceTemplate: isTemplateUpload(featureSet)
-  })
+  const broken = brokenEditRule(found, derived, { documentKey, baseline })
   if (broken) {
     return {
       rejection: {
@@ -539,11 +486,7 @@ function applyFeatureUpdate(
     found,
     normalizedEdits,
     derived,
-    {
-      documentKey,
-      baseline: project?.baseline?.[found.key],
-      serviceTemplate: isTemplateUpload(project?.postIntervention)
-    }
+    { documentKey }
   )
   const { index, updatedFeatureSet, habitatSizes } = withUpdatedFeature(
     featureSet,
@@ -552,7 +495,6 @@ function applyFeatureUpdate(
   const postIntervention = refreshFiguresDownstreamOfEdit(updatedFeatureSet, {
     project,
     documentKey,
-    previousFeatureSet: featureSet,
     editedType: found.type,
     logger
   })

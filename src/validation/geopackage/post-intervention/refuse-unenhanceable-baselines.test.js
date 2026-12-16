@@ -149,7 +149,7 @@ describe('refuseUnenhanceableBaselines', () => {
       hedgerows: [
         {
           ...linear('HG1', 'Non-native and ornamental hedgerow', 'Poor'),
-          proposed: { type: 'Native hedgerow', condition: '3. Good' }
+          proposed: { type: 'Native hedgerow', condition: 'Good' }
         }
       ]
     })
@@ -186,7 +186,7 @@ describe('refuseUnenhanceableBaselines', () => {
           proposed: {
             broadType: 'Grassland',
             type: 'Other neutral grassland',
-            condition: '2. Fairly good'
+            condition: 'Fairly good'
           }
         }
       ]
@@ -218,20 +218,12 @@ describe('refuseUnenhanceableBaselines', () => {
     }
   )
 
-  it('reads a condition with its list number', () => {
+  it('reads a condition with surrounding whitespace', () => {
     const error = refuseUnenhanceableBaselines({
-      habitats: [area('H1', 'Other neutral grassland', '3. Good')]
+      habitats: [area('H1', 'Other neutral grassland', ' Good ')]
     })
 
     expect(error.details.sample[0].condition).toBe('Good')
-  })
-
-  it('reads the intervention type from the baseline when the feature has none at its root', () => {
-    const habitat = area('H1', 'Other neutral grassland', 'Good')
-    delete habitat.retentionCategory
-    habitat.baseline.retentionCategory = 'Enhanced'
-
-    expect(refuseUnenhanceableBaselines({ habitats: [habitat] })).not.toBeNull()
   })
 
   it('lists every offending habitat in one error', () => {

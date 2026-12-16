@@ -11,10 +11,7 @@
  *
  *  - build its own error messages. `error-builders.js` renders every one of
  *    them, and it is the same module — and the same wording — the PostGIS engine
- *    used before it was removed. The verdicts it produced for the whole
- *    example-files corpus are recorded in
- *    integration-tests/fixtures/postgis-geometry-verdicts.json and asserted
- *    against on every run.
+ *    used before it was removed.
  *  - run on the main thread in production. GEOS is synchronous C code; a
  *    5,000-parcel file measured 2,344 ms of event-loop lag when run inline.
  *    `worker-pool.js` is how it is meant to be called. This entry point is
@@ -47,7 +44,6 @@ const ERROR_ORDER = [
   ERROR_CODES.AREA_PARCELS_OUTSIDE_REDLINE,
   ERROR_CODES.HEDGEROWS_OUTSIDE_REDLINE,
   ERROR_CODES.WATERCOURSES_OUTSIDE_REDLINE,
-  ERROR_CODES.IGGIS_OUTSIDE_REDLINE,
   ERROR_CODES.TREES_OUTSIDE_REDLINE,
   ERROR_CODES.VERTICAL_HABITATS_OUTSIDE_REDLINE,
   ERROR_CODES.AREA_SUM_MISMATCH
@@ -66,9 +62,6 @@ const ERROR_ORDER = [
  * @param {string} [options.variant] the stage the layers are read at, one of
  *   EXTRACT_VARIANT; defaults to baseline. Decides which type a watercourse is
  *   held to (BMD-1109)
- * @param {boolean} [options.derivesBaseline] the upload's baseline is derived
- *   from these same rows, as a legacy post-intervention file's is: a
- *   watercourse is then held to the type of each document it is saved to
  * @returns {Promise<{
  *   valid: boolean,
  *   errors: Array<{ code: string, message: string }>,
@@ -86,9 +79,7 @@ export async function validateGeoPackageLayersGeos(layers, options = {}) {
     for (const layerName of LAYER_NAMES) {
       loaded[layerName] = loadLayer(layers[layerName], runtime)
     }
-    payloads = runChecks(loaded, runtime, options.variant, {
-      derivesBaseline: options.derivesBaseline
-    })
+    payloads = runChecks(loaded, runtime, options.variant)
     if (options.includeSizes) {
       sizes = measureLayers(loaded)
     }

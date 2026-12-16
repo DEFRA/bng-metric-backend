@@ -254,6 +254,7 @@ describe('#getPostInterventionFeature — a Retained feature’s baseline commen
   const retainedHabitat = {
     ...sampleHabitat,
     ref: 'A1',
+    parentFeatureId: BASELINE_PARENT_ID,
     retentionCategory: 'Retained',
     baseline: { type: 'Modified grassland', broadType: 'Grassland' }
   }
@@ -670,13 +671,6 @@ describe('updateFeature handler - a tree’s size class (BMD-1172)', () => {
       areaHabitats: { totalSquareMetres: 1366 },
       trees: { totalSquareMetres: 366, urbanSquareMetres: 366 }
     })
-  })
-
-  test('refuses a legacy upload’s tree a new size class, and writes nothing', async () => {
-    await expect(
-      putTreeSize(projectWithTree({ template: false }), 'Large')
-    ).rejects.toMatchObject({ output: { statusCode: 400 } })
-    expect(setProjectFeature).not.toHaveBeenCalled()
   })
 
   test('takes a size class the Metric has, or none, and refuses one it does not', () => {
@@ -1298,8 +1292,7 @@ describe('updateFeature validation', () => {
 describe('#updateFeature — project with a post-intervention document', () => {
   const PI_HABITAT_ID = 'ee0e8400-e29b-41d4-a716-446655440005'
 
-  // The post-intervention document joins back to the baseline on `ref`, so this
-  // row describes the same parcel as sampleHabitat.
+  // The post-intervention row names sampleHabitat as its parent.
   function projectRowWithPostIntervention() {
     const projectRow = makeProject()
     projectRow.project.postIntervention = {
@@ -1307,6 +1300,7 @@ describe('#updateFeature — project with a post-intervention document', () => {
         {
           featureId: PI_HABITAT_ID,
           ref: '1',
+          parentFeatureId: HABITAT_ID,
           retentionCategory: 'Retained',
           area: 10_000,
           sizeSquareMetres: 10_000,
@@ -1370,65 +1364,6 @@ describe('#updateFeature — project with a post-intervention document', () => {
     ])
   })
 
-  test('renames the feature, the post-intervention row joined to it, and both geometry rows', async () => {
-    const drizzle = makeTxDrizzle(projectRowWithPostIntervention())
-
-    const result = await updateFeature.handler(
-      {
-        drizzle,
-        auth: AUTH,
-        logger: { warn: vi.fn() },
-        params: { projectId: PROJECT_ID, featureId: HABITAT_ID },
-        payload: {
-          ref: 'B-A1',
-          broadType: 'Grassland',
-          habitatType: 'Modified grassland',
-          condition: 'Poor'
-        }
-      },
-      {}
-    )
-
-    expect(result.feature.ref).toBe('B-A1')
-    const [, , params] = setProjectFeature.mock.calls[0]
-    expect(params.feature.ref).toBe('B-A1')
-    expect(params.postIntervention.habitats[0].ref).toBe('B-A1')
-    expect(drizzle._tx.update).toHaveBeenCalledTimes(2)
-    expect(drizzle._updateSet.mock.calls).toEqual([
-      [{ ref: 'B-A1' }],
-      [{ ref: 'B-A1' }]
-    ])
-  })
-
-  test('throws 422 HABITAT_REF_IN_USE when renaming onto another habitat’s reference', async () => {
-    const drizzle = makeTxDrizzle(
-      makeProject([
-        sampleHabitat,
-        { ...sampleHabitat, featureId: UNKNOWN_FEATURE_ID, ref: '2' }
-      ])
-    )
-
-    await expect(
-      updateFeature.handler(
-        {
-          drizzle,
-          auth: AUTH,
-          params: { projectId: PROJECT_ID, featureId: HABITAT_ID },
-          payload: {
-            ref: '2',
-            broadType: 'Grassland',
-            habitatType: 'Modified grassland',
-            condition: 'Poor'
-          }
-        },
-        {}
-      )
-    ).rejects.toMatchObject({
-      output: { statusCode: 422, payload: { code: 'HABITAT_REF_IN_USE' } }
-    })
-    expect(setProjectFeature).not.toHaveBeenCalled()
-  })
-
   test('touches no geometry row when the reference is unchanged', async () => {
     const drizzle = makeTxDrizzle(projectRowWithPostIntervention())
 
@@ -1483,6 +1418,7 @@ describe('#updatePostInterventionFeatureRef — renaming a retained habitat (BMD
         {
           featureId: PI_HABITAT_ID,
           ref: '1',
+          parentFeatureId: HABITAT_ID,
           retentionCategory: 'Retained',
           area: 10_000,
           sizeSquareMetres: 10_000,
@@ -1529,34 +1465,6 @@ describe('#updatePostInterventionFeatureRef — renaming a retained habitat (BMD
     expect(updatePostInterventionFeatureRef.options.auth).toBe('defra-jwt')
   })
 
-  test('renames the baseline parcel, the retained row and both geometry rows', async () => {
-    const drizzle = makeTxDrizzle(projectRowWithRetainedRow())
-
-    const result = await updatePostInterventionFeatureRef.handler(
-      renameRequest(drizzle),
-      {}
-    )
-
-    expect(result).toEqual({
-      type: 'habitat',
-      feature: expect.objectContaining({ featureId: PI_HABITAT_ID, ref: 'P-1' })
-    })
-    const [, projectId, params] = setProjectFeature.mock.calls[0]
-    expect(projectId).toBe(PROJECT_ID)
-    expect(params).toMatchObject({
-      documentKey: 'baseline',
-      layer: 'habitats',
-      index: 0,
-      feature: { featureId: HABITAT_ID, ref: 'P-1' },
-      actorId: 'test-user-001'
-    })
-    expect(params.postIntervention.habitats[0].ref).toBe('P-1')
-    expect(drizzle._updateSet.mock.calls).toEqual([
-      [{ ref: 'P-1' }],
-      [{ ref: 'P-1' }]
-    ])
-  })
-
   test('renames only the row, and its geometry row, when it is linked to its parent by id', async () => {
     const drizzle = makeTxDrizzle(
       projectRowWithRetainedRow({ parentFeatureId: HABITAT_ID })
@@ -1595,27 +1503,6 @@ describe('#updatePostInterventionFeatureRef — renaming a retained habitat (BMD
     await expect(
       updatePostInterventionFeatureRef.handler(renameRequest(drizzle), {})
     ).rejects.toMatchObject({ isBoom: true, output: { statusCode: 400 } })
-    expect(setProjectFeature).not.toHaveBeenCalled()
-  })
-
-  test('throws 422 HABITAT_REF_IN_USE for a reference another baseline habitat carries, and saves nothing', async () => {
-    const projectRow = projectRowWithRetainedRow()
-    projectRow.project.baseline.habitats.push({
-      ...sampleHabitat,
-      featureId: UNKNOWN_FEATURE_ID,
-      ref: 'A2'
-    })
-    const drizzle = makeTxDrizzle(projectRow)
-
-    await expect(
-      updatePostInterventionFeatureRef.handler(renameRequest(drizzle, 'A2'), {})
-    ).rejects.toMatchObject({
-      isBoom: true,
-      output: {
-        statusCode: 422,
-        payload: { code: 'HABITAT_REF_IN_USE' }
-      }
-    })
     expect(setProjectFeature).not.toHaveBeenCalled()
   })
 

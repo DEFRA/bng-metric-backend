@@ -571,6 +571,7 @@ function enhancedProjectFixture() {
         {
           featureId: HABITAT_ID,
           ref: 'H1-1',
+          parentFeatureId: HABITAT_ID,
           retentionCategory: 'Enhanced',
           area: 10_000,
           sizeSquareMetres: 10_000,
@@ -823,9 +824,8 @@ describe('applyFeatureUpdate — baseline edit with a post-intervention document
   const PI_HABITAT_ID = 'dd0e8400-e29b-41d4-a716-446655440004'
   const ONE_HECTARE = 10_000
 
-  // The post-intervention document keeps its own copy of the baseline (the
-  // Baseline * GeoPackage columns), joined back to the baseline document on
-  // `ref` — the two documents assign featureIds independently.
+  // The post-intervention document keeps its own copy of the baseline, linked
+  // back to the baseline document by its parent's featureId.
   function projectWithPostInterventionFixture() {
     return {
       name: 'Baseline edit fixture',
@@ -859,6 +859,7 @@ describe('applyFeatureUpdate — baseline edit with a post-intervention document
           {
             featureId: PI_HABITAT_ID,
             ref: 'A1',
+            parentFeatureId: HABITAT_ID,
             retentionCategory: 'Retained',
             area: ONE_HECTARE,
             sizeSquareMetres: ONE_HECTARE,
@@ -1144,9 +1145,10 @@ describe('applyFeatureUpdate — baseline edit with a post-intervention document
     expect(result.postIntervention).toBeNull()
   })
 
-  test('warns about a Retained row with no baseline feature to match', () => {
+  test('warns about a Retained row whose parent is not in the baseline', () => {
     const project = projectWithPostInterventionFixture()
     project.postIntervention.habitats[0].ref = 'Z9'
+    project.postIntervention.habitats[0].parentFeatureId = 'missing'
     const logger = { warn: vi.fn() }
 
     applyFeatureUpdate(project, {
@@ -1156,124 +1158,6 @@ describe('applyFeatureUpdate — baseline edit with a post-intervention document
     })
 
     expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('Z9'))
-  })
-})
-
-describe('applyFeatureUpdate — a baseline ref shared by two features', () => {
-  const SECOND_HABITAT_ID = 'ff0e8400-e29b-41d4-a716-446655440006'
-  const PI_HABITAT_ID = 'dd0e8400-e29b-41d4-a716-446655440007'
-  const ONE_HECTARE = 10_000
-
-  function areaHabitat(featureId, overrides) {
-    return {
-      featureId,
-      ref: 'A1',
-      type: 'Modified grassland',
-      broadType: 'Grassland',
-      condition: 'Poor',
-      area: ONE_HECTARE,
-      sizeSquareMetres: ONE_HECTARE,
-      units: 2,
-      status: 'Complete',
-      ...overrides
-    }
-  }
-
-  // Both parcels carry ref A1 — legitimate in the metric where parcels combine
-  // or split. The post-intervention row's imported baseline values name the
-  // grassland one.
-  function sharedRefProjectFixture() {
-    return {
-      name: 'Shared ref fixture',
-      baseline: {
-        habitats: [
-          areaHabitat(HABITAT_ID),
-          areaHabitat(SECOND_HABITAT_ID, {
-            type: 'Allotments',
-            broadType: 'Urban'
-          })
-        ],
-        trees: [],
-        hedgerows: [],
-        watercourses: [],
-        units: {
-          totalUnits: 4,
-          habitatsTotal: 4,
-          verticalHabitatsTotal: 0,
-          hedgerowsTotal: 0,
-          watercoursesTotal: 0
-        }
-      },
-      postIntervention: {
-        habitats: [
-          {
-            featureId: PI_HABITAT_ID,
-            ref: 'A1',
-            retentionCategory: 'Retained',
-            area: ONE_HECTARE,
-            sizeSquareMetres: ONE_HECTARE,
-            units: 2,
-            status: 'Complete',
-            baseline: {
-              type: 'Modified grassland',
-              broadType: 'Grassland',
-              condition: 'Poor'
-            },
-            proposed: {
-              type: 'Modified grassland',
-              broadType: 'Grassland',
-              condition: 'Poor',
-              advanceYears: 0,
-              delayYears: 0
-            }
-          }
-        ],
-        trees: [],
-        hedgerows: [],
-        watercourses: [],
-        units: { totalUnits: 2, habitatsTotal: 2 }
-      }
-    }
-  }
-
-  test('follows the parcel the edit moved, not the other one sharing its ref', () => {
-    // Only resolvable against the PRE-edit baseline: after the edit, the parcel
-    // the row describes no longer carries the values the row imported.
-    const logger = { warn: vi.fn() }
-
-    const result = applyFeatureUpdate(sharedRefProjectFixture(), {
-      featureId: HABITAT_ID,
-      edits: {
-        broadType: 'Grassland',
-        habitatType: 'Other neutral grassland',
-        condition: 'Good'
-      },
-      logger
-    })
-
-    expect(result.postIntervention.habitats[0].baseline).toMatchObject({
-      type: 'Other neutral grassland',
-      broadType: 'Grassland',
-      condition: 'Good'
-    })
-    expect(logger.warn).not.toHaveBeenCalled()
-  })
-
-  test('leaves the row alone when the edit was to the other parcel', () => {
-    const result = applyFeatureUpdate(sharedRefProjectFixture(), {
-      featureId: SECOND_HABITAT_ID,
-      edits: {
-        broadType: 'Urban',
-        habitatType: 'Vacant/derelict land/bareground',
-        condition: 'Poor'
-      }
-    })
-
-    // The row named the grassland parcel, which this edit did not touch.
-    expect(result.postIntervention.habitats[0].baseline).toMatchObject({
-      type: 'Modified grassland',
-      condition: 'Poor'
-    })
   })
 })
 
@@ -1362,200 +1246,6 @@ describe('applyFeatureUpdate — enhancement rules', () => {
     const [habitat] = result.postIntervention.habitats
     expect(habitat.baseline.condition).toBe('Moderate')
     expect(habitat.invalidEnhancement).toBe('low-area')
-  })
-})
-
-describe('applyFeatureUpdate — editing the habitat reference (BMD-1061)', () => {
-  const PI_HABITAT_ID = 'ee0e8400-e29b-41d4-a716-446655440005'
-  const KEEP_HABITAT = {
-    broadType: 'Grassland',
-    habitatType: 'Modified grassland',
-    condition: 'Poor'
-  }
-
-  function projectWithPostIntervention() {
-    const project = projectFixture()
-    project.postIntervention = {
-      habitats: [
-        {
-          featureId: PI_HABITAT_ID,
-          ref: 'A1',
-          retentionCategory: 'Retained',
-          area: 10_000,
-          sizeSquareMetres: 10_000,
-          units: 4,
-          status: 'Complete',
-          baseline: {
-            type: 'Modified grassland',
-            broadType: 'Grassland',
-            condition: 'Poor'
-          },
-          proposed: {
-            type: 'Modified grassland',
-            broadType: 'Grassland',
-            condition: 'Poor',
-            advanceYears: 0,
-            delayYears: 0
-          }
-        }
-      ],
-      trees: [],
-      hedgerows: [],
-      watercourses: [],
-      units: { totalUnits: 4, habitatsTotal: 4 }
-    }
-    return project
-  }
-
-  test('saves a new reference on a baseline area habitat', () => {
-    const result = applyFeatureUpdate(projectFixture(), {
-      featureId: HABITAT_ID,
-      edits: { ...KEEP_HABITAT, ref: 'B-A1' }
-    })
-
-    expect(result.status).toBe(APPLY_RESULT.OK)
-    expect(result.feature.ref).toBe('B-A1')
-    expect(result.project.baseline.habitats[0].ref).toBe('B-A1')
-  })
-
-  test('saves a new reference on a baseline hedgerow', () => {
-    const result = applyFeatureUpdate(projectFixture(), {
-      featureId: HEDGEROW_ID,
-      edits: { habitatType: null, condition: null, ref: 'B-H1' }
-    })
-
-    expect(result.feature.ref).toBe('B-H1')
-  })
-
-  test('keeps the stored reference when the edit does not send one', () => {
-    const result = applyFeatureUpdate(projectFixture(), {
-      featureId: HABITAT_ID,
-      edits: KEEP_HABITAT
-    })
-
-    expect(result.feature.ref).toBe('A1')
-  })
-
-  test('trims the reference, as an import does (BMD-1058)', () => {
-    const result = applyFeatureUpdate(projectFixture(), {
-      featureId: HABITAT_ID,
-      edits: { ...KEEP_HABITAT, ref: `  ${'x'.repeat(99)}  ` }
-    })
-
-    expect(result.feature.ref).toBe('x'.repeat(99))
-  })
-
-  test('keeps the stored reference when the edit sends a blank one', () => {
-    // The route refuses a blank ref; the apply step still never stores one.
-    const result = applyFeatureUpdate(projectFixture(), {
-      featureId: HABITAT_ID,
-      edits: { ...KEEP_HABITAT, ref: '   ' }
-    })
-
-    expect(result.feature.ref).toBe('A1')
-  })
-
-  test('renames the post-intervention row joined to the renamed baseline habitat', () => {
-    const result = applyFeatureUpdate(projectWithPostIntervention(), {
-      featureId: HABITAT_ID,
-      edits: { ...KEEP_HABITAT, ref: 'B-A1' }
-    })
-
-    expect(result.postIntervention.habitats[0].ref).toBe('B-A1')
-  })
-
-  test('refuses to rename onto a reference another area habitat carries', () => {
-    const project = projectFixture()
-    project.baseline.habitats.push({
-      featureId: 'ff0e8400-e29b-41d4-a716-446655440006',
-      ref: 'A2'
-    })
-
-    const result = applyFeatureUpdate(project, {
-      featureId: HABITAT_ID,
-      edits: { ...KEEP_HABITAT, ref: 'A2' }
-    })
-
-    expect(result).toEqual({
-      status: APPLY_RESULT.REF_IN_USE,
-      type: 'habitat',
-      ref: 'A2'
-    })
-  })
-
-  test('refuses to rename a hedgerow onto a watercourse’s reference', () => {
-    const project = projectFixture()
-    project.baseline.watercourses.push({
-      featureId: WATERCOURSE_ID,
-      ref: 'W1'
-    })
-
-    const result = applyFeatureUpdate(project, {
-      featureId: HEDGEROW_ID,
-      edits: { habitatType: null, condition: null, ref: 'W1' }
-    })
-
-    expect(result.status).toBe(APPLY_RESULT.REF_IN_USE)
-  })
-
-  test('lets a BNG Service template baseline rename onto a reference another habitat carries (BMD-1180 AC7)', () => {
-    const project = projectFixture()
-    project.baseline.template = { name: 'BNG Service', version: '1.0' }
-    project.baseline.habitats.push({
-      featureId: 'ff0e8400-e29b-41d4-a716-446655440006',
-      ref: 'A2'
-    })
-
-    const result = applyFeatureUpdate(project, {
-      featureId: HABITAT_ID,
-      edits: { ...KEEP_HABITAT, ref: 'A2' }
-    })
-
-    expect(result.status).toBe(APPLY_RESULT.OK)
-    expect(result.feature.ref).toBe('A2')
-  })
-
-  test('lets a BNG Service template hedgerow take a watercourse’s reference', () => {
-    const project = projectFixture()
-    project.baseline.template = { name: 'BNG Service', version: '1.0' }
-    project.baseline.watercourses.push({
-      featureId: WATERCOURSE_ID,
-      ref: 'W1'
-    })
-
-    const result = applyFeatureUpdate(project, {
-      featureId: HEDGEROW_ID,
-      edits: { habitatType: null, condition: null, ref: 'W1' }
-    })
-
-    expect(result.status).toBe(APPLY_RESULT.OK)
-  })
-
-  test('saves a reference an import already shared when the edit keeps it', () => {
-    const project = projectFixture()
-    project.baseline.habitats.push({
-      featureId: 'ff0e8400-e29b-41d4-a716-446655440006',
-      ref: 'A1'
-    })
-
-    const result = applyFeatureUpdate(project, {
-      featureId: HABITAT_ID,
-      edits: { ...KEEP_HABITAT, ref: 'A1' }
-    })
-
-    expect(result.status).toBe(APPLY_RESULT.OK)
-  })
-
-  test('ignores a reference sent with a post-intervention edit', () => {
-    const project = projectWithPostIntervention()
-    const result = applyFeatureUpdate(project, {
-      featureId: PI_HABITAT_ID,
-      documentKey: 'postIntervention',
-      edits: { ...KEEP_HABITAT, ref: 'P-A1' }
-    })
-
-    expect(result.status).toBe(APPLY_RESULT.OK)
-    expect(result.feature.ref).toBe('A1')
   })
 })
 
@@ -1658,39 +1348,6 @@ describe('applyFeatureUpdate — a BNG Service template upload’s lost habitats
       })
     ])
   })
-
-  test.each([
-    ['a template upload gives it none', true, undefined],
-    ['a legacy upload finds it by the old ref', false, PARENT_ID]
-  ])(
-    'renaming a Created area that names no parent, whose old ref a baseline parcel shares: %s (BMD-1086)',
-    (_, template, parentFeatureId) => {
-      const project = templateProject({ template })
-      delete project.postIntervention.habitats[0].parentFeatureId
-
-      const result = applyFeatureUpdate(project, {
-        featureId: CHILD_ID,
-        // The Created area edit page's whole form (BMD-1048).
-        edits: {
-          ref: 'H1 renamed',
-          broadType: 'Grassland',
-          habitatType: 'Other neutral grassland',
-          condition: 'Moderate',
-          strategicSignificance: 'Low',
-          advanceYears: 0,
-          delayYears: 0
-        },
-        documentKey: 'postIntervention'
-      })
-
-      expect(result.status).toBe(APPLY_RESULT.OK)
-      expect(result.feature).toMatchObject({
-        ref: 'H1 renamed',
-        referenceEdited: true
-      })
-      expect(result.feature.parentFeatureId).toBe(parentFeatureId)
-    }
-  )
 
   test('gives a template upload saved before they were recorded its lost habitats', () => {
     const result = retype(templateProject())
@@ -1814,19 +1471,6 @@ describe('applyFeatureUpdate — a BNG Service template upload’s lost habitats
       expect(result.status).toBe(APPLY_RESULT.OK)
     })
 
-    // A legacy file links no row to its parent; a legacy edit that finds one
-    // by its ref is not a degrade the file recorded, so it is not held.
-    test('holds a template upload’s area to the steps, but not a legacy upload’s', () => {
-      const parentsCondition = { condition: 'Moderate' }
-
-      expect(edit(templateProject(), parentsCondition).status).toBe(
-        APPLY_RESULT.INVALID_DEGRADE
-      )
-      expect(
-        edit(templateProject({ template: false }), parentsCondition).status
-      ).toBe(APPLY_RESULT.OK)
-    })
-
     test('saves a new name for one already in its parent’s condition, as a baseline edit can leave it', () => {
       const project = templateProject()
       Object.assign(project.postIntervention.habitats[0].proposed, {
@@ -1844,17 +1488,6 @@ describe('applyFeatureUpdate — a BNG Service template upload’s lost habitats
       expect(result.status).toBe(APPLY_RESULT.OK)
       expect(result.feature.ref).toBe('H1 renamed')
     })
-  })
-
-  test('gives a legacy upload, which has none, none', () => {
-    const result = retype(templateProject({ template: false }))
-
-    expect(result.status).toBe(APPLY_RESULT.OK)
-    expect(result.project.postIntervention).not.toHaveProperty('lostHabitats')
-    expect(result.project.postIntervention).not.toHaveProperty(
-      'baselineOutcomes'
-    )
-    expect(result.baselineOutcomes).toBeUndefined()
   })
 })
 
@@ -2467,8 +2100,7 @@ describe('applyFeatureUpdate — Created post-intervention trees', () => {
     expect(result.status).toBe(APPLY_RESULT.OK)
     expect(result.feature).toMatchObject({
       ref: 'T026-new',
-      referenceEdited: true,
-      parentFeatureId: null
+      referenceEdited: true
     })
   })
 
@@ -3915,20 +3547,6 @@ describe('applyFeatureUpdate — a tree’s size class (BMD-1172)', () => {
     }
   )
 
-  // A legacy tree point can stand for several trees, and its kept trees do
-  // not take their baseline tree's size again.
-  test('turns away a size change to a legacy upload’s tree', () => {
-    const result = editBaselineTree(
-      { treeSize: 'Large' },
-      templateProject({ template: null })
-    )
-
-    expect(result).toEqual({
-      status: APPLY_RESULT.UNSUPPORTED_TYPE,
-      type: 'tree'
-    })
-  })
-
   // The Metric reads a stored " Medium " as Medium (bng-library trims it),
   // so sending back "Medium" is no change, and a legacy tree, which cannot
   // change size, still takes the edit.
@@ -4049,18 +3667,6 @@ describe('applyFeatureUpdate — a tree’s size class (BMD-1172)', () => {
       treeSize: 'Medium',
       sizeSquareMetres: 163,
       status: 'Complete'
-    })
-  })
-
-  test('turns away a legacy upload’s tree sent a blank size class', () => {
-    const result = editBaselineTree(
-      { treeSize: null },
-      templateProject({ template: null })
-    )
-
-    expect(result).toEqual({
-      status: APPLY_RESULT.UNSUPPORTED_TYPE,
-      type: 'tree'
     })
   })
 

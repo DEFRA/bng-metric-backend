@@ -15,10 +15,7 @@ import {
 import { saveUploadForProject } from './save-upload-for-project.js'
 import { assignFeatureIds } from '../../validation/geopackage/assign-feature-ids.js'
 import { refLookupKey } from '../../validation/geopackage/carry-forward-feature-ids.js'
-import {
-  GEOMETRY_SIZE_FIELD,
-  calculateHabitatSizes
-} from './calculate-habitat-sizes.js'
+import { calculateHabitatSizes } from './calculate-habitat-sizes.js'
 import { extractHabitatData } from '../../validation/geopackage/baseline/extract-habitat-data.js'
 import { extractPostIntervention } from '../../validation/geopackage/post-intervention/extract-post-intervention.js'
 import { enrichBaselineDocumentWithUnits } from '../../utilities/enrichment/baseline/enrich-baseline-units.js'
@@ -50,8 +47,7 @@ vi.mock(
   () => ({
     extractPostIntervention: vi
       .fn()
-      .mockReturnValue({ document: {}, geometries: {} }),
-    filterLostPostInterventionLayers: vi.fn((layers) => layers)
+      .mockReturnValue({ document: {}, geometries: {} })
   })
 )
 
@@ -95,17 +91,6 @@ function completeArea(feature) {
     broadType: 'Heathland and shrub',
     type: 'Mixed scrub',
     condition: 'Good',
-    status: 'Complete',
-    ...feature
-  }
-}
-
-function completeWatercourse(feature) {
-  return {
-    type: 'Ditches',
-    condition: 'Good',
-    watercourseEncroachment: 'No Encroachment',
-    riparianEncroachment: 'No Encroachment/No Encroachment',
     status: 'Complete',
     ...feature
   }
@@ -251,7 +236,11 @@ describe('saveUploadForProject', () => {
         deps,
         PROJECT_ID,
         STUB_LAYERS,
-        { uploadId: UPLOAD_ID, credentials: CREDENTIALS },
+        {
+          uploadId: UPLOAD_ID,
+          credentials: CREDENTIALS,
+          baselineStage: { layers: STUB_LAYERS }
+        },
         h,
         POST_INTERVENTION_CONFIG
       )
@@ -373,10 +362,8 @@ describe('saveUploadForProject', () => {
       ]
     }
 
-    function refsOf(layers) {
-      return layers.areas.map((feature) => feature.properties['Parcel Ref'])
-    }
-
+    // The file's Baseline tables are read as its own stage; here they hold
+    // the same rows.
     async function saveCombined(layers, config) {
       return saveUploadForProject(
         deps,
@@ -386,150 +373,14 @@ describe('saveUploadForProject', () => {
           uploadId: UPLOAD_ID,
           credentials: CREDENTIALS,
           filename: MOCK_FILENAME,
-          fileSize: MOCK_FILE_SIZE
+          fileSize: MOCK_FILE_SIZE,
+          template: { name: 'bng-service', version: '1.0' },
+          baselineStage: { layers }
         },
         h,
         config
       )
     }
-
-    it('AC5-AC7 derives the baseline and persists both documents together', async () => {
-      const derivedBaseline = {
-        habitats: [completeArea({ ref: 'H1' }), completeArea({ ref: 'H2' })],
-        hedgerows: [],
-        watercourses: [completeWatercourse({ ref: 'R1', sizeMetres: 1000 })],
-        units: { habitatsTotal: 6 }
-      }
-      extractHabitatData.mockReturnValue({
-        document: derivedBaseline,
-        geometries: { habitats: ['baseline-geometry'] }
-      })
-
-      const result = await saveCombined(
-        COMBINED_LAYERS,
-        POST_INTERVENTION_CONFIG
-      )
-
-      expect(result).toBeNull()
-      const [baselineLayers, baselineMeta] = extractHabitatData.mock.calls[0]
-      expect(refsOf(baselineLayers)).toEqual(['H1', 'H2'])
-      expect(baselineMeta).toMatchObject({ variant: 'baseline' })
-      expect(enrichBaselineDocumentWithUnits).toHaveBeenCalledWith(
-        derivedBaseline,
-        logger,
-        {}
-      )
-      expect(habitatDataSchema.validate).toHaveBeenCalledWith(
-        derivedBaseline,
-        expect.anything()
-      )
-      expect(extractPostIntervention).toHaveBeenCalledWith(
-        COMBINED_LAYERS,
-        expect.objectContaining({ uploadId: UPLOAD_ID })
-      )
-      expect(enrichPostInterventionDocumentWithUnits).toHaveBeenCalledWith(
-        { habitats: [] },
-        logger,
-        expect.objectContaining({
-          baselineLengthByRef: expect.any(Map),
-          baselineUnits: derivedBaseline.units,
-          baselineDocument: derivedBaseline
-        })
-      )
-      expect(persistUpload).not.toHaveBeenCalled()
-      expect(persistCombinedUpload).toHaveBeenCalledWith(
-        deps.drizzle,
-        PROJECT_ID,
-        {
-          baseline: expect.objectContaining({
-            document: derivedBaseline,
-            geometries: { habitats: ['baseline-geometry'] }
-          }),
-          postIntervention: expect.objectContaining({
-            document: { habitats: [] },
-            geometries: { habitats: [] }
-          })
-        },
-        expect.objectContaining({
-          uploadId: UPLOAD_ID,
-          credentials: CREDENTIALS,
-          uploadLabel: 'post-intervention'
-        })
-      )
-    })
-
-    it('sizes the derived baseline separately from the post-intervention rows', async () => {
-      await saveCombined(COMBINED_LAYERS, POST_INTERVENTION_CONFIG)
-
-      expect(calculateHabitatSizes).toHaveBeenCalledTimes(2)
-      const sizedRefs = calculateHabitatSizes.mock.calls.map(([layers]) =>
-        refsOf(layers)
-      )
-      expect(sizedRefs).toContainEqual(['H1', 'H2'])
-      expect(sizedRefs).toContainEqual(['H1', 'H2', 'H3'])
-    })
-
-    it('rejects a post-intervention file that derives no baseline area habitats', async () => {
-      extractHabitatData.mockImplementation((layers) => ({
-        document: {
-          habitats: (layers.areas ?? []).map((feature) => ({
-            ref: feature.properties['Parcel Ref']
-          }))
-        },
-        geometries: { habitats: [] }
-      }))
-
-      const result = await saveCombined(
-        {
-          ...STUB_LAYERS,
-          areas: [row('H1', 'Lost', 'N/A'), row('H2', 'Created', 'N/A')]
-        },
-        POST_INTERVENTION_CONFIG
-      )
-
-      expect(result).toBe(h)
-      expect(h.response).toHaveBeenCalledWith({
-        valid: false,
-        errors: [
-          // The derived wording: no variant, so no details.
-          {
-            code: ERROR_CODES.NO_DERIVED_BASELINE_HABITATS,
-            message: expect.not.stringContaining('Area Habitats Baseline')
-          }
-        ]
-      })
-      expect(extractPostIntervention).not.toHaveBeenCalled()
-      expect(persistCombinedUpload).not.toHaveBeenCalled()
-      expect(persistUpload).not.toHaveBeenCalled()
-    })
-
-    it('rejects a Retained or Enhanced row that has no baseline type', async () => {
-      const result = await saveCombined(
-        {
-          ...STUB_LAYERS,
-          areas: [
-            row('H1', 'Retained', 'Mixed scrub'),
-            row('H2', 'Enhanced', 'N/A')
-          ]
-        },
-        POST_INTERVENTION_CONFIG
-      )
-
-      expect(result).toBe(h)
-      expect(h.response).toHaveBeenCalledWith({
-        valid: false,
-        errors: [
-          expect.objectContaining({
-            code: ERROR_CODES.BASELINE_TYPE_MISSING,
-            message: expect.stringContaining('1 retained or enhanced'),
-            details: { rowCount: 1 }
-          })
-        ]
-      })
-      expect(extractHabitatData).not.toHaveBeenCalled()
-      expect(extractPostIntervention).not.toHaveBeenCalled()
-      expect(persistCombinedUpload).not.toHaveBeenCalled()
-    })
 
     it('BMD-1182 refuses a file that enhances a baseline that cannot be enhanced, and saves neither document', async () => {
       extractHabitatData.mockReturnValue({
@@ -662,94 +513,20 @@ describe('saveUploadForProject', () => {
       expect(extractPostIntervention).not.toHaveBeenCalled()
       expect(persistCombinedUpload).not.toHaveBeenCalled()
     })
+  })
 
-    it('reuses the stored baseline id when a Created row shares the Lost row ref', async () => {
-      const { assignFeatureIds: realAssignFeatureIds } = await vi.importActual(
-        '../../validation/geopackage/assign-feature-ids.js'
-      )
-      assignFeatureIds.mockImplementation(realAssignFeatureIds)
-      const storedId = '11111111-1111-4111-8111-111111111111'
-      const sharedRefLayers = {
-        areas: [
-          row('H1', 'Lost', 'Modified grassland'),
-          row('H1', 'Created', 'N/A')
-        ]
-      }
-      const { drizzle } = makeDrizzle()
-      drizzle.select = vi.fn(() => ({
-        from: vi.fn(() => ({
-          where: vi.fn(() => ({
-            limit: vi.fn(() =>
-              Promise.resolve([
-                {
-                  project: {
-                    baseline: {
-                      habitats: [{ ref: 'H1', featureId: storedId }]
-                    }
-                  }
-                }
-              ])
-            )
-          }))
-        }))
-      }))
-
-      try {
-        await saveUploadForProject(
-          { drizzle, pgPool: {}, logger },
-          PROJECT_ID,
-          sharedRefLayers,
-          {
-            uploadId: UPLOAD_ID,
-            credentials: CREDENTIALS,
-            filename: MOCK_FILENAME,
-            fileSize: MOCK_FILE_SIZE,
-            geometrySizes: { areas: [{ idx: 0, value: 120 }] }
-          },
-          h,
-          POST_INTERVENTION_CONFIG
-        )
-      } finally {
-        assignFeatureIds.mockImplementation((layers) => layers)
-      }
-
-      const [baselineLayers] = extractHabitatData.mock.calls[0]
-      expect(baselineLayers.areas).toHaveLength(1)
-      expect(baselineLayers.areas[0].featureId).toBe(storedId)
-      expect(baselineLayers.areas[0][GEOMETRY_SIZE_FIELD]).toBe(120)
-    })
-
-    it('keeps a placeholder baseline type when uploaded as a baseline', async () => {
-      await saveCombined(
-        {
-          ...STUB_LAYERS,
-          areas: [
-            row('H1', undefined, 'N/A'),
-            row('H2', 'Created', 'To be created')
-          ]
-        },
-        BASELINE_CONFIG
-      )
-
-      const [baselineLayers] = extractHabitatData.mock.calls[0]
-      expect(refsOf(baselineLayers)).toEqual(['H1'])
-    })
-
-    it('AC2-AC4 ignores the post-intervention rows when uploaded as a baseline', async () => {
-      await saveCombined(COMBINED_LAYERS, BASELINE_CONFIG)
-
-      const [baselineLayers] = extractHabitatData.mock.calls[0]
-      expect(refsOf(baselineLayers)).toEqual(['H1', 'H2'])
-      expect(extractPostIntervention).not.toHaveBeenCalled()
-      expect(persistCombinedUpload).not.toHaveBeenCalled()
-      expect(persistUpload).toHaveBeenCalledWith(
-        deps.drizzle,
+  it('refuses to build a post-intervention upload with no Baseline tables', async () => {
+    await expect(
+      saveUploadForProject(
+        deps,
         PROJECT_ID,
-        { habitats: [] },
-        { habitats: [] },
-        expect.objectContaining({ projectDocumentKey: 'baseline' })
+        STUB_LAYERS,
+        { uploadId: UPLOAD_ID, credentials: CREDENTIALS },
+        h,
+        POST_INTERVENTION_CONFIG
       )
-    })
+    ).rejects.toThrow(/must carry its Baseline tables/)
+    expect(persistCombinedUpload).not.toHaveBeenCalled()
   })
 
   describe('a BNG Service template file at the combined endpoint', () => {
@@ -757,8 +534,6 @@ describe('saveUploadForProject', () => {
     const area = (ref, properties = {}) => ({
       properties: { 'Parcel Ref': ref, ...properties }
     })
-    // A Retained row with no Baseline type: a legacy combined file is refused
-    // for it, as its baseline is derived from these rows.
     const POST_INTERVENTION_LAYERS = {
       ...STUB_LAYERS,
       areas: [area('H1', { 'Retention Category': 'Retained' })]
@@ -844,19 +619,6 @@ describe('saveUploadForProject', () => {
         ]
       })
     })
-
-    it('does not ask the post-intervention rows for a Baseline type', async () => {
-      await saveTemplate()
-
-      expect(persistCombinedUpload).toHaveBeenCalled()
-      expect(h.response).not.toHaveBeenCalledWith(
-        expect.objectContaining({
-          errors: [
-            expect.objectContaining({ code: ERROR_CODES.BASELINE_TYPE_MISSING })
-          ]
-        })
-      )
-    })
   })
 
   describe('featureId carry-forward', () => {
@@ -884,7 +646,8 @@ describe('saveUploadForProject', () => {
           uploadId: UPLOAD_ID,
           credentials: CREDENTIALS,
           filename: null,
-          fileSize: null
+          fileSize: null,
+          baselineStage: { layers: STUB_LAYERS }
         },
         h,
         config
@@ -924,7 +687,7 @@ describe('saveUploadForProject', () => {
       expect(featureIdByRef.size).toBe(0)
     })
 
-    it('carries the stored baseline ids forward to the derived baseline', async () => {
+    it("carries the stored baseline ids forward to the file's baseline", async () => {
       await save(
         {
           baseline: { habitats: [{ ref: 'PR-1', featureId: STORED_ID }] },
@@ -953,7 +716,8 @@ describe('saveUploadForProject', () => {
           uploadId: UPLOAD_ID,
           credentials: CREDENTIALS,
           filename: null,
-          fileSize: null
+          fileSize: null,
+          baselineStage: { layers: STUB_LAYERS }
         },
         h,
         POST_INTERVENTION_CONFIG

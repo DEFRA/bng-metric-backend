@@ -297,7 +297,7 @@ function resolveAreaProposedCalculate(habitat, logger, label) {
   skipUnrecognisedRetentionCategory(
     habitat,
     category,
-    habitat.retentionCategory ?? baseline.retentionCategory,
+    habitat.retentionCategory,
     label,
     logger
   )

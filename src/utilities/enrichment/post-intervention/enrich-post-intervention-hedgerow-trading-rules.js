@@ -19,7 +19,6 @@ import {
 } from 'bng-library/metric'
 
 import { NO_OP_LOGGER } from '../shared/enrich-units-shared.js'
-import { isLegacyLostLinear } from './retention-category.js'
 import { deliveredSideOf, sumUnitsByType } from './sum-units-by-type.js'
 
 const LOG_PREFIX = 'enrichHedgerowTradingRules: '
@@ -55,10 +54,8 @@ function resolvedType(side) {
  *
  * Delivered units are grouped by the habitat type each feature delivers into:
  * the proposed type for created and enhanced features (enhancement moves units
- * between habitats), and the baseline type for retained features. A legacy
- * stored hedgerow may still carry Lost on its baseline sub-object; it delivers
- * nothing, so it is excluded before it can surface as a zero-unit delivered
- * type. A type the reference data does not know is warned and excluded.
+ * between habitats), and the baseline type for retained features. A type the
+ * reference data does not know is warned and excluded.
  *
  * @param {{ hedgerows?: object[], tradingRules?: object }} postInterventionDocument
  * @param {{ hedgerows?: object[] }} [baselineDocument] the stored baseline
@@ -71,9 +68,7 @@ export function enrichPostInterventionHedgerowTradingRules(
   logger = NO_OP_LOGGER
 ) {
   const hedgerows = postInterventionDocument?.hedgerows
-  const deliveredHedgerows = Array.isArray(hedgerows)
-    ? hedgerows.filter((feature) => !isLegacyLostLinear(feature))
-    : []
+  const deliveredHedgerows = Array.isArray(hedgerows) ? hedgerows : []
 
   const deliveredUnitsByType = sumUnitsByType(
     [deliveredHedgerows],

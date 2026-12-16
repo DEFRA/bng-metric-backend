@@ -132,7 +132,6 @@ export const LAYER_NAMES = Object.freeze([
   'areas',
   'hedgerows',
   'watercourses',
-  'iggis',
   'trees',
   'verticalHabitats'
 ])

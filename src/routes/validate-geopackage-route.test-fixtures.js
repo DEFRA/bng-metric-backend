@@ -57,6 +57,7 @@ const STUB_EXTRACTED = {
   document: {
     uploadId: UPLOAD_ID,
     importedAt: '2026-05-08T00:00:00.000Z',
+    template: { name: 'bng-service', version: '1.0' },
     redLine: { featureId: FEATURE_ID_RED, properties: {} },
     habitats: [
       {
@@ -134,6 +135,7 @@ const STUB_POST_INTERVENTION_EXTRACTED = {
   document: {
     uploadId: UPLOAD_ID,
     importedAt: '2026-05-08T00:00:00.000Z',
+    template: { name: 'bng-service', version: '1.0' },
     redLine: { featureId: FEATURE_ID_RED, properties: {} },
     habitats: [
       {

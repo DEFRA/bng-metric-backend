@@ -28,9 +28,11 @@ describe('pickProp', () => {
     // First candidate present but null → should look at remaining candidates
     const props = {
       'Baseline Habitat Type': null,
-      Baseline_Habitat_Type: 'Lowland meadows'
+      'Other Habitat Type': 'Lowland meadows'
     }
-    expect(pickProp(props, PROP_KEYS.habitatType)).toBe('Lowland meadows')
+    expect(
+      pickProp(props, ['Baseline Habitat Type', 'Other Habitat Type'])
+    ).toBe('Lowland meadows')
   })
 })
 

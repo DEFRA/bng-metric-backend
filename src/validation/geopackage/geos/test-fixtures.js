@@ -66,7 +66,6 @@ export function layers(overrides = {}) {
     areas: [],
     hedgerows: [],
     watercourses: [],
-    iggis: [],
     trees: [],
     ...overrides
   }

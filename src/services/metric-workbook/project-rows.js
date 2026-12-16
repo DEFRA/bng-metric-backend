@@ -5,13 +5,9 @@ import {
   RETENTION_CREATED,
   RETENTION_ENHANCED,
   RETENTION_RETAINED,
-  isLegacyLostLinear,
   resolveRetentionCategory
 } from '../../utilities/enrichment/post-intervention/retention-category.js'
-import {
-  baselineHabitatOutcomes,
-  isTemplateUpload
-} from '../../utilities/enrichment/post-intervention/lineage-outcomes.js'
+import { baselineHabitatOutcomes } from '../../utilities/enrichment/post-intervention/lineage-outcomes.js'
 import { isPresentEngineString } from '../../utilities/enrichment/shared/is-present-engine-string.js'
 
 /**
@@ -22,28 +18,25 @@ import { isPresentEngineString } from '../../utilities/enrichment/shared/is-pres
  * Each baseline feature is one row on its baseline sheet, placed by the
  * post-intervention features that carry it forward:
  *
- * - A template upload links each to its parent by `parentFeatureId`; a legacy
- *   upload, whose file holds both stages on one row, by its ref.
+ * - Each is linked to its parent by `parentFeatureId`.
  * - Retained or Enhanced, whole, it is retained or enhanced by its own size.
- *   A template feature Retained by one drawn smaller than it is retained by
+ *   A feature Retained by one drawn smaller than it is retained by
  *   the size drawn, and the metric loses the rest, as the file records it:
  *   all of it, if it falls short by only a digitising sliver
  *   (baselineHabitatOutcomes).
- *   A template watercourse Enhanced whole is enhanced by its length as drawn,
- *   and a template hedgerow, or a feature kept in several parts, by its
- *   parts' sizes, as bng-library's own BNG Service reader places them; a
- *   template upload's Retained parts keep what the service says they keep,
+ *   A watercourse Enhanced whole is enhanced by its length as drawn,
+ *   and a hedgerow, or a feature kept in several parts, by its
+ *   parts' sizes, as bng-library's own BNG Service reader places them;
+ *   Retained parts keep what the service says they keep,
  *   so parts drawn a hair larger than their parent keep exactly its size.
- * - A template watercourse kept by a Retained part and an Enhanced one, or
+ * - A watercourse kept by a Retained part and an Enhanced one, or
  *   by several Enhanced parts, is split into sections, one baseline row
  *   each, as the metric asks ("Split retained and enhanced into separate
  *   entries") and as bng-library's BNG Service reader writes it (BMD-1212):
  *   see sectionedWatercourse.
  * - What nothing carries forward is lost.
- * - Every Created feature is a creation row, a legacy area habitat's Lost
- *   included, as the service stores it Created. A legacy hedgerow or
- *   watercourse marked Lost is not: it reads as Created, but the service
- *   counts it as lost, with no units, and so does the workbook.
+ * - Every Created feature is a creation row, an area habitat's Lost
+ *   included, as the service stores it Created.
  *
  * Each row carries its habitat's comment, as the user saw and edited it, in
  * the metric's User comments column: a baseline row its baseline habitat's,
@@ -166,13 +159,11 @@ const AREA_LAYERS = Object.freeze({
 })
 const HEDGEROWS = {
   ...linearColumns(),
-  templateByParts: true,
-  legacyLostIsLost: true
+  byParts: true
 }
 const WATERCOURSES = {
   ...linearColumns({ encroachment: true }),
-  templateEnhancedAsDrawn: true,
-  legacyLostIsLost: true
+  enhancedAsDrawn: true
 }
 
 function baselineRow(layer, feature) {
@@ -219,7 +210,7 @@ const metricSize = (part) =>
   part.sizeSquareMetres === undefined ? kilometres(part) : hectares(part)
 
 /**
- * The size a template upload keeps of a baseline row by its Retained
+ * The size an upload keeps of a baseline row by its Retained
  * features, as drawn: all of it, when they keep it whole but for a sliver,
  * or else their own size. A row with no size, as a tree with
  * no size class, keeps none.
@@ -242,7 +233,7 @@ const sectionReference = (reference, number) =>
   reference == null ? null : `${reference} (section ${number})`
 
 /**
- * Whether a template watercourse's kept parts need it split into sections
+ * Whether a watercourse's kept parts need it split into sections
  * for the metric: a Retained part beside an Enhanced one, or several
  * Enhanced parts, each drawn. One baseline row cannot be both retained and
  * enhanced, and an enhanced row pairs with one enhancement row. A part with
@@ -251,7 +242,7 @@ const sectionReference = (reference, number) =>
  */
 function needsSections(layer, row, retained, enhanced) {
   return (
-    layer.templateEnhancedAsDrawn === true &&
+    layer.enhancedAsDrawn === true &&
     row.size > 0 &&
     enhanced.length > 0 &&
     (retained.length > 0 || enhanced.length > 1)
@@ -259,7 +250,7 @@ function needsSections(layer, row, retained, enhanced) {
 }
 
 /**
- * A template watercourse split into sections, one baseline row each, as
+ * A watercourse split into sections, one baseline row each, as
  * bng-library's BNG Service reader writes it (BMD-1212). Its Retained parts'
  * section is their length, up to the parent's; its Enhanced parts share the
  * rest of the parent in proportion to their lengths, each enhanced by its
@@ -269,7 +260,7 @@ function needsSections(layer, row, retained, enhanced) {
  *
  * Where its Retained parts take its whole length, its Enhanced parts have
  * none of it to enhance, and the service gives them no units
- * (linear-baseline-length-by-ref.js): so the watercourse is written
+ * (linear-baseline-length-by-parent.js): so the watercourse is written
  * retained whole, as one row, and they have no enhancement row, where the
  * library writes a section of no length enhanced by them.
  */
@@ -302,16 +293,12 @@ function sectionedWatercourse(row, retained, enhanced) {
 }
 
 /** A baseline row kept by one Retained or Enhanced feature. */
-function keptWhole(layer, row, child, template, outcome) {
+function keptWhole(layer, row, child, outcome) {
   if (resolveRetentionCategory(child) === RETENTION_RETAINED) {
-    return {
-      ...row,
-      retained: template ? retainedSize(row, outcome) : row.size
-    }
+    return { ...row, retained: retainedSize(row, outcome) }
   }
   const enhancement = proposedRow(layer, child)
-  const asDrawn =
-    template && layer.templateEnhancedAsDrawn && enhancement.size > 0
+  const asDrawn = layer.enhancedAsDrawn && enhancement.size > 0
   return {
     ...row,
     enhanced: asDrawn ? enhancement.size : row.size,
@@ -325,7 +312,7 @@ function keptWhole(layer, row, child, template, outcome) {
  * metric pairs one enhancement row with each enhanced baseline row. It
  * carries every part's comment, so none is lost.
  *
- * A template upload's row kept only by Retained parts is retained by what
+ * A row kept only by Retained parts is retained by what
  * the service says they keep (baselineHabitatOutcomes), as its Retained
  * column shows: one kept whole but for a digitising sliver, or by parts
  * drawn a hair larger than it, keeps exactly its own size, not its parts'
@@ -334,12 +321,12 @@ function keptWhole(layer, row, child, template, outcome) {
  * drawn, so the two come from one rule; a row with no size, as a tree with
  * no size class, keeps its parts' sizes as before.
  *
- * A template watercourse the metric needs in sections is split into them
+ * A watercourse the metric needs in sections is split into them
  * (sectionedWatercourse), so it is placed as several rows.
  *
  * @returns {object[]} the baseline row, or its sections
  */
-function keptInParts(layer, row, children, template, outcome) {
+function keptInParts(layer, row, children, outcome) {
   const byCategory = (category) =>
     children
       .filter((child) => resolveRetentionCategory(child) === category)
@@ -348,7 +335,7 @@ function keptInParts(layer, row, children, template, outcome) {
   const enhanced = byCategory(RETENTION_ENHANCED)
   const drawnRetained = retained.filter((part) => part.size > 0)
   const drawnEnhanced = enhanced.filter((part) => part.size > 0)
-  if (template && needsSections(layer, row, drawnRetained, drawnEnhanced)) {
+  if (needsSections(layer, row, drawnRetained, drawnEnhanced)) {
     return sectionedWatercourse(row, drawnRetained, drawnEnhanced)
   }
   const placed = { ...row }
@@ -372,11 +359,11 @@ function keptInParts(layer, row, children, template, outcome) {
 /**
  * A baseline row, placed by the features it becomes. One that becomes more
  * than one, as a habitat that gets worse in part does (a Retained part and a
- * Created one), is placed by its parts' sizes, as is a template hedgerow.
+ * Created one), is placed by its parts' sizes, as is a hedgerow.
  *
  * @returns {object[]} its baseline row, or a watercourse's sections
  */
-function placeBaseline(layer, feature, children, template, outcome) {
+function placeBaseline(layer, feature, children, outcome) {
   const row = baselineRow(layer, feature)
   const kept = children.filter((child) =>
     KEPT.has(resolveRetentionCategory(child))
@@ -384,36 +371,22 @@ function placeBaseline(layer, feature, children, template, outcome) {
   if (kept.length === 0) {
     return [row]
   }
-  const inParts =
-    children.length > 1 || (template && layer.templateByParts === true)
+  const inParts = children.length > 1 || layer.byParts === true
   return inParts
-    ? keptInParts(layer, row, kept, template, outcome)
-    : [keptWhole(layer, row, kept[0], template, outcome)]
+    ? keptInParts(layer, row, kept, outcome)
+    : [keptWhole(layer, row, kept[0], outcome)]
 }
 
 /**
- * The post-intervention features each baseline feature becomes: a template
- * upload's every child that names it as its parent, and a legacy upload's
- * Retained or Enhanced row of its ref, as a legacy Created row of the same
- * ref is its replacement, not a part of it.
+ * The post-intervention features each baseline feature becomes: every child
+ * that names it as its parent.
  */
-function childrenByBaseline(postFeatures, template) {
-  const linked = template
-    ? postFeatures
-    : postFeatures.filter((feature) =>
-        KEPT.has(resolveRetentionCategory(feature))
-      )
-  const keyOf = template
-    ? (feature) => feature.parentFeatureId
-    : (feature) => feature.ref
-  const baselineKeyOf = template
-    ? (feature) => feature.featureId
-    : (feature) => feature.ref
-  const byKey = Map.groupBy(
-    linked.filter((feature) => keyOf(feature) != null),
-    keyOf
+function childrenByBaseline(postFeatures) {
+  const byParent = Map.groupBy(
+    postFeatures.filter((feature) => feature.parentFeatureId != null),
+    (feature) => feature.parentFeatureId
   )
-  return (feature) => byKey.get(baselineKeyOf(feature)) ?? []
+  return (feature) => byParent.get(feature.featureId) ?? []
 }
 
 /**
@@ -425,25 +398,17 @@ function childrenByBaseline(postFeatures, template) {
  */
 const pairedEnhancement = (row) => row.enhancement && row.enhanced > 0
 
-/**
- * Whether a post-intervention feature is a creation row. A legacy linear
- * feature marked Lost has no category of its own and reads as Created from
- * its baseline's, but the service's enrichment and trading rules treat it as
- * lost (`isLegacyLostLinear`), so it is not one.
- */
-function isCreation(layer, feature) {
-  if (layer.legacyLostIsLost && isLegacyLostLinear(feature)) {
-    return false
-  }
+/** Whether a post-intervention feature is a creation row. */
+function isCreation(feature) {
   return resolveRetentionCategory(feature) === RETENTION_CREATED
 }
 
 /**
- * What a template upload does to each of its baseline features, by their
- * featureId; none for a legacy upload, which is not linked by parent.
+ * What the upload does to each of its baseline features, by their featureId;
+ * none for a project with no post-intervention document.
  */
-function outcomesByFeatureId(project, template) {
-  if (!template) {
+function outcomesByFeatureId(project) {
+  if (!project.postIntervention) {
     return new Map()
   }
   return new Map(
@@ -454,28 +419,27 @@ function outcomesByFeatureId(project, template) {
 }
 
 /** One habitat kind's baseline, creation and enhancement rows. */
-function layerRows(layers, project, template) {
-  const outcomes = outcomesByFeatureId(project, template)
+function layerRows(layers, project) {
+  const outcomes = outcomesByFeatureId(project)
   const baselineRows = []
   const creationRows = []
   for (const [key, layer] of layers) {
     const baselineFeatures = project.baseline?.[key] ?? []
     const postFeatures = project.postIntervention?.[key] ?? []
-    const childrenOf = childrenByBaseline(postFeatures, template)
+    const childrenOf = childrenByBaseline(postFeatures)
     for (const feature of baselineFeatures) {
       baselineRows.push(
         ...placeBaseline(
           layer,
           feature,
           childrenOf(feature),
-          template,
           outcomes.get(feature.featureId)
         )
       )
     }
     creationRows.push(
       ...postFeatures
-        .filter((feature) => isCreation(layer, feature))
+        .filter(isCreation)
         .map((feature) => proposedRow(layer, feature))
     )
   }
@@ -494,14 +458,9 @@ function layerRows(layers, project, template) {
  * @returns {Record<string, object[]>} rows keyed as METRIC_SHEETS
  */
 export function metricRowsFromProject(project) {
-  const template = isTemplateUpload(project.postIntervention)
-  const areas = layerRows(Object.entries(AREA_LAYERS), project, template)
-  const hedgerows = layerRows([['hedgerows', HEDGEROWS]], project, template)
-  const watercourses = layerRows(
-    [['watercourses', WATERCOURSES]],
-    project,
-    template
-  )
+  const areas = layerRows(Object.entries(AREA_LAYERS), project)
+  const hedgerows = layerRows([['hedgerows', HEDGEROWS]], project)
+  const watercourses = layerRows([['watercourses', WATERCOURSES]], project)
   return {
     habitatBaseline: areas.baseline,
     habitatCreation: areas.creation,

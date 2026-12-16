@@ -23,9 +23,8 @@ import { BASELINE, LAYER_LABELS, POST_INTERVENTION } from './labels.js'
 const NOT_SUPPLIED = 'Not supplied'
 
 /**
- * The layers a report lists only when a side holds some: only a BNG Service
- * template file has vertical area habitats, so a legacy project's report keeps
- * the rows it always had.
+ * The layers a report lists only when a side holds some: a site with no
+ * vertical area habitats has no row for them.
  */
 const OPTIONAL_LAYERS = new Set(['verticalHabitats'])
 

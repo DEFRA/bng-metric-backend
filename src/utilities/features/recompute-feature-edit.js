@@ -62,16 +62,14 @@ function recomputeHabitatEdit(existing, edits, { documentKey, logger }) {
 function recomputeHedgerowEdit(
   existing,
   edits,
-  { documentKey, logger, baseline, serviceTemplate }
+  { documentKey, logger, baseline }
 ) {
   if (documentKey === 'postIntervention') {
     if (Object.hasOwn(edits, 'advanceYears')) {
       return resolveRetentionCategory(existing) === RETENTION_ENHANCED
         ? recomputeEnhancedHedgerowEdit(existing, edits, {
-            baselineLengthByRef:
-              postInterventionEnrichOptions(baseline).baselineLengthByRef,
-            baselineHedgerows: baseline?.hedgerows,
-            serviceTemplate
+            baselineLengthById:
+              postInterventionEnrichOptions(baseline).baselineLengthById
           })
         : recomputeCreatedHedgerowEdit(existing, edits)
     }
@@ -79,8 +77,8 @@ function recomputeHedgerowEdit(
       existing,
       { habitatType: edits.habitatType, condition: edits.condition },
       {
-        baselineLengthByRef:
-          postInterventionEnrichOptions(baseline).baselineLengthByRef,
+        baselineLengthById:
+          postInterventionEnrichOptions(baseline).baselineLengthById,
         logger
       }
     )
@@ -92,11 +90,7 @@ function recomputeHedgerowEdit(
   })
 }
 
-function recomputeWatercourseEdit(
-  existing,
-  edits,
-  { documentKey, baseline, serviceTemplate }
-) {
+function recomputeWatercourseEdit(existing, edits, { documentKey, baseline }) {
   if (documentKey === 'postIntervention') {
     if (!Object.hasOwn(edits, 'advanceYears')) {
       return null
@@ -104,10 +98,9 @@ function recomputeWatercourseEdit(
     // An Enhanced watercourse is priced against its baseline (BMD-1047).
     return resolveRetentionCategory(existing) === RETENTION_ENHANCED
       ? recomputeEnhancedWatercourseEdit(existing, edits, {
-          baselineLengthByRef:
-            postInterventionEnrichOptions(baseline).baselineLengthByRef,
-          baselineWatercourses: baseline?.watercourses,
-          serviceTemplate
+          baselineLengthById:
+            postInterventionEnrichOptions(baseline).baselineLengthById,
+          baselineWatercourses: baseline?.watercourses
         })
       : recomputeCreatedWatercourseEdit(existing, edits)
   }
@@ -233,7 +226,7 @@ const RECOMPUTE_EDIT_BY_TYPE = Object.freeze({
  * @param {string} type the feature's type, e.g. 'habitat' or 'hedgerow'
  * @param {object} existing the stored feature
  * @param {object} edits the normalised edit
- * @param {{ documentKey: string, logger?: object, baseline?: object, serviceTemplate?: boolean }} context
+ * @param {{ documentKey: string, logger?: object, baseline?: object }} context
  * @returns {object | null} what the recompute derived, or null when the type
  *   cannot be edited in that document
  */

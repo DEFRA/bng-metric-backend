@@ -5,8 +5,6 @@ import Database from 'better-sqlite3'
 import { TEMPLATE_SCHEMA } from 'bng-library/bng-service'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { config } from '../../config.js'
-
 import { ERROR_CODES } from '../../validation/geopackage/errors.js'
 import { importUploadFile } from './import-upload-file.js'
 import { uploadRefusal } from './save-upload-for-project.js'
@@ -21,24 +19,24 @@ const FIXTURES = path.resolve(
   import.meta.dirname,
   '../../../integration-tests/fixtures'
 )
-const BASELINE_FILE = path.join(FIXTURES, 'baseline-complete.gpkg')
-const POST_INTERVENTION_FILE = path.join(
+const PLAIN_SITE_FILE = path.join(
   FIXTURES,
-  'post-intervention-combined.gpkg'
+  'service-template',
+  'plain-site.gpkg'
 )
+// A legacy Natural England file, which the format gate refuses.
+const LEGACY_FILE = path.join(FIXTURES, 'baseline-complete.gpkg')
 const BASELINE = { projectDocumentKey: 'baseline' }
 const POST_INTERVENTION = { projectDocumentKey: 'postIntervention' }
 const IMPORT_TIMEOUT_MS = 30_000
 
 const TEMPLATE_FIXTURES = path.join(FIXTURES, 'service-template')
 
-const refsOf = (document) => document.habitats.map((h) => h.ref)
-
 const LEGACY_SCHEMA = JSON.parse(
   readFileSync(
     path.resolve(
       import.meta.dirname,
-      '../../validation/reference/gpkg-template.schema.json'
+      '../../../test/fixtures/legacy-template.schema.json'
     ),
     'utf8'
   )
@@ -89,433 +87,7 @@ function expectIncompleteBaselineRefusal(result, layer, ref) {
   expectDeclaredDetails(result.errors[0])
 }
 
-/**
- * Run a describe block's tests with the service-template flag set, as the
- * format gate reads it per upload, restoring it afterwards: the unit tests
- * also run with the flag on in CI.
- */
-function withServiceTemplate(enabled) {
-  let flagAsSet
-  beforeAll(() => {
-    flagAsSet = config.get('serviceTemplate.enabled')
-    config.set('serviceTemplate.enabled', enabled)
-  })
-  afterAll(() => config.set('serviceTemplate.enabled', flagAsSet))
-}
-
-describe('importUploadFile, a legacy file', () => {
-  withServiceTemplate(false)
-
-  const scratch = mkdtempSync(path.join(tmpdir(), 'import-upload-file-'))
-  afterAll(() => rmSync(scratch, { recursive: true, force: true }))
-
-  it(
-    'keeps its attributes under the legacy template’s names',
-    async () => {
-      const result = await importUploadFile(BASELINE_FILE, {}, BASELINE)
-
-      expect(result.accepted).toBe(true)
-      const { habitats, trees } = result.project.baseline
-      for (const habitat of habitats) {
-        expect(habitat.properties['Parcel Ref']).toBe(habitat.ref)
-        expect(habitat.properties).not.toHaveProperty('Habitat Ref')
-      }
-      for (const tree of trees) {
-        expect(tree.properties).toHaveProperty('Tree Ref')
-      }
-    },
-    IMPORT_TIMEOUT_MS
-  )
-
-  /** A copy of the post-intervention fixture, with `sql` run on it. */
-  function editedPostIntervention(name, sql) {
-    const copy = path.join(scratch, `${name}.gpkg`)
-    copyFileSync(POST_INTERVENTION_FILE, copy)
-    const db = new Database(copy)
-    try {
-      db.exec(sql)
-    } finally {
-      db.close()
-    }
-    return copy
-  }
-
-  async function importBaseline() {
-    const result = await importUploadFile(BASELINE_FILE, {}, BASELINE)
-    expect(result.accepted).toBe(true)
-    return result.project
-  }
-
-  it(
-    'stores a baseline upload as the baseline, and nothing else',
-    async () => {
-      const project = await importBaseline()
-
-      expect(Object.keys(project)).toEqual(['baseline'])
-      expect(refsOf(project.baseline)).toEqual(['H1', 'H2', 'H3'])
-      expect(project.baseline.units.habitatsTotal).toBeGreaterThan(0)
-    },
-    IMPORT_TIMEOUT_MS
-  )
-
-  it(
-    'gives no feature the BNG Service template’s ids, as a legacy file has none',
-    async () => {
-      const result = await importUploadFile(
-        POST_INTERVENTION_FILE,
-        {},
-        POST_INTERVENTION
-      )
-
-      expect(result.accepted).toBe(true)
-      for (const document of ['baseline', 'postIntervention']) {
-        for (const layer of [
-          'habitats',
-          'hedgerows',
-          'watercourses',
-          'trees'
-        ]) {
-          for (const feature of result.project[document][layer]) {
-            expect(feature).not.toHaveProperty('featureUuid')
-            expect(feature).not.toHaveProperty('parentUuid')
-          }
-        }
-      }
-    },
-    IMPORT_TIMEOUT_MS
-  )
-
-  it(
-    'replaces the baseline with the one a post-intervention file describes',
-    async () => {
-      const stored = await importBaseline()
-
-      const result = await importUploadFile(
-        POST_INTERVENTION_FILE,
-        stored,
-        POST_INTERVENTION
-      )
-
-      expect(result.accepted).toBe(true)
-      const { baseline, postIntervention } = result.project
-      expect(refsOf(baseline)).not.toContain('H1')
-      expect(baseline.habitats.length).toBeGreaterThan(0)
-      expect(postIntervention.habitats.length).toBeGreaterThan(0)
-      expect(refsOf(stored.baseline)).toEqual(['H1', 'H2', 'H3'])
-    },
-    IMPORT_TIMEOUT_MS
-  )
-
-  it(
-    'carries feature ids forward when the same file is uploaded again',
-    async () => {
-      const first = await importUploadFile(
-        POST_INTERVENTION_FILE,
-        {},
-        POST_INTERVENTION
-      )
-      const second = await importUploadFile(
-        POST_INTERVENTION_FILE,
-        first.project,
-        POST_INTERVENTION
-      )
-
-      const ids = (project) => project.baseline.habitats.map((h) => h.featureId)
-      expect(ids(second.project)).toEqual(ids(first.project))
-    },
-    IMPORT_TIMEOUT_MS
-  )
-
-  it(
-    'drops the post-intervention document when a baseline is uploaded again',
-    async () => {
-      const combined = await importUploadFile(
-        POST_INTERVENTION_FILE,
-        await importBaseline(),
-        POST_INTERVENTION
-      )
-
-      const result = await importUploadFile(
-        BASELINE_FILE,
-        combined.project,
-        BASELINE
-      )
-
-      expect(Object.keys(result.project)).toEqual(['baseline'])
-    },
-    IMPORT_TIMEOUT_MS
-  )
-
-  it('refuses a file the format gate refuses', async () => {
-    const result = await importUploadFile(
-      path.join(FIXTURES, 'not-a-valid-geopackage.gpkg'),
-      {},
-      BASELINE
-    )
-
-    expect(result).toMatchObject({ accepted: false })
-    expect(result.errors.map((e) => e.code)).toEqual([
-      ERROR_CODES.GPKG_INVALID_FILE
-    ])
-  })
-
-  it.each([
-    [
-      ERROR_CODES.NO_DERIVED_BASELINE_HABITATS,
-      'all-created',
-      `UPDATE Habitats SET "Retention Category" = 'Created'`
-    ],
-    [
-      ERROR_CODES.BASELINE_TYPE_MISSING,
-      'blank-baseline-type',
-      `UPDATE Habitats SET "Baseline Habitat Type" = NULL WHERE "Retention Category" = 'Retained'`
-    ]
-  ])(
-    'refuses with %s, as the route does',
-    async (code, name, sql) => {
-      const result = await importUploadFile(
-        editedPostIntervention(name, sql),
-        await importBaseline(),
-        POST_INTERVENTION
-      )
-
-      expect(result).toMatchObject({ accepted: false })
-      expect(result.errors.map((e) => e.code)).toEqual([code])
-    },
-    IMPORT_TIMEOUT_MS
-  )
-
-  it(
-    'BMD-847 refuses a row with no intervention type, naming it, before the baseline is derived',
-    async () => {
-      const result = await importUploadFile(
-        editedPostIntervention(
-          'blank-intervention',
-          `UPDATE Habitats SET "Retention Category" = NULL WHERE "Parcel Ref" = 'H002'`
-        ),
-        await importBaseline(),
-        POST_INTERVENTION
-      )
-
-      expect(result.accepted).toBe(false)
-      expect(result.project).toBeUndefined()
-      expect(result.errors).toEqual([
-        expect.objectContaining({
-          code: ERROR_CODES.INTERVENTION_TYPE_INVALID,
-          details: {
-            count: 1,
-            sample: [{ layer: 'habitats', idx: 1, fid: 2, feature_ref: 'H002' }]
-          }
-        })
-      ])
-      expectDeclaredDetails(result.errors[0])
-    },
-    IMPORT_TIMEOUT_MS
-  )
-
-  it(
-    'BMD-847 accepts a listed intervention type in another case, and stores it in the template case',
-    async () => {
-      const result = await importUploadFile(
-        editedPostIntervention(
-          'lower-case-intervention',
-          `UPDATE Habitats SET "Retention Category" = lower("Retention Category")`
-        ),
-        await importBaseline(),
-        POST_INTERVENTION
-      )
-
-      expect(result.accepted).toBe(true)
-      const categories = result.project.postIntervention.habitats.map(
-        (habitat) => habitat.retentionCategory
-      )
-      expect(categories.length).toBeGreaterThan(0)
-      expect(
-        categories.every((category) =>
-          ['Retained', 'Created', 'Enhanced'].includes(category)
-        )
-      ).toBe(true)
-    },
-    IMPORT_TIMEOUT_MS
-  )
-
-  it(
-    'BMD-847 refuses an intervention type in no drop-down list as invalid, not as a value not in its list',
-    async () => {
-      const result = await importUploadFile(
-        editedPostIntervention(
-          'unlisted-intervention',
-          `UPDATE Habitats SET "Retention Category" = 'Removed' WHERE "Parcel Ref" = 'H002'`
-        ),
-        await importBaseline(),
-        POST_INTERVENTION
-      )
-
-      expect(result.accepted).toBe(false)
-      expect(result.errors).toEqual([
-        expect.objectContaining({
-          code: ERROR_CODES.INTERVENTION_TYPE_INVALID,
-          details: {
-            count: 1,
-            sample: [{ layer: 'habitats', idx: 1, fid: 2, feature_ref: 'H002' }]
-          }
-        })
-      ])
-    },
-    IMPORT_TIMEOUT_MS
-  )
-
-  it(
-    'BMD-847 still refuses an intervention type in no list at the baseline endpoint, which does not run the intervention check',
-    async () => {
-      const result = await importUploadFile(
-        editedPostIntervention(
-          'unlisted-intervention-baseline',
-          `UPDATE Habitats SET "Retention Category" = 'Removed' WHERE "Parcel Ref" = 'H002'`
-        ),
-        {},
-        BASELINE
-      )
-
-      expect(result.accepted).toBe(false)
-      expect(result.errors.map((e) => e.code)).toEqual([
-        ERROR_CODES.VALUE_NOT_ALLOWED
-      ])
-    },
-    IMPORT_TIMEOUT_MS
-  )
-
-  describe('BMD-1195 a baseline habitat the file leaves incomplete', () => {
-    it.each([
-      [
-        'AC1 an area habitat with no Baseline Condition',
-        'habitats',
-        'H002',
-        `UPDATE Habitats SET "Baseline Condition" = NULL WHERE "Parcel Ref" = 'H002'`
-      ],
-      [
-        'AC1 an area habitat with no Baseline Broad Habitat Type',
-        'habitats',
-        'H002',
-        `UPDATE Habitats SET "Baseline Broad Habitat Type" = NULL WHERE "Parcel Ref" = 'H002'`
-      ],
-      [
-        'AC1 a Lost area habitat with no Baseline Condition',
-        'habitats',
-        'H003',
-        `UPDATE Habitats SET "Baseline Condition" = NULL WHERE "Parcel Ref" = 'H003'`
-      ],
-      [
-        'AC2 a hedgerow with no Baseline Condition',
-        'hedgerows',
-        'HG004',
-        `UPDATE Hedgerows SET "Baseline Condition" = NULL WHERE "Parcel Ref" = 'HG004'`
-      ],
-      [
-        'AC3 a watercourse with no Baseline Condition',
-        'watercourses',
-        'R002',
-        `UPDATE Rivers SET "Baseline Condition" = NULL WHERE "Parcel Ref" = 'R002'`
-      ],
-      [
-        'AC3 a watercourse with no baseline Encroachment into Watercourse',
-        'watercourses',
-        'R002',
-        `UPDATE Rivers SET "Baseline Encroachment into Watercourse" = NULL WHERE "Parcel Ref" = 'R002'`
-      ],
-      [
-        'AC3 a watercourse with no baseline Encroachment into riparian zone',
-        'watercourses',
-        'R002',
-        `UPDATE Rivers SET "Baseline Encroachment into riparian zone" = NULL WHERE "Parcel Ref" = 'R002'`
-      ]
-    ])(
-      '%s refuses the post-intervention file, and saves nothing',
-      async (name, layer, ref, sql) => {
-        const stored = await importBaseline()
-        const before = structuredClone(stored)
-
-        const result = await importUploadFile(
-          editedPostIntervention(name.replaceAll(/\W+/g, '-'), sql),
-          stored,
-          POST_INTERVENTION
-        )
-
-        expectIncompleteBaselineRefusal(result, layer, ref)
-        expect(result.project).toBeUndefined()
-        expect(stored).toEqual(before)
-      },
-      IMPORT_TIMEOUT_MS
-    )
-
-    it(
-      'AC6 saves the same file uploaded as a baseline, with the habitat Incomplete',
-      async () => {
-        const result = await importUploadFile(
-          editedPostIntervention(
-            'baseline-only-incomplete',
-            `UPDATE Hedgerows SET "Baseline Condition" = NULL WHERE "Parcel Ref" = 'HG004'`
-          ),
-          {},
-          BASELINE
-        )
-
-        expect(result.accepted).toBe(true)
-        expect(incompleteBaselineRefs(result.project.baseline)).toEqual([
-          'HG004'
-        ])
-      },
-      IMPORT_TIMEOUT_MS
-    )
-
-    it(
-      'AC4 accepts a file whose baseline habitats are all complete, and saves them Complete',
-      async () => {
-        const result = await importUploadFile(
-          POST_INTERVENTION_FILE,
-          await importBaseline(),
-          POST_INTERVENTION
-        )
-
-        expect(result.accepted).toBe(true)
-        expect(incompleteBaselineRefs(result.project.baseline)).toEqual([])
-      },
-      IMPORT_TIMEOUT_MS
-    )
-
-    it(
-      'AC5 does not count Created rows, which have no baseline, even with blank Baseline columns',
-      async () => {
-        const result = await importUploadFile(
-          editedPostIntervention(
-            'created-blank-baseline',
-            [
-              `UPDATE Hedgerows SET "Baseline Hedge Type" = NULL, "Baseline Condition" = NULL WHERE "Retention Category" = 'Created';`,
-              `UPDATE Rivers SET "Baseline River Type" = NULL, "Baseline Condition" = NULL, "Baseline Encroachment into Watercourse" = NULL, "Baseline Encroachment into riparian zone" = NULL WHERE "Retention Category" = 'Created';`
-            ].join('\n')
-          ),
-          await importBaseline(),
-          POST_INTERVENTION
-        )
-
-        expect(result.accepted).toBe(true)
-        const { baseline, postIntervention } = result.project
-        expect(incompleteBaselineRefs(baseline)).toEqual([])
-        const created = [
-          ...postIntervention.hedgerows,
-          ...postIntervention.watercourses
-        ].filter((f) => f.retentionCategory === 'Created')
-        expect(created.map((f) => f.ref)).toEqual(
-          expect.arrayContaining(['HG005', 'R003'])
-        )
-      },
-      IMPORT_TIMEOUT_MS
-    )
-  })
-})
-
 describe('importUploadFile, a BNG Service template file', () => {
-  withServiceTemplate(true)
   const SITE = path.join(TEMPLATE_FIXTURES, 'default-site.gpkg')
 
   it(
@@ -821,14 +393,13 @@ describe('importUploadFile, a BNG Service template file', () => {
   )
 
   it('refuses a legacy file at the format gate', async () => {
-    const result = await importUploadFile(BASELINE_FILE, {}, BASELINE)
+    const result = await importUploadFile(LEGACY_FILE, {}, BASELINE)
 
     expect(result.accepted).toBe(false)
   })
 })
 
 describe('importUploadFile, a BNG Service template file’s irreplaceable habitats', () => {
-  withServiceTemplate(true)
   const SITE = path.join(TEMPLATE_FIXTURES, 'default-site.gpkg')
   const BASELINE_AREAS = 'Area Habitats Baseline'
   const PI_AREAS = 'Area Habitats Post-Intervention'
@@ -920,7 +491,6 @@ describe('importUploadFile, a BNG Service template file’s irreplaceable habita
 })
 
 describe('importUploadFile, a BNG Service template file’s individual trees', () => {
-  withServiceTemplate(true)
   const SITE = path.join(TEMPLATE_FIXTURES, 'default-site.gpkg')
   const BASELINE_TREES = 'Individual Trees Baseline'
   const PI_TREES = 'Individual Trees Post-Intervention'
@@ -1208,7 +778,6 @@ describe('importUploadFile, a BNG Service template file’s individual trees', (
 })
 
 describe('importUploadFile, a BNG Service template file’s tree whose condition gets worse', () => {
-  withServiceTemplate(true)
   const SITE = path.join(TEMPLATE_FIXTURES, 'default-site.gpkg')
   const PI_TREES = 'Individual Trees Post-Intervention'
   const scratch = mkdtempSync(path.join(tmpdir(), 'import-degraded-tree-'))
@@ -1424,13 +993,12 @@ describe('importUploadFile, a BNG Service template file’s tree whose condition
 })
 
 describe('projectAfterUpload', () => {
-  withServiceTemplate(false)
   let baselineUpload
   let combinedUpload
   beforeAll(async () => {
-    const baseline = await importUploadFile(BASELINE_FILE, {}, BASELINE)
+    const baseline = await importUploadFile(PLAIN_SITE_FILE, {}, BASELINE)
     const combined = await importUploadFile(
-      POST_INTERVENTION_FILE,
+      PLAIN_SITE_FILE,
       baseline.project,
       POST_INTERVENTION
     )

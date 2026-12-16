@@ -371,3 +371,61 @@ backend refuses one the older backend recorded in that window (its row says
 changeset rewrites any remaining `habitat-geopackage` rows to `habitat-map` and
 narrows both constraints to `habitat-map` alone. It must not ship in the same
 release as changeset 43.
+
+## BMD-1097 release notes: projects in the legacy template deleted
+
+`changelog/db.changelog-1.18.xml` (changeset 44) deletes every project saved in
+the legacy Natural England template's shape, which the backend no longer reads.
+Only test and demonstration projects were saved that way. The SQL is in
+`changelog/sql/retire-legacy-template-projects.sql`, which
+`integration-tests/retire-legacy-template.test.js` runs too.
+
+A project is selected when its stored `project` JSON holds a `baseline` or
+`postIntervention` document (a JSON object, as an upload writes it) with no
+`template` key; every BNG Service template upload records its template on both
+documents. A project with no upload yet has neither key and is kept, as is
+every BNG Service template project.
+
+For each selected project the changeset, in one transaction:
+
+- keeps its project document in `bng.audit_log`: an `operation = 'DELETE'` row
+  whose `project` and `previous_project` are the deleted JSON, `user_id`
+  `system:retire-legacy-template`, and the row's `bng_project_version`.
+  `bng.audit_log` has no foreign key to `bng.projects`, so the history stays.
+  The project's other columns (`user_id` owner, `last_modified_by`, `org_id`,
+  `relationship_id`, `created_at`, `updated_at`) and its `bng.uploads` rows are
+  not kept: only test and demonstration projects were saved in the legacy
+  shape, so losing them is accepted;
+- deletes its `bng.uploads` rows, which reference `bng.projects` without a
+  cascade (their only deletion: they are otherwise never deleted);
+- deletes the project, with `projects_reject_unaudited_delete` (changeset 35)
+  disabled for this statement only and enabled again before the transaction
+  ends. Its `bng.baseline_*` and `bng.post_intervention_*` rows cascade.
+
+It cannot be rolled back. The deleted project documents are kept in
+`bng.audit_log`.
+Run again, or where no project is legacy-shaped, it changes nothing.
+
+**Turn legacy uploads off first.** The changeset deletes the legacy-shaped
+projects once; Liquibase does not run it again. Between the migration and the
+deploy the older backend still serves requests, and with its
+`SERVICE_TEMPLATE_ENABLED` flag off it would still save a legacy file, which
+the new backend cannot read. So, in each environment, before running the
+migration, check in cdp-app-config that the backend has
+`SERVICE_TEMPLATE_ENABLED=true`, and set it (and the frontend's) if not. With
+it on, the older backend refuses a legacy file (`LEGACY_TEMPLATE_NOT_ACCEPTED`)
+and no legacy project can be saved in that window. After the deploy, this
+returns 0 in every environment:
+
+```sql
+SELECT count(*) FROM bng.projects
+WHERE (jsonb_typeof(project -> 'baseline') = 'object'
+       AND project -> 'baseline' -> 'template' IS NULL)
+   OR (jsonb_typeof(project -> 'postIntervention') = 'object'
+       AND project -> 'postIntervention' -> 'template' IS NULL);
+```
+
+**Run the migration before deploying the backend that needs it.**
+`REQUIRED_CHANGESET` now names changeset 44. The new backend cannot read a
+legacy-shaped project: a baseline edit, a post-intervention edit, the report
+or the metric workbook of one would fail or be wrong.

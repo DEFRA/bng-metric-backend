@@ -88,7 +88,6 @@ const CARD_FIELDS = Object.freeze([
   { key: 'distinctiveness', label: 'Distinctiveness' },
   { key: 'strategicSignificance', label: 'Strategic significance' },
   { key: 'retentionCategory', label: 'Retention' },
-  { key: 'spatialRiskCategory', label: 'Spatial risk' },
   { key: 'area', label: 'Size' },
   // Post-intervention only. Every one of these is absent on a baseline parcel,
   // and absent lines are omitted, so a baseline card is simply shorter.
@@ -98,11 +97,9 @@ const CARD_FIELDS = Object.freeze([
   { key: 'finalTimeToTargetCondition', label: 'Final time to target' },
   { key: 'units', label: 'Biodiversity units' },
   { key: 'status', label: 'Calculation' },
-  { key: 'surveyDate', label: 'Surveyed' },
-  // Free text, so these wrap. Last, because an unbounded field in the middle
+  // Free text, so it wraps. Last, because an unbounded field in the middle
   // would push the fixed ones around from card to card and stop a reader
   // finding the same fact in the same place on each.
-  { key: 'surveyDetails', label: 'Survey details', wraps: true },
   { key: 'comment', label: 'Comment', wraps: true }
 ])
 
@@ -434,8 +431,7 @@ function cardHabitat(properties, hectareDecimals) {
       properties.strategicSignificance,
       properties.strategicSignificanceScore
     ),
-    retentionCategory: normaliseRetentionCategory(properties.retentionCategory),
-    spatialRiskCategory: properties.spatialRiskCategory ?? null,
+    retentionCategory: properties.retentionCategory ?? null,
     area: Number.isFinite(sqm)
       ? `${(sqm / SQ_M_PER_HECTARE).toFixed(hectareDecimals)} ha`
       : null,
@@ -466,26 +462,8 @@ function cardIntervention(properties) {
 function cardSurvey(properties) {
   return {
     status: properties.status ?? null,
-    surveyDate: properties.surveyDate ?? null,
-    surveyDetails: properties.surveyDetails ?? null,
     comment: properties.comment ?? null
   }
-}
-
-/**
- * "1. Retained" -> "Retained".
- *
- * The backend normalises the raw GeoPackage value when it decides which engine
- * calculation to run, but never writes the normalised value back, so the
- * project document keeps whatever the upload carried. The service normalises
- * again on display; the report has to do the same, or the report and the screen
- * it was generated from describe the same parcel differently.
- */
-function normaliseRetentionCategory(value) {
-  if (typeof value !== 'string') {
-    return null
-  }
-  return value.trim().replace(/^\d+\.\s*/u, '') || null
 }
 
 /** "Low (2)" where a score is known, "Low" where it is not, null where neither. */

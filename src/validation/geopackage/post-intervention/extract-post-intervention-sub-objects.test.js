@@ -4,7 +4,6 @@ import { MAX_YEARS, MAX_YEARS_PLUS } from 'bng-library/metric'
 
 import {
   buildAdvanceDelayFields,
-  GPKG_NOT_APPLICABLE,
   parseProposedAdvanceDelayYears
 } from './extract-post-intervention-sub-objects.js'
 
@@ -22,9 +21,7 @@ describe('parseProposedAdvanceDelayYears', () => {
     expect(parseProposedAdvanceDelayYears(Number.POSITIVE_INFINITY)).toBeNull()
   })
 
-  it('maps N/A strings to null and MAX_YEARS_PLUS to MAX_YEARS', () => {
-    expect(parseProposedAdvanceDelayYears(GPKG_NOT_APPLICABLE)).toBeNull()
-    expect(parseProposedAdvanceDelayYears(' n/a ')).toBeNull()
+  it('maps MAX_YEARS_PLUS to MAX_YEARS', () => {
     expect(parseProposedAdvanceDelayYears(MAX_YEARS_PLUS)).toBe(MAX_YEARS)
   })
 
@@ -46,7 +43,7 @@ describe('parseProposedAdvanceDelayYears with a value for a blank (BMD-1207)', (
     }
   )
 
-  it.each([GPKG_NOT_APPLICABLE, 'not-a-number', Number.NaN, {}])(
+  it.each(['not-a-number', Number.NaN, {}])(
     'keeps null for the populated but invalid %j',
     (value) => {
       expect(parseProposedAdvanceDelayYears(value, 0)).toBeNull()
@@ -60,7 +57,7 @@ describe('buildAdvanceDelayFields (BMD-1207)', () => {
   const fields = (retention, timing) =>
     buildAdvanceDelayFields({ 'Retention Category': retention, ...timing })
 
-  it.each(['Created', '1. Created', 'Enhanced', 'Lost'])(
+  it.each(['Created', 'Enhanced'])(
     'saves a blank or missing value as 0 on a %s row',
     (retention) => {
       expect(fields(retention, {})).toEqual({ advanceYears: 0, delayYears: 0 })

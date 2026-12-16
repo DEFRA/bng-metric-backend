@@ -16,9 +16,6 @@ import { validateGeoPackageLayersGeos } from '../src/validation/geopackage/geos/
  * plumbing — covered by geos/worker-pool.test.js and
  * geometry-validate-route.test.js — and putting a thread boundary in the way of
  * a hundred assertions would only make failures harder to read.
- *
- * The verdicts the SQL engine produced for the whole example-files corpus are
- * preserved separately, in geometry-verdict-regression.test.js.
  */
 
 const BNG_SRID = 27700
@@ -262,10 +259,6 @@ const POINT_OUTSIDE = [X0 - EDGE, Y0 - EDGE]
 const ESCAPE_UNDER_TOLERANCE_M = 0.05
 // Offset over OUTSIDE_BOUNDARY_TOLERANCE_M — feature should fail.
 const ESCAPE_OVER_TOLERANCE_M = 0.5
-// Side length of the 1 m × 1 m IGGI square — escape area = 1 sq m, over the
-// 0.5 sq m PARCEL_OUTSIDE_TOLERANCE_SQ_M threshold.
-const IGGI_ESCAPE_SIDE_M = 1
-
 // Hedgerow inside SQUARE whose endpoint lies exactly on the east edge.
 const HEDGE_ENDPOINT_ON_BOUNDARY = [
   [X0 + HALF, Y0 + HALF],
@@ -286,16 +279,6 @@ const HEDGE_ESCAPE_50CM = [
 const TREE_ON_BOUNDARY = [X0 + EDGE, Y0 + HALF]
 // Tree 50 cm outside the east edge.
 const TREE_50CM_OUTSIDE = [X0 + EDGE + ESCAPE_OVER_TOLERANCE_M, Y0 + HALF]
-
-// IGGI sitting wholly outside the east edge: 1 m × 1 m = 1 sq m escape, over
-// the 0.5 sq m tolerance.
-const IGGI_ESCAPE_1_SQM = [
-  [X0 + EDGE, Y0 + HALF],
-  [X0 + EDGE + IGGI_ESCAPE_SIDE_M, Y0 + HALF],
-  [X0 + EDGE + IGGI_ESCAPE_SIDE_M, Y0 + HALF + IGGI_ESCAPE_SIDE_M],
-  [X0 + EDGE, Y0 + HALF + IGGI_ESCAPE_SIDE_M],
-  [X0 + EDGE, Y0 + HALF]
-]
 
 const WGS84_SRID = 4326
 
@@ -332,7 +315,6 @@ function makeLayers(overrides = {}) {
     areas: [],
     hedgerows: [],
     watercourses: [],
-    iggis: [],
     trees: [],
     ...overrides
   }
@@ -582,13 +564,6 @@ describe('baseline geometry validation — non-area layers outside redline', () 
     expect(codes).toContain('WATERCOURSES_OUTSIDE_REDLINE')
   })
 
-  it('detects IGGIs outside the redline', async () => {
-    const codes = await runAndGetCodes(
-      makeLayers({ ...baseValidLayers, iggis: [poly(SQUARE_OFFSET)] })
-    )
-    expect(codes).toContain('IGGIS_OUTSIDE_REDLINE')
-  })
-
   it('detects trees outside the redline', async () => {
     const codes = await runAndGetCodes(
       makeLayers({ ...baseValidLayers, trees: [point(POINT_OUTSIDE)] })
@@ -653,20 +628,6 @@ describe('baseline geometry validation — boundary-tolerance behaviour', () => 
       makeLayers({ ...baseValidLayers, trees: [point(TREE_50CM_OUTSIDE)] })
     )
     expect(codes).toContain('TREES_OUTSIDE_REDLINE')
-  })
-
-  it('passes an IGGI sharing an edge with the redline (HALF_SQUARE inside SQUARE)', async () => {
-    const codes = await runAndGetCodes(
-      makeLayers({ ...baseValidLayers, iggis: [poly(HALF_SQUARE)] })
-    )
-    expect(codes).not.toContain('IGGIS_OUTSIDE_REDLINE')
-  })
-
-  it('flags an IGGI escaping the redline by 1 sq m', async () => {
-    const codes = await runAndGetCodes(
-      makeLayers({ ...baseValidLayers, iggis: [poly(IGGI_ESCAPE_1_SQM)] })
-    )
-    expect(codes).toContain('IGGIS_OUTSIDE_REDLINE')
   })
 })
 

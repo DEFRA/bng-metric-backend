@@ -16,7 +16,7 @@ const PRIMARY_KEY_TYPE = 'INTEGER'
 
 /**
  * One template table, in the layer shape the structural comparison reads
- * (that of reference/gpkg-template.schema.json). Every table is required: a
+ * (tableName, required, columns, geometryColumn). Every table is required: a
  * baseline-stage file keeps its Post-Intervention tables, empty.
  *
  * @param {{ name: string, geometryColumn: string, geometryType: string, srsId: number, columns: Array<{ name: string, type: string }> }} table

@@ -292,7 +292,7 @@ describe('derivePostInterventionOrangeFlags', () => {
   })
 
   describe('AC7 "Fairly" conditions', () => {
-    it.each(['Fairly Good', 'Fairly Poor', '2. Fairly Good'])(
+    it.each(['Fairly Good', 'Fairly Poor', ' Fairly Good '])(
       'raises FLAG7 for an area habitat in %s condition',
       (condition) => {
         expect(
@@ -426,7 +426,7 @@ describe('derivePostInterventionOrangeFlags', () => {
       expect(derivePostInterventionOrangeFlags(createdArea())).toEqual([])
     })
 
-    it.each(['Retained', 'Lost', null])(
+    it.each(['Retained', null])(
       'raises nothing for a %s habitat',
       (category) => {
         expect(

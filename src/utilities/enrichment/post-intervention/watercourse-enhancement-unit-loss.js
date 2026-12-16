@@ -5,9 +5,8 @@
 // totals and the trading rules.
 
 import { HABITAT_STATUS } from '../../../services/upload/habitat-status.js'
-import { normaliseRef } from '../../../validation/geopackage/carry-forward-feature-ids.js'
 import { pricedLengthKm } from '../shared/enrich-units-shared.js'
-import { lookupBaselineLinearLength } from './linear-baseline-length-by-ref.js'
+import { lookupBaselineLinearLength } from './linear-baseline-length-by-parent.js'
 import {
   RETENTION_ENHANCED,
   resolveRetentionCategory
@@ -22,41 +21,29 @@ const hasPositiveSize = (feature) =>
   typeof feature?.sizeMetres === 'number' && feature.sizeMetres > 0
 
 /**
- * The baseline watercourses an Enhanced watercourse can be linked to, looked
- * up the way buildBaselineLinearLengthByRef keys their lengths: by featureId
- * for a parent link, and by normalised ref for a legacy feature, the last of
- * several sharing a ref winning.
+ * The baseline watercourses an Enhanced watercourse can be linked to, by
+ * featureId, as buildBaselineLinearLengthById keys their lengths.
  *
  * @param {object[]} baselineWatercourses
  */
 function indexBaselineWatercourses(baselineWatercourses) {
   const byFeatureId = new Map()
-  const byRef = new Map()
   for (const feature of baselineWatercourses.filter(hasPositiveSize)) {
-    const ref = normaliseRef(feature.ref)
-    if (ref !== null) {
-      byRef.set(ref, feature)
-    }
     if (feature.featureId) {
       byFeatureId.set(feature.featureId, feature)
     }
   }
-  return { byFeatureId, byRef }
+  return byFeatureId
 }
 
 /**
  * The baseline watercourse an Enhanced watercourse is priced against: its
- * parent when it names one, else the one with its ref. An explicit null parent
- * has none.
+ * parent. One linked to no parent has none.
  */
-function findBaselineWatercourse(feature, index) {
-  if (feature.parentFeatureId !== undefined) {
-    return feature.parentFeatureId
-      ? index.byFeatureId.get(feature.parentFeatureId)
-      : undefined
-  }
-  const ref = normaliseRef(feature.ref)
-  return ref === null ? undefined : index.byRef.get(ref)
+function findBaselineWatercourse(feature, byFeatureId) {
+  return feature.parentFeatureId
+    ? byFeatureId.get(feature.parentFeatureId)
+    : undefined
 }
 
 /**

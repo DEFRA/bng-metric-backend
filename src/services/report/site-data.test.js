@@ -76,10 +76,7 @@ describe('#attributesOf', () => {
       standardTimeToTargetCondition: null,
       finalTimeToTargetCondition: null,
       advanceOrDelay: null,
-      spatialRiskCategory: null,
       status: null,
-      surveyDate: null,
-      surveyDetails: null,
       comment: null
     })
   })
@@ -121,10 +118,7 @@ describe('#attributesOf', () => {
       standardTimeToTargetCondition: null,
       finalTimeToTargetCondition: null,
       advanceOrDelay: null,
-      spatialRiskCategory: null,
       status: null,
-      surveyDate: null,
-      surveyDetails: null,
       comment: null
     })
   })
@@ -147,19 +141,16 @@ describe('#attributesOf', () => {
     ).toMatchObject({ treeSize: 'Very large' })
   })
 
-  test('gives a tree point the number of trees it stands for, one when blank', () => {
-    // A legacy-template point can stand for several trees (its Count), and
-    // its size is then the size class's area times that count. A BNG Service
-    // template point has no Count, and is one tree.
+  test('gives a tree point one tree, and no other layer a count', () => {
+    expect(attributesOf({ ref: 'T1' }, SIDE.BASELINE, 'trees').treeCount).toBe(
+      1
+    )
+    // A count a project stored before is not read: each point is one tree.
     expect(
       attributesOf({ ref: 'T1', count: 3 }, SIDE.BASELINE, 'trees').treeCount
-    ).toBe(3)
-    expect(
-      attributesOf({ ref: 'T1', count: null }, SIDE.BASELINE, 'trees').treeCount
     ).toBe(1)
-    // No other layer has a count, so a parcel's card leaves the line out.
     expect(
-      attributesOf({ ref: 'A1', count: 3 }, SIDE.BASELINE, 'habitats').treeCount
+      attributesOf({ ref: 'A1' }, SIDE.BASELINE, 'habitats').treeCount
     ).toBeNull()
   })
 
@@ -229,19 +220,13 @@ describe('#attributesOf', () => {
     // These come from the GeoPackage columns rather than the engine, so they
     // are read from the feature and never from `proposed`.
     const attributes = attributesOf({
-      spatialRiskCategory: 'Within LPA',
       status: 'Complete',
-      surveyDate: '2025-06-14',
-      surveyDetails: 'UKHab survey, dry conditions.',
       comment: 'Adjoins the watercourse on the north edge.',
-      proposed: { spatialRiskCategory: 'Ignored' }
+      proposed: { comment: 'Ignored' }
     })
 
     expect(attributes).toMatchObject({
-      spatialRiskCategory: 'Within LPA',
       status: 'Complete',
-      surveyDate: '2025-06-14',
-      surveyDetails: 'UKHab survey, dry conditions.',
       comment: 'Adjoins the watercourse on the north edge.'
     })
   })
@@ -280,23 +265,20 @@ describe('#attributesOf strategic significance', () => {
     })
   })
 
-  test.each(['Retained', '1. Retained'])(
-    'shows a "%s" parcel at Low (1) whatever was imported',
-    (retentionCategory) => {
-      const attributes = attributesOf(
-        {
-          retentionCategory,
-          proposed: { strategicSignificance: FORMALLY_IDENTIFIED }
-        },
-        SIDE.POST_INTERVENTION
-      )
+  test('shows a Retained parcel at Low (1) whatever was imported', () => {
+    const attributes = attributesOf(
+      {
+        retentionCategory: 'Retained',
+        proposed: { strategicSignificance: FORMALLY_IDENTIFIED }
+      },
+      SIDE.POST_INTERVENTION
+    )
 
-      expect(attributes).toMatchObject({
-        strategicSignificance: 'Low',
-        strategicSignificanceScore: 1
-      })
-    }
-  )
+    expect(attributes).toMatchObject({
+      strategicSignificance: 'Low',
+      strategicSignificanceScore: 1
+    })
+  })
 
   test('shows a created or enhanced parcel at the category it was priced at', () => {
     const attributes = attributesOf(

@@ -127,12 +127,12 @@ describe('checkFeatureEnhancement', () => {
     })
   })
 
-  it('strips the list-index prefix from a condition', () => {
+  it('trims a condition', () => {
     expect(
       check(
         'hedgerows',
-        { type: 'Native hedgerow', condition: '2. Moderate' },
-        { type: 'Native hedgerow', condition: '3. Good' }
+        { type: 'Native hedgerow', condition: ' Moderate ' },
+        { type: 'Native hedgerow', condition: 'Good ' }
       )
     ).toMatchObject({ rule: ENHANCEMENT_RULE.LOW_HEDGEROW, valid: true })
   })

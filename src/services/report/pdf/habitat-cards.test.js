@@ -182,13 +182,9 @@ describe('#cardValues', () => {
     ).toBe('10 years (0.7002822742)')
   })
 
-  test('strips the list prefix a GeoPackage puts on a retention category', () => {
-    // The backend normalises this when choosing which calculation to run but
-    // never writes it back, so the document keeps whatever the upload carried.
-    // The service normalises on display; the report has to do the same or the
-    // two disagree about the same parcel.
+  test('shows the retention category the document stores', () => {
     expect(
-      cardValues({ properties: { retentionCategory: '1. Retained' } })
+      cardValues({ properties: { retentionCategory: 'Retained' } })
         .retentionCategory
     ).toBe('Retained')
   })
@@ -332,13 +328,13 @@ describe('#addHabitatCards', () => {
     const { text } = await render({ baseline: baselineSite() })
     const chrome = await renderWithoutParcels()
 
-    // A1 is fully recorded for a BASELINE parcel (12 attributes); A2 has only
+    // A1 is fully recorded for a BASELINE parcel (9 attributes); A2 has only
     // broad habitat, condition and size. The five remaining card fields are
     // post-intervention only, so neither parcel has them here. One more
     // paragraph is the section's own introduction.
     const introduction = 1
     expect(countOf(text, '/S /P') - countOf(chrome.text, '/S /P')).toBe(
-      introduction + 12 + 3
+      introduction + 9 + 3
     )
   })
 
@@ -356,9 +352,7 @@ describe('#addHabitatCards', () => {
       condition: 'Poor (2)',
       strategicSignificance: 'Low (1)',
       retentionCategory: 'Retained',
-      spatialRiskCategory: 'Within LPA',
       status: 'Complete',
-      surveyDate: '2025-06-14',
       units: '3.60'
     })
   })

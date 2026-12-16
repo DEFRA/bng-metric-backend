@@ -7,7 +7,6 @@ import {
 import { normaliseProposedCombinations } from './post-intervention/normalise-proposed-combinations.js'
 import { normaliseImportedCombinations } from './normalise-imported-combinations.js'
 import { normaliseImportedDocument } from './normalise-imported-attributes.js'
-import { extractPostIntervention } from './post-intervention/extract-post-intervention.js'
 
 function applyCombinations(document, postIntervention = false) {
   return postIntervention
@@ -65,8 +64,8 @@ describe('BMD-1060 import combinations', () => {
     }
   )
 
-  it.each(['Created', 'Enhanced', 'Retained', 'Lost', '4. Lost'])(
-    'AC1 clears strategic significance on Created/Enhanced and Lost area replacements: %s',
+  it.each(['Created', 'Enhanced', 'Retained'])(
+    'AC1 clears strategic significance on Created and Enhanced area habitats: %s',
     (retentionCategory) => {
       const feature = {
         retentionCategory,
@@ -89,12 +88,9 @@ describe('BMD-1060 import combinations', () => {
         broadType: 'Grassland',
         type: null,
         condition: null,
-        strategicSignificance: [
-          'Created',
-          'Enhanced',
-          'Lost',
-          '4. Lost'
-        ].includes(retentionCategory)
+        strategicSignificance: ['Created', 'Enhanced'].includes(
+          retentionCategory
+        )
           ? null
           : STRATEGIC,
         advanceYears: null,
@@ -180,51 +176,19 @@ describe('BMD-1060 import combinations', () => {
     }
   )
 
-  it.each(['Retained', 'Lost'])(
-    'AC5 removes timing from %s except Lost area replacements',
-    (retentionCategory) => {
-      for (const layer of ['habitats', 'trees', 'hedgerows', 'watercourses']) {
-        if (layer === 'habitats' && retentionCategory === 'Lost') {
-          continue
-        }
-        for (const values of [
-          [2, 3],
-          [0, 0],
-          [null, 2]
-        ]) {
-          const proposed = { advanceYears: values[0], delayYears: values[1] }
-          applyCombinations(
-            { [layer]: [{ retentionCategory, proposed }] },
-            true
-          )
-          expect(proposed).toEqual({ advanceYears: null, delayYears: null })
-        }
+  it('AC5 removes timing from Retained', () => {
+    const retentionCategory = 'Retained'
+    for (const layer of ['habitats', 'trees', 'hedgerows', 'watercourses']) {
+      for (const values of [
+        [2, 3],
+        [0, 0],
+        [null, 2]
+      ]) {
+        const proposed = { advanceYears: values[0], delayYears: values[1] }
+        applyCombinations({ [layer]: [{ retentionCategory, proposed }] }, true)
+        expect(proposed).toEqual({ advanceYears: null, delayYears: null })
       }
     }
-  )
-
-  it('AC5 preserves timing on Lost area rows mapped to Created by extraction', () => {
-    const { document } = extractPostIntervention({
-      areas: [
-        {
-          properties: {
-            'Retention Category': '4. Lost',
-            'Habitat created in advance/years': 3,
-            'Delay in starting habitat creation/years': 0
-          }
-        }
-      ]
-    })
-    expect(document.habitats[0].retentionCategory).toBe('Created')
-    expect(document.habitats[0].proposed).toMatchObject({
-      advanceYears: 3,
-      delayYears: 0
-    })
-    applyCombinations(document, true)
-    expect(document.habitats[0].proposed).toMatchObject({
-      advanceYears: 3,
-      delayYears: 0
-    })
   })
 
   it('leaves timing on unknown interventions unchanged and tolerates missing sides', () => {

@@ -9,7 +9,7 @@ import {
   featureKeysForVariant,
   pickProp
 } from '../properties.js'
-import { commentForBaseline } from '../comment-check.js'
+import { importedComment } from '../comment-check.js'
 import { cleanHabitatRef } from '../habitat-ref-check.js'
 import {
   areaStatus,
@@ -27,61 +27,20 @@ import {
   buildExtractResult,
   verticalAreaFields
 } from '../extract-shared.js'
-import { stripConditionPrefix } from '../../../utilities/enrichment/shared/condition.js'
+import { trimCondition } from '../../../utilities/enrichment/shared/condition.js'
 import { irreplaceableField } from '../irreplaceable.js'
 import { featureUuidField } from '../service-template/template-ids.js'
 
-// Survey / provenance / planning metadata columns common to the Habitats,
-// Hedgerows and Rivers layers. These are single shared columns (no
-// baseline/proposed variant), so they are read the same way for both document
-// variants. Each entry is [documentField, propertyKeyAliases]; the matching
-// Joi keys live in project.js (metadataSchemaKeys).
-const METADATA_PROPS = [
-  ['siteName', PROP_KEYS.siteName],
-  ['surveyDate', PROP_KEYS.surveyDate],
-  ['surveyDetails', PROP_KEYS.surveyDetails],
-  ['comment', PROP_KEYS.comment],
-  ['mappedBy', PROP_KEYS.mappedBy],
-  ['company', PROP_KEYS.company],
-  ['baseMap', PROP_KEYS.baseMap],
-  ['location', PROP_KEYS.location],
-  ['spatialRiskCategory', PROP_KEYS.spatialRiskCategory],
-  ['habitatCreatedInAdvanceYears', PROP_KEYS.habitatCreatedInAdvanceYears],
-  [
-    'delayInStartingHabitatCreationYears',
-    PROP_KEYS.delayInStartingHabitatCreationYears
-  ]
-]
-
-/**
- * Resolve a list of [fieldName, keyAliases] entries against a properties bag.
- *
- * @param {object} props
- * @param {Array<[string, string[]]>} entries
- * @returns {Record<string, unknown>}
- */
-function pickProps(props, entries) {
-  return Object.fromEntries(
-    entries.map(([name, keys]) => [name, pickProp(props, keys)])
-  )
-}
-
-function buildHabitat(
-  feature,
-  keys,
-  readStrategicSignificance,
-  commentOptions
-) {
+function buildHabitat(feature, keys, readStrategicSignificance) {
   const featureId = feature.featureId ?? randomUUID()
   const props = feature.properties ?? {}
   const habitatType = pickProp(props, keys.habitatType)
   const ref = cleanHabitatRef(pickProp(props, keys.parcelRef))
 
   // NOTE: distinctiveness and distinctivenessScore are not included here because
-  // they are calculated separately by the metric engine. rawDistinctiveness is
-  // the verbatim GeoPackage distinctiveness column (Baseline/Proposed by variant),
-  // preserved for reference only.
-  // NOTE2: area is set from PostGIS habitatSizes (sizeSquareMetres) in extractHabitatData.
+  // they are calculated separately by the metric engine.
+  // NOTE2: area is set from the measured habitatSizes (sizeSquareMetres) in
+  // extractHabitatData.
 
   const document = {
     featureId,
@@ -89,15 +48,12 @@ function buildHabitat(
     ref,
     type: habitatType,
     broadType: pickProp(props, keys.broadHabitat),
-    condition: stripConditionPrefix(pickProp(props, keys.condition)),
+    condition: trimCondition(pickProp(props, keys.condition)),
     strategicSignificance: readStrategicSignificance(props),
-    retentionCategory: pickProp(props, PROP_KEYS.retentionCategory),
     ...irreplaceableField(props),
-    rawDistinctiveness: pickProp(props, keys.rawDistinctiveness),
-    ...pickProps(props, METADATA_PROPS),
+    comment: importedComment(props),
     properties: props
   }
-  document.comment = commentForBaseline(props, commentOptions)
   document.status = areaStatus(document)
   const geometryRow = {
     featureId,
@@ -115,23 +71,13 @@ function buildHabitat(
  * size, which is the Area the surveyor typed in, in hectares, stored in square
  * metres.
  */
-function buildVerticalHabitat(
-  feature,
-  keys,
-  readStrategicSignificance,
-  commentOptions
-) {
-  const built = buildHabitat(
-    feature,
-    keys,
-    readStrategicSignificance,
-    commentOptions
-  )
+function buildVerticalHabitat(feature, keys, readStrategicSignificance) {
+  const built = buildHabitat(feature, keys, readStrategicSignificance)
   Object.assign(built.document, verticalAreaFields(feature.properties))
   return built
 }
 
-function buildTree(feature, keys, readStrategicSignificance, commentOptions) {
+function buildTree(feature, keys, readStrategicSignificance) {
   const featureId = feature.featureId ?? randomUUID()
   const props = feature.properties ?? {}
   const ref = pickProp(props, keys.treeRef)
@@ -149,16 +95,13 @@ function buildTree(feature, keys, readStrategicSignificance, commentOptions) {
     treeSize,
     treeSpecies: pickProp(props, keys.treeType),
     ruralOrUrban,
-    count: pickProp(props, PROP_KEYS.treeCount),
-    condition: stripConditionPrefix(pickProp(props, keys.condition)),
+    condition: trimCondition(pickProp(props, keys.condition)),
     strategicSignificance: readStrategicSignificance(props),
-    retentionCategory: pickProp(props, PROP_KEYS.retentionCategory),
     ...irreplaceableField(props),
-    ...pickProps(props, METADATA_PROPS),
+    comment: importedComment(props),
     properties: props
   }
-  document.comment = commentForBaseline(props, commentOptions)
-  const { sizeSquareMetres, area } = treeAreaFields(treeSize, document.count)
+  const { sizeSquareMetres, area } = treeAreaFields(treeSize)
   document.sizeSquareMetres = sizeSquareMetres
   document.area = area
   document.status = areaStatus(document)
@@ -178,26 +121,24 @@ function buildLinearFeature(
   keys,
   readStrategicSignificance,
   typeKey,
-  extraProperties,
   statusForDocument,
-  commentOptions
+  extraFields = {}
 ) {
   const featureId = feature.featureId ?? randomUUID()
   const props = feature.properties ?? {}
   const ref = cleanHabitatRef(pickProp(props, keys.parcelRef))
-  const extraDocumentProperties = pickProps(props, extraProperties)
 
   const document = {
     featureId,
     ...featureUuidField(props),
     ref,
     type: pickProp(props, typeKey),
-    condition: stripConditionPrefix(pickProp(props, keys.condition)),
+    condition: trimCondition(pickProp(props, keys.condition)),
     strategicSignificance: readStrategicSignificance(props),
-    ...extraDocumentProperties,
+    ...extraFields,
+    comment: importedComment(props),
     properties: props
   }
-  document.comment = commentForBaseline(props, commentOptions)
   document.status = statusForDocument(document)
   const geometryRow = {
     featureId,
@@ -209,60 +150,39 @@ function buildLinearFeature(
   return { document, geometryRow }
 }
 
-function buildHedgerow(
-  feature,
-  keys,
-  readStrategicSignificance,
-  commentOptions
-) {
+function buildHedgerow(feature, keys, readStrategicSignificance) {
   return buildLinearFeature(
     feature,
     keys,
     readStrategicSignificance,
     keys.hedgerowType,
-    [
-      ['retentionCategory', PROP_KEYS.retentionCategory],
-      ['rawDistinctiveness', keys.rawDistinctiveness],
-      ...METADATA_PROPS
-    ],
-    hedgerowStatus,
-    commentOptions
+    hedgerowStatus
   )
 }
 
-function buildWatercourse(
-  feature,
-  keys,
-  readStrategicSignificance,
-  commentOptions
-) {
-  const { document, geometryRow } = buildLinearFeature(
+/** An encroachment as the engine reads it, or the value as it is. */
+function encroachment(value) {
+  return typeof value === 'string' ? normaliseEncroachmentLabel(value) : value
+}
+
+function buildWatercourse(feature, keys, readStrategicSignificance) {
+  const props = feature.properties ?? {}
+  return buildLinearFeature(
     feature,
     keys,
     readStrategicSignificance,
     keys.riverType,
-    [
-      ['riparianEncroachment', keys.riparianEncroachment],
-      ['watercourseEncroachment', keys.watercourseEncroachment],
-      ['retentionCategory', PROP_KEYS.retentionCategory],
-      ['enhancementType', PROP_KEYS.enhancementType],
-      ['rawDistinctiveness', keys.rawDistinctiveness],
-      ...METADATA_PROPS
-    ],
     watercourseStatus,
-    commentOptions
+    {
+      riparianEncroachment: encroachment(
+        pickProp(props, keys.riparianEncroachment)
+      ),
+      watercourseEncroachment: encroachment(
+        pickProp(props, keys.watercourseEncroachment)
+      ),
+      enhancementType: pickProp(props, PROP_KEYS.enhancementType)
+    }
   )
-  if (typeof document.riparianEncroachment === 'string') {
-    document.riparianEncroachment = normaliseEncroachmentLabel(
-      document.riparianEncroachment
-    )
-  }
-  if (typeof document.watercourseEncroachment === 'string') {
-    document.watercourseEncroachment = normaliseEncroachmentLabel(
-      document.watercourseEncroachment
-    )
-  }
-  return { document, geometryRow }
 }
 
 /**
@@ -288,13 +208,10 @@ function buildRedLine(features) {
     return { document: null, geometryRow: null }
   }
   const featureId = feature.featureId ?? randomUUID()
-  const props = feature.properties ?? {}
   return {
     document: {
       featureId,
-      siteName: pickProp(props, PROP_KEYS.siteName),
-      area: pickProp(props, PROP_KEYS.area),
-      properties: props
+      properties: feature.properties ?? {}
     },
     geometryRow: {
       featureId,
@@ -343,57 +260,43 @@ function buildRedLine(features) {
 export function extractHabitatData(layers, meta = {}) {
   // `meta.variant` selects which attribute columns to read: the baseline
   // document reads the Baseline* columns, the post-intervention document reads
-  // the Proposed* columns. Shared columns (ref, retention, metadata) are read
-  // the same way for both.
+  // the Proposed* columns. Shared columns (ref, comment) are read the same way
+  // for both.
   const keys = featureKeysForVariant(meta.variant)
   const readStrategicSignificance = strategicSignificanceReader(
     meta.variant,
     keys
   )
-  // Set only for a legacy combined upload, where one row is saved as both
-  // documents and an Enhanced or Created comment belongs on the
-  // post-intervention habitat. A baseline-only upload, and a template file
-  // whose Baseline tables have their own Comment, keep it.
-  const commentOptions = {
-    sharesRowWithPostIntervention: Boolean(
-      meta.commentStaysWithPostIntervention
-    )
-  }
   const redLine = buildRedLine(layers.redline)
   const habitats = splitFeatures(
     layers.areas ?? [],
     buildHabitat,
     keys,
-    readStrategicSignificance,
-    commentOptions
+    readStrategicSignificance
   )
   const hedgerows = splitFeatures(
     layers.hedgerows ?? [],
     buildHedgerow,
     keys,
-    readStrategicSignificance,
-    commentOptions
+    readStrategicSignificance
   )
   const watercourses = splitFeatures(
     layers.watercourses ?? [],
     buildWatercourse,
     keys,
-    readStrategicSignificance,
-    commentOptions
+    readStrategicSignificance
   )
   const trees = splitFeatures(
     layers.trees ?? [],
     buildTree,
     keys,
-    readStrategicSignificance,
-    commentOptions
+    readStrategicSignificance
   )
   const verticalHabitats = splitFeatures(
     layers.verticalHabitats ?? [],
     buildVerticalHabitat,
     keys,
-    readStrategicSignificance,
-    commentOptions
+    readStrategicSignificance
   )
 
   // Embed the PostGIS-calculated size directly onto each feature document so

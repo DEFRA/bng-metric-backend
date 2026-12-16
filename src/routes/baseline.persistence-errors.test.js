@@ -43,28 +43,28 @@ vi.mock('../services/cdp-uploader/cdp-uploader.js', () => ({
 vi.mock('../validation/geopackage/geopackage.js', () => ({
   // The gate no longer unpacks: it answers valid/invalid from the file, and the
   // shapes are read separately once a worker is free.
-  validateGpkgFile: vi.fn(),
   readGeoPackage: vi.fn()
 }))
-
-// With the service-template flag on, the route asks the BNG Service template's
-// gate instead. These tests are about what the route does with a verdict, not
-// which gate gives it, so both gates give the one the test sets on
-// validateGpkgFile, and the tests hold in both CI runs.
-vi.mock(
-  '../validation/geopackage/service-template/service-template-gate.js',
-  async () => {
-    const { validateGpkgFile } =
-      await import('../validation/geopackage/geopackage.js')
-    return {
-      validateServiceTemplateGpkgFile: (...args) => validateGpkgFile(...args)
-    }
-  }
-)
 
 vi.mock('../validation/geopackage/baseline/extract-habitat-data.js', () => ({
   extractHabitatData: vi.fn()
 }))
+
+// The format gate's verdict, which each test sets. These tests are about what
+// the route does with a verdict, not how the gate reaches it.
+const { gateVerdict } = vi.hoisted(() => ({ gateVerdict: vi.fn() }))
+// A file that passes is in a template version the service reads.
+vi.mock(
+  '../validation/geopackage/service-template/service-template-gate.js',
+  () => ({
+    validateServiceTemplateGpkgFile: vi.fn((...args) => {
+      const verdict = gateVerdict(...args)
+      return verdict?.valid
+        ? { template: { name: 'bng-service', version: '1.0' }, ...verdict }
+        : verdict
+    })
+  })
+)
 
 vi.mock('../validation/geopackage/index.js', () => ({
   validateGeoPackageLayers: vi.fn()
@@ -103,7 +103,7 @@ const {
   S3TimeoutError,
   S3ConnectionError
 } = await import('../services/s3/download-file.js')
-const { validateGpkgFile, readGeoPackage } =
+const { readGeoPackage } =
   await import('../validation/geopackage/geopackage.js')
 const { extractHabitatData } =
   await import('../validation/geopackage/baseline/extract-habitat-data.js')
@@ -120,7 +120,7 @@ function setupHappyPathMocks() {
     key: MOCK_KEY
   })
   vi.mocked(downloadFileToTemp).mockResolvedValue(makeDownload())
-  vi.mocked(validateGpkgFile).mockReturnValue({ valid: true, errors: [] })
+  vi.mocked(gateVerdict).mockReturnValue({ valid: true, errors: [] })
   vi.mocked(readGeoPackage).mockReturnValue(STUB_LAYERS)
   // Honours the real contract: when handed a loader rather than layers, the
   // pool calls it once a worker is free. A double that ignored the loader
@@ -406,7 +406,7 @@ describe('validateBaseline handler upload error handling', () => {
     vi.clearAllMocks()
     h = makeH()
     vi.mocked(downloadFileToTemp).mockResolvedValue(makeDownload())
-    vi.mocked(validateGpkgFile).mockReturnValue({ valid: true, errors: [] })
+    vi.mocked(gateVerdict).mockReturnValue({ valid: true, errors: [] })
     vi.mocked(readGeoPackage).mockReturnValue(STUB_LAYERS)
     vi.mocked(validateGeoPackageLayers).mockImplementation(
       async (layersOrLoad) => {
@@ -483,7 +483,7 @@ describe('validateBaseline handler download error handling', () => {
       bucket: MOCK_BUCKET,
       key: MOCK_KEY
     })
-    vi.mocked(validateGpkgFile).mockReturnValue({ valid: true, errors: [] })
+    vi.mocked(gateVerdict).mockReturnValue({ valid: true, errors: [] })
     vi.mocked(readGeoPackage).mockReturnValue(STUB_LAYERS)
     vi.mocked(validateGeoPackageLayers).mockImplementation(
       async (layersOrLoad) => {
@@ -565,7 +565,7 @@ describe('validateBaseline handler full validation error handling', () => {
       key: MOCK_KEY
     })
     vi.mocked(downloadFileToTemp).mockResolvedValue(makeDownload())
-    vi.mocked(validateGpkgFile).mockReturnValue({ valid: true, errors: [] })
+    vi.mocked(gateVerdict).mockReturnValue({ valid: true, errors: [] })
     vi.mocked(readGeoPackage).mockReturnValue(STUB_LAYERS)
   })
 

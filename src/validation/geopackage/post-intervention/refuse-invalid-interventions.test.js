@@ -19,12 +19,12 @@ function tree(ref, retention) {
 }
 
 describe('refuseInvalidInterventions', () => {
-  it('passes rows that are Retained, Created, Enhanced or Lost, numbered or not', () => {
+  it('passes rows that are Retained, Created or Enhanced', () => {
     expect(
       refuseInvalidInterventions({
-        areas: [row('H1', 'Retained'), row('H2', '1. Created')],
+        areas: [row('H1', 'Retained'), row('H2', 'Created')],
         verticalHabitats: [row('V1', 'Enhanced')],
-        hedgerows: [row('HG1', '4. Lost')],
+        hedgerows: [row('HG1', 'Retained')],
         watercourses: [row('R1', ' Enhanced ')],
         trees: [tree('T1', 'Created')]
       })
@@ -34,8 +34,7 @@ describe('refuseInvalidInterventions', () => {
   it('passes a listed intervention type in another case, as the text values gate does', () => {
     expect(
       refuseInvalidInterventions({
-        areas: [row('H1', 'created'), row('H2', '2. RETAINED')],
-        hedgerows: [row('HG1', 'lost')],
+        areas: [row('H1', 'created'), row('H2', 'RETAINED')],
         trees: [tree('T1', 'Enhanced ')]
       })
     ).toBeNull()
@@ -51,6 +50,8 @@ describe('refuseInvalidInterventions', () => {
     ['verticalHabitats', 'verticalHabitats', row('V1', ''), 'V1'],
     ['hedgerows', 'hedgerows', row('HG1', '(no selection)'), 'HG1'],
     ['watercourses', 'watercourses', row('R1', 'Removed'), 'R1'],
+    ['hedgerows', 'hedgerows', row('HG1', 'Lost'), 'HG1'],
+    ['areas', 'habitats', row('H1', '1. Created'), 'H1'],
     ['trees', 'trees', tree('T1', undefined), 'T1']
   ])(
     'refuses a row of %s with no valid intervention type, naming it in the %s layer',

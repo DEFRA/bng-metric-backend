@@ -11,7 +11,6 @@
 
 import { readGeoPackage } from './geopackage.js'
 import { validateGeoPackageLayers } from './index.js'
-import { EXTRACT_VARIANT } from './properties.js'
 import { FEATURE_READ_MODE } from './read-feature-tables.js'
 import {
   mergeStageVerdicts,
@@ -24,11 +23,11 @@ import {
  * @property {string} filePath the GeoPackage, on local disk
  * @property {() => object} loadLayers the attributes of the stage the upload
  *   is read in, called once a worker is free
- * @property {import('./service-template/template-tables.js').TemplateReadSource} [readSource]
- *   how a BNG Service template file is read; omitted for a legacy one
+ * @property {import('./service-template/template-tables.js').TemplateReadSource} readSource
+ *   the template version and stage the upload is read at
  * @property {import('./service-template/template-tables.js').TemplateReadSource} [baselineReadSource]
- *   a template file's Baseline tables, which the baseline + post-intervention
- *   endpoint checks and saves too; omitted otherwise
+ *   the file's Baseline tables, which the baseline + post-intervention
+ *   endpoint checks and saves too; omitted at the baseline endpoint
  * @property {() => object} [loadBaselineLayers] the Baseline tables' attributes
  * @property {boolean} [includeSizes] measure every feature, to save it
  * @property {boolean} [inThread] check the geometry on this thread, not in a
@@ -36,31 +35,8 @@ import {
  */
 
 /**
- * Whether the upload's baseline will be derived from the rows being checked,
- * with the same lines: the rule `combinedBaselineLayers` saves by
- * (save-upload-for-project.js). A post-intervention upload with no Baseline
- * tables of its own, which is a legacy file, has its baseline derived from
- * its post-intervention rows; one with them has those tables checked and
- * saved as the baseline instead.
- *
- * The geometry check needs to know, as a derived baseline row keeps the line
- * it was checked with: a watercourse must then be within the distance of
- * each type it is saved as (BMD-1109).
- *
- * @param {UploadToCheck} upload
- * @param {string} projectDocumentKey the route's project document key
- * @returns {boolean}
- */
-export function derivesBaseline(upload, projectDocumentKey) {
-  return (
-    projectDocumentKey === EXTRACT_VARIANT.POST_INTERVENTION &&
-    !upload.baselineReadSource
-  )
-}
-
-/**
- * The geometry and data-quality checks: a template file's Baseline tables
- * first, when the upload has them, then the stage it is read in. Both run
+ * The geometry and data-quality checks: the file's Baseline tables first, at
+ * the baseline + post-intervention endpoint, then the stage it is read in. Both run
  * whatever either finds, so the user sees every error at once, and their
  * verdicts are merged.
  *
@@ -83,7 +59,6 @@ export async function checkUploadLayers(upload, projectDocumentKey) {
       includeSizes: Boolean(upload.includeSizes),
       source: upload.readSource,
       lineageSource: upload.baselineReadSource,
-      derivesBaseline: derivesBaseline(upload, projectDocumentKey),
       inThread: Boolean(upload.inThread)
     }
   )

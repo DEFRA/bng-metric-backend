@@ -144,7 +144,7 @@ describe('BMD-1046 hedgerow enhancement reference', () => {
     const expected = getHedgerowEnhancementReference(baseline)
     const size = _hedgerowEnhancementCacheSize()
     expect(
-      getHedgerowEnhancementReference({ ...baseline, condition: '2. Moderate' })
+      getHedgerowEnhancementReference({ ...baseline, condition: ' Moderate ' })
     ).toEqual(expected)
     expect(_hedgerowEnhancementCacheSize()).toBe(size)
   })

@@ -16,8 +16,7 @@ import {
   characterCount,
   isNullWord,
   normaliseListValue,
-  textLimitOf,
-  withoutListNumber
+  textLimitOf
 } from './geopackage/text-limits.js'
 import { INDIVIDUAL_TREES_BROAD_HABITAT } from './geopackage/tree-constants.js'
 import { getHabitatsByBroad } from './reference/habitat-reference.js'
@@ -128,11 +127,6 @@ const LISTED_FIELDS = Object.freeze({
     ]
   },
   retentionCategory: { columns: ['Retention Category'] },
-  spatialRiskCategory: { columns: ['Spatial risk category'] },
-  location: { columns: ['Location'] },
-  rawDistinctiveness: {
-    columns: ['Baseline Distinctiveness', 'Proposed Distinctiveness']
-  },
   treeSize: { columns: ['Baseline Tree Size', 'Proposed Tree Size'] },
   treeSpecies: { columns: ['Baseline Tree Type', 'Proposed Tree Type'] },
   ruralOrUrban: {
@@ -167,12 +161,12 @@ const LISTED_FIELDS = Object.freeze({
   }
 })
 
-/** The words a field's lists offer, without list numbers, for the data dictionary. */
+/** The words a field's lists offer, for the data dictionary. */
 function shownWords(columns) {
   const words = columns.flatMap((column) =>
     Object.entries(TEMPLATE_ALLOWED_VALUES)
       .filter(([name]) => name.trim() === column)
-      .flatMap(([, values]) => values.map(withoutListNumber))
+      .flatMap(([, values]) => values)
   )
   return [...new Set(words)].sort((a, b) => a.localeCompare(b))
 }
@@ -180,7 +174,7 @@ function shownWords(columns) {
 /**
  * A stored value from a drop-down or filled-in column (BMD-1175 AC9): no
  * longer than its column's limit, and one of the words its lists offer in
- * either template, or one the service stores there itself, compared as the
+ * the BNG Service template, or one the service stores there itself, compared as the
  * upload compares it. Blank, null or "Null" is allowed. The upload refuses a
  * value outside the lists first, with VALUE_NOT_ALLOWED; this keeps the
  * stored document, and the API documentation generated from it, to the same

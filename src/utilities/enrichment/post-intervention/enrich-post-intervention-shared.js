@@ -12,7 +12,6 @@ import { HABITAT_STATUS } from '../../../services/upload/habitat-status.js'
 import { copyProposedEngineMetrics } from '../shared/proposed-enrichment-fields.js'
 import { applyProposedTimeDifficultyDisplayFields } from './proposed-time-difficulty-display.js'
 import {
-  GPKG_RETENTION_LOST,
   RETENTION_CREATED,
   RETENTION_ENHANCED,
   RETENTION_RETAINED,
@@ -23,16 +22,12 @@ import { pricedAreaHectares } from '../shared/enrich-units-shared.js'
 export { isPresentEngineString } from '../shared/is-present-engine-string.js'
 export {
   normaliseRetentionCategory,
-  importedRetentionCategory,
   resolveRetentionCategory,
-  isLegacyLostLinear,
   deriveRetentionCategory,
-  isLostRetentionCategory,
   RETENTION_CATEGORY_VALUES,
   RETENTION_RETAINED,
   RETENTION_CREATED,
-  RETENTION_ENHANCED,
-  GPKG_RETENTION_LOST
+  RETENTION_ENHANCED
 } from './retention-category.js'
 import { shownValue } from '../../../validation/geopackage/text-limits.js'
 
@@ -61,19 +56,6 @@ export function hasValidAreaHabitatSize(habitat) {
 // ---------------------------------------------------------------------------
 // Result field helpers
 // ---------------------------------------------------------------------------
-
-/**
- * A Lost linear feature (hedgerow/watercourse) has no post-intervention habitat
- * where the baseline feature is removed, so it contributes 0 units and is
- * Complete. Area Lost parcels differ: they carry a proposed habitat and are
- * dispatched to the Created calculator instead.
- *
- * @param {object} feature
- */
-export function applyLostLinearResult(feature) {
-  feature.units = 0
-  feature.status = HABITAT_STATUS.COMPLETE
-}
 
 /**
  * Enforce the invariant that a Complete feature always has numeric units: if
@@ -129,19 +111,6 @@ export function applyProposedWatercourseResult(watercourse, result) {
     result.riparianEncroachmentMultiplier ??
     result.postInterventionRiparianEncroachmentMultiplier ??
     null
-}
-
-/**
- * @param {object} feature
- * @param {string | null} category
- * @returns {boolean} true when Lost was handled
- */
-export function handleLostLinearCategory(feature, category) {
-  if (category === GPKG_RETENTION_LOST) {
-    applyLostLinearResult(feature)
-    return true
-  }
-  return false
 }
 
 /**

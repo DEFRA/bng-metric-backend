@@ -7,8 +7,8 @@ import { shownValue } from './text-limits.js'
 
 /**
  * Render a single offending feature (from `details.sample`) as a short label.
- * Prefers Feature Ref (the layer's per-feature reference column — Parcel Ref,
- * Tree Ref, or Baseline Parcel Ref, whichever is set), falls back to the fid,
+ * Prefers Feature Ref (the layer's per-feature reference column — Parcel Ref
+ * or Tree Ref, whichever is set), falls back to the fid,
  * then to the layer-relative position.
  *
  * @param {{ idx?: number, fid?: string|null, feature_ref?: string|null }} sample
@@ -219,15 +219,6 @@ export const ERROR_BUILDERS = {
       // type (BMD-1109), so "not entirely within" would no longer be true.
       formatList(
         'One or more watercourses extend further beyond the redline boundary than is allowed for their watercourse type',
-        p
-      ),
-      p
-    ),
-  [ERROR_CODES.IGGIS_OUTSIDE_REDLINE]: (p) =>
-    makeError(
-      ERROR_CODES.IGGIS_OUTSIDE_REDLINE,
-      formatList(
-        'One or more IGGIs are not entirely within the redline boundary',
         p
       ),
       p

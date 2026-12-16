@@ -19,9 +19,9 @@ import {
  * and every other query works, which reads as a service that is mostly up.
  */
 const REQUIRED_CHANGESET = Object.freeze({
-  id: '43',
+  id: '44',
   author: 'bng-team',
-  file: 'db.changelog-1.17.xml'
+  file: 'db.changelog-1.18.xml'
 })
 
 /**

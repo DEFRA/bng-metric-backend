@@ -58,7 +58,7 @@ const lostHabitatSchema = Joi.object({
 const lostHabitatsSchema = Joi.array()
   .items(lostHabitatSchema)
   .description(
-    'The baseline habitats a BNG Service template upload loses, in full or in part, worked out from its parent links when it is imported, and again when a baseline edit re-derives this document or a post-intervention edit changes a habitat (BMD-1083). Absent on a legacy upload.'
+    'The baseline habitats a BNG Service template upload loses, in full or in part, worked out from its parent links when it is imported, and again when a baseline edit re-derives this document or a post-intervention edit changes a habitat (BMD-1083).'
   )
 
 export { lostHabitatsSchema }

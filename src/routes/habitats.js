@@ -18,6 +18,7 @@ import {
 import { and, eq, sql } from 'drizzle-orm'
 
 import { projects } from '../db/schema/index.js'
+import { projectWithoutRetiredKeys } from '../db/retired-keys.js'
 import { setProjectFeature } from '../db/persist-project.js'
 import { setGeometryRefs } from '../db/feature-geometry-refs.js'
 import { listRenamedRefs } from '../utilities/features/renamed-refs.js'
@@ -381,15 +382,16 @@ async function runUpdate(
   // project would each read the JSONB, mutate locally, and write back —
   // last-write-wins drops one edit. Mirrors src/routes/habitats.js +
   // src/routes/baseline.js.
-  const [row] = await tx
+  const [stored] = await tx
     .select()
     .from(projects)
     .where(and(eq(projects.id, projectId), visibleToUser(credentials)))
     .for('update')
     .limit(1)
-  if (!row) {
+  if (!stored) {
     throw Boom.notFound(`Project ${projectId} not found`)
   }
+  const row = { ...stored, project: projectWithoutRetiredKeys(stored.project) }
 
   let resolvedEdits = { ...edits, broadType, habitatType, condition }
   if (editType) {
@@ -484,10 +486,10 @@ export const updatePostInterventionHedgerow = createUpdateFeatureRoute({
  *       keeps its baseline tree's setting, so its habitatType must be the one
  *       stored, and its target condition must be better than its baseline
  *       condition (the options /reference/tree-enhancement gives). A blank condition
- *       saves the tree Incomplete with zero units. The tree's size is its size
- *       class times its Count. A BNG Service template upload's Created tree
- *       can be given another size class (`treeSize`), and is priced at its
- *       area; an Enhanced tree keeps its baseline tree's. A change of size
+ *       saves the tree Incomplete with zero units. Each tree point is one
+ *       tree, and its size is its size class's area. A Created tree can be
+ *       given another size class (`treeSize`), and is priced at its area; an
+ *       Enhanced tree keeps its baseline tree's. A change of size
  *       class, or between Urban tree and Rural tree, moves the tree sizes. Omitted timing fields retain
  *       the stored values; explicit null clears them. New timing selections
  *       must be integer years 0 to 30 or 30+.
@@ -515,7 +517,7 @@ export const updatePostInterventionHedgerow = createUpdateFeatureRoute({
  *       200:
  *         description: Updated tree, with recalculated units, status and project totals
  *       400:
- *         description: Invalid reference, choices or timing (code FEATURE_NOT_EDITABLE for a non-tree habitat, a Retained tree, an Enhanced tree given another setting or size class, or a legacy upload's tree given another size class)
+ *         description: Invalid reference, choices or timing (code FEATURE_NOT_EDITABLE for a non-tree habitat, a Retained tree, or an Enhanced tree given another setting or size class)
  *       401:
  *         description: Authentication required
  *       404:

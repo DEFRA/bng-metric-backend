@@ -14,7 +14,7 @@ import {
   VERTICAL_BROAD_HABITATS,
   VERTICAL_HABITAT_TYPE_NAMES
 } from '../reference/vertical-habitats.js'
-import { stripConditionPrefix } from '../../utilities/enrichment/shared/condition.js'
+import { trimCondition } from '../../utilities/enrichment/shared/condition.js'
 
 const areaHabitats = getHabitatsByBroad()
 const broadTypes = new Set(areaHabitats.map((row) => row.broadHabitat))
@@ -65,7 +65,7 @@ function normaliseValue(value, field) {
     return null
   }
   if (field === 'condition') {
-    return stripConditionPrefix(value)
+    return trimCondition(value)
   }
   if (field.endsWith('Encroachment')) {
     return normaliseEncroachmentLabel(value)

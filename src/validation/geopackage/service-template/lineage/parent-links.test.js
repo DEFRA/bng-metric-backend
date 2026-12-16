@@ -97,7 +97,7 @@ describe('checkParentLinks', () => {
     ).toEqual([])
   })
 
-  it.each(['Retained', 'Enhanced', '2. Enhanced'])(
+  it.each(['Retained', 'Enhanced'])(
     'refuses a %s row with no parent link, listing its table, ref and habitat type',
     (category) => {
       const errors = check({

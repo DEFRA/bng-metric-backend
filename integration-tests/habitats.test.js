@@ -216,7 +216,10 @@ describe('PUT /projects/{projectId}/post-intervention/habitats/{featureId}', () 
     const projectId = await seedProject({
       name: 'Post-intervention habitat save IT',
       baseline: { habitats: [habitatFixture()] },
-      postIntervention: { habitats: [] }
+      postIntervention: {
+        template: { name: 'bng-service', version: '1.0' },
+        habitats: []
+      }
     })
 
     const res = await server.inject({
@@ -258,11 +261,14 @@ describe('PUT /projects/{projectId}/habitats/{featureId} — with a post-interve
           }
         },
         postIntervention: {
+          template: { name: 'bng-service', version: '1.0' },
           habitats: [
             {
-              // featureIds are assigned per document — the join is on `ref`.
+              // featureIds are assigned per document; the row names its
+              // baseline parent.
               featureId: randomUUID(),
               ref: baselineHabitat.ref,
+              parentFeatureId: baselineHabitat.featureId,
               retentionCategory: 'Retained',
               area: ONE_HECTARE_IN_SQUARE_METRES,
               sizeSquareMetres: ONE_HECTARE_IN_SQUARE_METRES,
@@ -299,10 +305,18 @@ describe('PUT /projects/{projectId}/habitats/{featureId} — with a post-interve
       watercourseEncroachment: null,
       riparianEncroachment: 'No Encroachment/No Encroachment'
     }
+    const parentWatercourse = {
+      featureId: randomUUID(),
+      ref: 'R1',
+      sizeMetres: 1000,
+      ...attributes
+    }
+    project.baseline.watercourses = [parentWatercourse]
     project.postIntervention.watercourses = [
       {
         featureId: randomUUID(),
         ref: 'R1',
+        parentFeatureId: parentWatercourse.featureId,
         retentionCategory: 'Retained',
         sizeMetres: 1000,
         units: 12,
@@ -431,7 +445,6 @@ describe('PUT /projects/{projectId}/post-intervention/trees/{featureId}', () => 
       featureId: randomUUID(),
       ref: 'T026',
       retentionCategory,
-      count: 3,
       sizeSquareMetres: 123,
       area: 123,
       units: 0.0345,
@@ -453,6 +466,7 @@ describe('PUT /projects/{projectId}/post-intervention/trees/{featureId}', () => 
     const projectId = await seedProject({
       name: 'Created tree editing IT',
       postIntervention: {
+        template: { name: 'bng-service', version: '1.0' },
         habitats: [],
         trees: [tree],
         hedgerows: [],
@@ -505,7 +519,6 @@ describe('PUT /projects/{projectId}/post-intervention/trees/{featureId}', () => 
     expect(res.statusCode).toBe(HTTP_OK)
     expect(res.result).toMatchObject({
       featureId: tree.featureId,
-      count: 3,
       sizeSquareMetres: 123,
       status: 'Complete',
       proposed: {
@@ -573,7 +586,6 @@ describe('PUT /projects/{projectId}/post-intervention/trees/{featureId}', () => 
       featureId: randomUUID(),
       ref: 'T001',
       retentionCategory: 'Enhanced',
-      count: null,
       sizeSquareMetres: 41,
       area: 41,
       units: 0.0309,
@@ -591,6 +603,7 @@ describe('PUT /projects/{projectId}/post-intervention/trees/{featureId}', () => 
     const projectId = await seedProject({
       name: 'Enhanced tree editing IT',
       postIntervention: {
+        template: { name: 'bng-service', version: '1.0' },
         habitats: [],
         trees: [tree],
         hedgerows: [],
@@ -678,6 +691,7 @@ describe('BMD-1046 Enhanced hedgerow editing', () => {
     const feature = {
       featureId: randomUUID(),
       ref: 'HG-E',
+      parentFeatureId: parent.featureId,
       retentionCategory: 'Enhanced',
       sizeMetres: 336,
       units: 0,
@@ -688,7 +702,10 @@ describe('BMD-1046 Enhanced hedgerow editing', () => {
     const projectId = await seedProject({
       name: 'Enhanced hedgerow editing IT',
       baseline: { hedgerows: [parent] },
-      postIntervention: { hedgerows: [feature] }
+      postIntervention: {
+        template: { name: 'bng-service', version: '1.0' },
+        hedgerows: [feature]
+      }
     })
     const url = `/projects/${projectId}/post-intervention/hedgerows/${feature.featureId}`
     const payload = {
@@ -773,7 +790,10 @@ describe('BMD-1045 Enhanced area editing', () => {
     }
     const projectId = await seedProject({
       name: 'Enhanced area IGGI rename IT',
-      postIntervention: { habitats: [feature] }
+      postIntervention: {
+        template: { name: 'bng-service', version: '1.0' },
+        habitats: [feature]
+      }
     })
 
     const res = await server.inject({
@@ -825,7 +845,10 @@ describe('BMD-1045 Enhanced area editing', () => {
     }
     const projectId = await seedProject({
       name: 'Enhanced area editing IT',
-      postIntervention: { habitats: [feature] }
+      postIntervention: {
+        template: { name: 'bng-service', version: '1.0' },
+        habitats: [feature]
+      }
     })
     const url = `/projects/${projectId}/post-intervention/habitats/${feature.featureId}`
     const readProject = async () => {
@@ -900,7 +923,10 @@ describe('BMD-1048 Created area editing', () => {
     }
     const projectId = await seedProject({
       name: 'Created area editing IT',
-      postIntervention: { habitats: [feature] }
+      postIntervention: {
+        template: { name: 'bng-service', version: '1.0' },
+        habitats: [feature]
+      }
     })
     await dbClient.query(
       `INSERT INTO bng.post_intervention_habitats (id, project_id, ref, geom)
@@ -1031,7 +1057,10 @@ describe('BMD-1049 Created hedgerow editing', () => {
     }
     const projectId = await seedProject({
       name: 'Created hedgerow editing IT',
-      postIntervention: { hedgerows: [feature] }
+      postIntervention: {
+        template: { name: 'bng-service', version: '1.0' },
+        hedgerows: [feature]
+      }
     })
     const url = `/projects/${projectId}/post-intervention/hedgerows/${feature.featureId}`
     const payload = {
@@ -1097,17 +1126,18 @@ describe('BMD-1049 Created hedgerow editing', () => {
   })
 })
 
-describe('BMD-1049 legacy timing and lineage', () => {
-  it('preserves omitted imported timing and the original baseline parent across a rename', async () => {
+describe('BMD-1049 imported timing and lineage', () => {
+  it('preserves omitted imported timing and the baseline parent across a rename', async () => {
     const parentId = randomUUID()
     const feature = {
       featureId: randomUUID(),
       ref: 'H-original',
+      parentFeatureId: parentId,
       retentionCategory: 'Created',
       sizeMetres: 336,
       units: null,
       status: 'Incomplete',
-      baseline: { type: 'Native hedgerow', condition: 'Poor' },
+      baseline: { type: 'Line of trees', condition: 'Poor' },
       proposed: {
         type: 'Native hedgerow',
         condition: 'Good',
@@ -1117,18 +1147,21 @@ describe('BMD-1049 legacy timing and lineage', () => {
       }
     }
     const projectId = await seedProject({
-      name: 'Legacy timing IT',
+      name: 'Imported timing IT',
       baseline: {
         hedgerows: [
           {
             featureId: parentId,
             ref: 'H-original',
-            type: 'Native hedgerow',
+            type: 'Line of trees',
             condition: 'Poor'
           }
         ]
       },
-      postIntervention: { hedgerows: [feature] }
+      postIntervention: {
+        template: { name: 'bng-service', version: '1.0' },
+        hedgerows: [feature]
+      }
     })
     const url = `/projects/${projectId}/post-intervention/hedgerows/${feature.featureId}`
     const payload = {
@@ -1194,7 +1227,10 @@ describe('Created area imported timing preservation', () => {
     }
     const projectId = await seedProject({
       name: 'Area imported timing IT',
-      postIntervention: { habitats: [feature] }
+      postIntervention: {
+        template: { name: 'bng-service', version: '1.0' },
+        habitats: [feature]
+      }
     })
     const url = `/projects/${projectId}/post-intervention/habitats/${feature.featureId}`
     const payload = {
@@ -1235,13 +1271,16 @@ describe('Created area imported timing preservation', () => {
 })
 
 describe('BMD-1050 Created watercourse saves', () => {
-  // BMD-1175: a value saved before the service checked lists.
-  it('refuses an edit with STORED_VALUE_NOT_ALLOWED, naming the field, and changes nothing', async () => {
+  // A stored value its list no longer offers is not the edit's to refuse.
+  it('saves a rename that leaves a stored value outside its list as it was', async () => {
     const feature = watercourse()
     Object.assign(feature.proposed, { condition: 'Imported condition' })
     const projectId = await seedProject({
       name: 'Stored value IT',
-      postIntervention: { watercourses: [feature] }
+      postIntervention: {
+        template: { name: 'bng-service', version: '1.0' },
+        watercourses: [feature]
+      }
     })
     const response = await server.inject({
       method: 'PUT',
@@ -1249,9 +1288,14 @@ describe('BMD-1050 Created watercourse saves', () => {
       headers,
       payload: { ref: 'Renamed' }
     })
-    expect(response.statusCode).toBe(HTTP_UNPROCESSABLE)
-    expect(response.result.code).toBe('STORED_VALUE_NOT_ALLOWED')
-    expect(response.result.message).toMatch(/proposed\.condition/)
+    expect(response.statusCode).toBe(HTTP_OK)
+    const { rows } = await dbClient.query(
+      'SELECT project FROM bng.projects WHERE id = $1',
+      [projectId]
+    )
+    const [saved] = rows[0].project.postIntervention.watercourses
+    expect(saved.ref).toBe('Renamed')
+    expect(saved.proposed.condition).toBe('Imported condition')
   })
 
   it('preserves unsupported imports on rename, then persists deliberate clears and replacements', async () => {
@@ -1268,7 +1312,10 @@ describe('BMD-1050 Created watercourse saves', () => {
     })
     const projectId = await seedProject({
       name: 'Imported values IT',
-      postIntervention: { watercourses: [feature] }
+      postIntervention: {
+        template: { name: 'bng-service', version: '1.0' },
+        watercourses: [feature]
+      }
     })
     const url = `/projects/${projectId}/post-intervention/watercourses/${feature.featureId}`
     const get = async () => {
@@ -1297,10 +1344,10 @@ describe('BMD-1050 Created watercourse saves', () => {
       advanceYears: 2.5,
       watercourseEncroachment: 'N/A - Culvert'
     })
-    // Saved from the edit form, so the Incomplete row stores zero units
-    // (BMD-1050 AC11 Scenario B).
+    // A watercourse edit re-derives the whole document, which stores an
+    // Incomplete row's units as null.
     expect(stored.status).toBe('Incomplete')
-    expect(stored.units).toBe(0)
+    expect(stored.units).toBeNull()
     const cleared = await server.inject({
       method: 'PUT',
       url,
@@ -1569,7 +1616,10 @@ describe('BMD-1050 Created watercourse saves', () => {
     const feature = watercourse()
     const projectId = await seedProject({
       name: 'Watercourse edit IT',
-      postIntervention: { watercourses: [feature] }
+      postIntervention: {
+        template: { name: 'bng-service', version: '1.0' },
+        watercourses: [feature]
+      }
     })
     const url = `/projects/${projectId}/post-intervention/watercourses/${feature.featureId}`
     const read = async () =>
@@ -1615,8 +1665,9 @@ describe('BMD-1050 Created watercourse saves', () => {
       expect(cleared.statusCode).toBe(HTTP_OK)
       const document = (await read()).postIntervention
       expect(document.watercourses[0].proposed[field]).toBeNull()
-      // BMD-1050 AC11 Scenario B: an incomplete edit saves zero units.
-      expect(document.watercourses[0].units).toBe(0)
+      // A watercourse edit re-derives the whole document, which stores an
+      // Incomplete row's units as null.
+      expect(document.watercourses[0].units).toBeNull()
       expect(document.watercourses[0].status).toBe('Incomplete')
       expect(document.units.watercoursesTotal).toBe(0)
     }
@@ -1634,7 +1685,10 @@ describe('BMD-1050 Created watercourse saves', () => {
     const feature = watercourse()
     const projectId = await seedProject({
       name: 'Watercourse validation IT',
-      postIntervention: { watercourses: [feature] }
+      postIntervention: {
+        template: { name: 'bng-service', version: '1.0' },
+        watercourses: [feature]
+      }
     })
     const url = `/projects/${projectId}/post-intervention/watercourses/${feature.featureId}`
     expect(
@@ -1670,57 +1724,5 @@ describe('BMD-1050 Created watercourse saves', () => {
       ])
     ).rows[0].project
     expect(document.postIntervention.watercourses[0]).toEqual(feature)
-  })
-
-  it('normalises legacy retention and retains omitted imported condition and timing on a rename', async () => {
-    const feature = watercourse()
-    delete feature.retentionCategory
-    feature.baseline.retentionCategory = 'Created'
-    feature.proposed.type = 'Culvert'
-    feature.proposed.condition = 'Good'
-    feature.proposed.advanceYears = 2.5
-    const projectId = await seedProject({
-      name: 'Legacy watercourse IT',
-      postIntervention: { watercourses: [feature] }
-    })
-    const url = `/projects/${projectId}/post-intervention/watercourses/${feature.featureId}`
-    const payload = {
-      ref: 'Renamed culvert',
-      habitatType: 'Culvert',
-      strategicSignificance: 'Low'
-    }
-    const saved = await server.inject({ method: 'PUT', url, headers, payload })
-    expect(saved.statusCode).toBe(HTTP_OK)
-    expect(saved.result.retentionCategory).toBe('Created')
-    expect(saved.result.baseline).not.toHaveProperty('retentionCategory')
-    expect(saved.result.proposed).toMatchObject({
-      condition: 'Good',
-      advanceYears: 2.5,
-      watercourseEncroachment: 'No Encroachment',
-      riparianEncroachment: 'No Encroachment/No Encroachment'
-    })
-    const reloaded = await server.inject({
-      method: 'GET',
-      url: `/projects/${projectId}/post-intervention/features/${feature.featureId}`,
-      headers
-    })
-    expect(reloaded.statusCode).toBe(HTTP_OK)
-    expect(reloaded.result.feature.proposed.condition).toBe('Good')
-    const invalid = await server.inject({
-      method: 'PUT',
-      url,
-      headers,
-      payload: { ...payload, condition: 'Good' }
-    })
-    expect(invalid.statusCode).toBe(HTTP_BAD_REQUEST)
-    const cleared = await server.inject({
-      method: 'PUT',
-      url,
-      headers,
-      payload: { ...payload, condition: null, advanceYears: null }
-    })
-    expect(cleared.statusCode).toBe(HTTP_OK)
-    expect(cleared.result.proposed.condition).toBeNull()
-    expect(cleared.result.proposed.advanceYears).toBeNull()
   })
 })

@@ -122,9 +122,9 @@ describe('extractPostIntervention — habitat nested structure', () => {
           [PARCEL_REF]: 'H1-1',
           'Baseline Habitat Type': 'Modified grassland',
           'Baseline Broad Habitat Type': 'Grassland',
-          'Baseline Condition': '3. Moderate',
+          'Baseline Condition': 'Moderate',
           'Baseline Strategic Significance': 'Low significance',
-          'Retention Category': 'Lost'
+          'Retention Category': 'Created'
         })
       ],
       hedgerows: [],
@@ -155,7 +155,7 @@ describe('extractPostIntervention — habitat nested structure', () => {
           [PARCEL_REF]: 'H1-1',
           'Proposed Habitat Type': 'Developed land; sealed surface',
           'Proposed Broad Habitat Type': 'Urban',
-          'Proposed Condition': '6. N/A - Other',
+          'Proposed Condition': 'N/A - Other',
           'Proposed Strategic Significance':
             'Area/compensation not in strategy',
           'Habitat created in advance/years': '2',
@@ -204,14 +204,14 @@ describe('extractPostIntervention — habitat nested structure', () => {
     expect(hab.baseline).not.toHaveProperty('retentionCategory')
   })
 
-  it('strips the "N. " condition prefix on both baseline and proposed conditions', () => {
+  it('trims both baseline and proposed conditions', () => {
     const out = extractPostIntervention({
       redline: [],
       areas: [
         feature({
           [PARCEL_REF]: 'P1',
-          'Baseline Condition': '3. Moderate',
-          'Proposed Condition': '6. N/A - Other'
+          'Baseline Condition': ' Moderate',
+          'Proposed Condition': 'N/A - Other '
         })
       ],
       hedgerows: [],
@@ -262,7 +262,7 @@ describe('extractPostIntervention — Retained empty proposed copy', () => {
           'Retention Category': 'Retained',
           'Baseline Habitat Type': 'Developed land; sealed surface',
           'Baseline Broad Habitat Type': 'Urban',
-          'Baseline Condition': '6. N/A - Other',
+          'Baseline Condition': 'N/A - Other',
           'Baseline Strategic Significance': 'Low significance',
           'Proposed Habitat Type': 'N/A',
           'Proposed Broad Habitat Type': 'N/A',
@@ -296,10 +296,10 @@ describe('extractPostIntervention — Retained empty proposed copy', () => {
           'Retention Category': 'Retained',
           'Baseline Habitat Type': 'Modified grassland',
           'Baseline Broad Habitat Type': 'Grassland',
-          'Baseline Condition': '3. Moderate',
+          'Baseline Condition': 'Moderate',
           'Proposed Habitat Type': 'Other woodland; broadleaved',
           'Proposed Broad Habitat Type': 'Woodland and forest',
-          'Proposed Condition': '2. Poor'
+          'Proposed Condition': 'Poor'
         })
       ],
       hedgerows: [],
@@ -321,7 +321,7 @@ describe('extractPostIntervention — Retained empty proposed copy', () => {
           'Retention Category': 'Enhanced',
           'Baseline Habitat Type': 'Modified grassland',
           'Baseline Broad Habitat Type': 'Grassland',
-          'Baseline Condition': '3. Moderate',
+          'Baseline Condition': 'Moderate',
           'Proposed Habitat Type': 'N/A',
           'Proposed Broad Habitat Type': 'N/A',
           'Proposed Condition': 'N/A'
@@ -347,7 +347,7 @@ describe('extractPostIntervention — Retained empty proposed copy', () => {
             [PARCEL_REF]: 'HW1',
             'Retention Category': 'Retained',
             'Baseline Hedge Type': 'Native hedgerow',
-            'Baseline Condition': '2. Moderate',
+            'Baseline Condition': 'Moderate',
             'Proposed Hedge Type': 'N/A',
             'Proposed Condition': 'N/A'
           },
@@ -374,7 +374,7 @@ describe('extractPostIntervention — Retained empty proposed copy', () => {
             [PARCEL_REF]: 'WC1',
             'Retention Category': 'Retained',
             'Baseline River Type': 'Other rivers and streams',
-            'Baseline Condition': '2. Moderate',
+            'Baseline Condition': 'Moderate',
             'Baseline Encroachment into riparian zone':
               'No Encroachment/No Encroachment',
             'Baseline Encroachment into Watercourse': 'No Encroachment',
@@ -497,32 +497,6 @@ describe('extractPostIntervention — hedgerow nested structure', () => {
     expect(hedge).not.toHaveProperty('condition')
   })
 
-  it('excludes Lost hedgerows from the document and geometries', () => {
-    const out = extractPostIntervention({
-      redline: [],
-      areas: [],
-      hedgerows: [
-        feature(
-          {
-            [PARCEL_REF]: 'H2',
-            'Retention Category': 'Lost',
-            'Baseline Hedge Type': 'Native hedgerow',
-            'Baseline Condition': 'Good',
-            'Proposed Hedge Type': 'N/A',
-            'Proposed Condition': 'N/A',
-            'Habitat created in advance/years': 'N/A',
-            'Delay in starting habitat creation/years': 'N/A'
-          },
-          SAMPLE_LINESTRING
-        )
-      ],
-      watercourses: []
-    })
-
-    expect(out.document.hedgerows).toEqual([])
-    expect(out.geometries.hedgerows).toEqual([])
-  })
-
   it('sets hedgerow status Complete when proposed type and condition present', () => {
     const out = extractPostIntervention({
       redline: [],
@@ -568,8 +542,8 @@ describe('extractPostIntervention — hedgerow nested structure', () => {
 // Significance column was never read for hedgerows, so every created or
 // enhanced hedgerow was priced at Low (×1), whatever the file said.
 describe('extractPostIntervention — hedgerow strategic significance', () => {
-  const HIGH = 'Formally identified in local strategy'
-  const LOW = 'Area/compensation not in local strategy/ no local strategy'
+  const HIGH = 'High'
+  const LOW = 'Low'
   const HIGH_MULTIPLIER = 1.15
   const LENGTH_METRES = 1000
   const DECIMAL_PLACES = 10
@@ -660,6 +634,7 @@ describe('extractPostIntervention — hedgerow strategic significance', () => {
   it('produces hedgerows that satisfy the post-intervention schema', () => {
     const { error } = postInterventionDataSchema.validate({
       importedAt: '2026-01-01T00:00:00.000Z',
+      template: { name: 'bng-service', version: '1.0' },
       habitats: [],
       hedgerows: [pricedHedgerow(HIGH)],
       watercourses: []
@@ -724,7 +699,7 @@ describe('extractPostIntervention — watercourse nested structure', () => {
     expect(wc).not.toHaveProperty('watercourseEncroachment')
   })
 
-  it('strips numeric prefix and normalises slash spacing in both baseline and proposed encroachment fields', () => {
+  it('normalises slash spacing in both baseline and proposed encroachment fields', () => {
     const out = extractPostIntervention({
       redline: [],
       areas: [],
@@ -735,14 +710,13 @@ describe('extractPostIntervention — watercourse nested structure', () => {
             [PARCEL_REF]: 'WC2',
             'Baseline River Type': 'Other rivers and streams',
             'Baseline Condition': 'Moderate',
-            // GeoPackage cells carry "N. " list-index prefixes
-            'Baseline Encroachment into riparian zone': '1. Major/ Moderate',
-            'Baseline Encroachment into Watercourse': '2. Major',
+            'Baseline Encroachment into riparian zone': 'Moderate/ Moderate',
+            'Baseline Encroachment into Watercourse': 'Major',
             'Proposed River Type': 'Other rivers and streams',
             'Proposed Condition': 'Good',
             'Proposed Encroachment into riparian zone':
-              '1. Minor/No Encroachment',
-            'Proposed Encroachment into Watercourse': '3. Minor',
+              'Minor/ No Encroachment',
+            'Proposed Encroachment into Watercourse': 'Minor',
             'Habitat created in advance/years': '0',
             'Delay in starting habitat creation/years': '0'
           },
@@ -754,7 +728,7 @@ describe('extractPostIntervention — watercourse nested structure', () => {
     const wc = out.document.watercourses[0]
     expect(wc.baseline).toEqual(
       expect.objectContaining({
-        riparianEncroachment: 'Major/Moderate',
+        riparianEncroachment: 'Moderate/Moderate',
         watercourseEncroachment: 'Major'
       })
     )
@@ -834,11 +808,11 @@ describe('extractPostIntervention — individual tree nested structure', () => {
           'Baseline Tree Size': 'Small',
           'Baseline Tree Type': 'Native',
           'Baseline Rural or Urban Tree': 'Urban tree',
-          'Baseline Condition': '2. Moderate',
+          'Baseline Condition': 'Moderate',
           'Proposed Tree Size': 'Medium',
           'Proposed Tree Type': 'Native',
           'Proposed Rural or Urban Tree': 'Urban tree',
-          'Proposed Condition': '2. Moderate',
+          'Proposed Condition': 'Moderate',
           Count: 1
         })
       ]
@@ -871,86 +845,9 @@ describe('extractPostIntervention — individual tree nested structure', () => {
     // Top-level area/size reflect the proposed side, like the area-habitat parcels.
     expect(tree.area).toBe(MEDIUM_TREE_SQM)
     expect(tree.sizeSquareMetres).toBe(MEDIUM_TREE_SQM)
-    expect(tree.count).toBe(1)
+    expect(tree).not.toHaveProperty('count')
     expect(tree).not.toHaveProperty('type')
     expect(tree).not.toHaveProperty('treeSize')
-  })
-
-  it('prices both sides of a tree point for the number of trees its Count column says it stands for', () => {
-    const TREE_COUNT = 3
-    const out = extractPostIntervention({
-      redline: [],
-      areas: [],
-      hedgerows: [],
-      watercourses: [],
-      trees: [
-        treeFeature({
-          'Tree Ref': 'T1',
-          'Baseline Tree Size': 'Small',
-          'Baseline Rural or Urban Tree': 'Urban tree',
-          'Baseline Condition': '2. Moderate',
-          'Proposed Tree Size': 'Medium',
-          'Proposed Rural or Urban Tree': 'Urban tree',
-          'Proposed Condition': '2. Moderate',
-          Count: TREE_COUNT
-        })
-      ]
-    })
-
-    const tree = out.document.trees[0]
-    expect(tree.count).toBe(TREE_COUNT)
-    expect(tree.baseline).toEqual(
-      expect.objectContaining({
-        sizeSquareMetres: SMALL_TREE_SQM * TREE_COUNT,
-        area: SMALL_TREE_SQM * TREE_COUNT
-      })
-    )
-    expect(tree.proposed).toEqual(
-      expect.objectContaining({
-        sizeSquareMetres: MEDIUM_TREE_SQM * TREE_COUNT,
-        area: MEDIUM_TREE_SQM * TREE_COUNT
-      })
-    )
-    expect(tree.area).toBe(MEDIUM_TREE_SQM * TREE_COUNT)
-    expect(tree.sizeSquareMetres).toBe(MEDIUM_TREE_SQM * TREE_COUNT)
-  })
-
-  it('excludes Lost trees from the document and geometries', () => {
-    const out = extractPostIntervention({
-      redline: [],
-      areas: [],
-      hedgerows: [],
-      watercourses: [],
-      trees: [
-        treeFeature({
-          'Tree Ref': 'T-lost',
-          'Retention Category': 'Lost',
-          'Baseline Tree Size': 'Small',
-          'Baseline Rural or Urban Tree': 'Urban tree',
-          'Baseline Condition': '2. Moderate',
-          'Proposed Tree Size': 'N/A',
-          'Proposed Rural or Urban Tree': 'N/A',
-          'Proposed Condition': 'N/A',
-          Count: 1
-        }),
-        treeFeature({
-          'Tree Ref': 'T-kept',
-          'Retention Category': 'Retained',
-          'Baseline Tree Size': 'Small',
-          'Baseline Rural or Urban Tree': 'Urban tree',
-          'Baseline Condition': '2. Moderate',
-          'Proposed Tree Size': 'Medium',
-          'Proposed Rural or Urban Tree': 'Urban tree',
-          'Proposed Condition': '2. Moderate',
-          Count: 1
-        })
-      ]
-    })
-
-    expect(out.document.trees).toHaveLength(1)
-    expect(out.document.trees[0].ref).toBe('T-kept')
-    expect(out.geometries.trees).toHaveLength(1)
-    expect(out.geometries.trees[0].ref).toBe('T-kept')
   })
 
   it('copies baseline onto empty proposed for Retained trees and syncs top-level area', () => {
@@ -965,7 +862,7 @@ describe('extractPostIntervention — individual tree nested structure', () => {
           'Retention Category': 'Retained',
           'Baseline Tree Size': 'Small',
           'Baseline Rural or Urban Tree': 'Urban tree',
-          'Baseline Condition': '2. Moderate',
+          'Baseline Condition': 'Moderate',
           'Proposed Tree Size': 'N/A',
           'Proposed Rural or Urban Tree': 'N/A',
           'Proposed Condition': 'N/A',
@@ -1179,6 +1076,7 @@ describe('extractPostIntervention — individual tree nested structure', () => {
 
     const { error } = postInterventionDataSchema.validate({
       importedAt: '2026-01-01T00:00:00.000Z',
+      template: { name: 'bng-service', version: '1.0' },
       habitats: [],
       hedgerows: [],
       watercourses: [],
@@ -1248,82 +1146,6 @@ describe('extractPostIntervention — baseline strategic significance (BMD-1086)
 })
 
 describe('extractPostIntervention — comments', () => {
-  it('keeps a trimmed comment on Enhanced and Created habitats only', () => {
-    const out = extractPostIntervention({
-      redline: [],
-      areas: [
-        feature({
-          [PARCEL_REF]: 'H-enhanced',
-          'Retention Category': 'Enhanced',
-          Comment: '  enhanced note  '
-        }),
-        feature({
-          [PARCEL_REF]: 'H-created',
-          'Retention Category': '1. Created',
-          Comment: 'created note'
-        }),
-        feature({
-          [PARCEL_REF]: 'H-retained',
-          'Retention Category': 'Retained',
-          Comment: 'retained note'
-        }),
-        feature({
-          [PARCEL_REF]: 'H-lost',
-          'Retention Category': 'Lost',
-          Comment: 'lost note'
-        })
-      ],
-      hedgerows: [
-        feature(
-          {
-            [PARCEL_REF]: 'HG1',
-            'Retention Category': 'Enhanced',
-            Comments: ' \n '
-          },
-          SAMPLE_LINESTRING
-        )
-      ],
-      watercourses: [
-        feature(
-          {
-            [PARCEL_REF]: 'W1',
-            'Retention Category': 'Created',
-            Comments: 'river note'
-          },
-          SAMPLE_LINESTRING
-        )
-      ],
-      trees: [
-        treeFeature({
-          'Tree Ref': 'T1',
-          'Retention Category': 'Enhanced',
-          Comment: 'tree note'
-        })
-      ],
-      verticalHabitats: [
-        feature(
-          {
-            [PARCEL_REF]: 'V1',
-            'Retention Category': 'Retained',
-            Comment: 'wall note'
-          },
-          SAMPLE_LINESTRING
-        )
-      ]
-    })
-
-    const area = (ref) =>
-      out.document.habitats.find((habitat) => habitat.ref === ref)
-    expect(area('H-enhanced').comment).toBe('enhanced note')
-    expect(area('H-created').comment).toBe('created note')
-    expect(area('H-retained').comment).toBeNull()
-    expect(area('H-lost').comment).toBeNull()
-    expect(out.document.hedgerows[0].comment).toBeNull()
-    expect(out.document.watercourses[0].comment).toBe('river note')
-    expect(out.document.trees[0].comment).toBe('tree note')
-    expect(out.document.verticalHabitats[0].comment).toBeNull()
-  })
-
   it('keeps a comment on every retention category of a BNG Service template file', () => {
     const out = extractPostIntervention(
       {

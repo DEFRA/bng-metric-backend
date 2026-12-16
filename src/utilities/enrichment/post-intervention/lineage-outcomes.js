@@ -436,19 +436,6 @@ export function restoreUploadedWatercourseAdvance(postIntervention) {
 }
 
 /**
- * Whether a post-intervention document came from a BNG Service template
- * upload, so its features name their parents and its lineage outcomes apply:
- * it records the template it was read as (`template`), which a legacy upload
- * does not. Not `lostHabitats`, which a template upload saved before it was
- * recorded lacks; such a document gains it on its next edit.
- *
- * @param {object} postIntervention
- * @returns {boolean}
- */
-export const isTemplateUpload = (postIntervention) =>
-  Boolean(postIntervention?.template)
-
-/**
  * Apply them to a template upload's post-intervention document: give each
  * kept tree its parent's identity, and work its tree sizes out again, null
  * the advance the guide does not allow,

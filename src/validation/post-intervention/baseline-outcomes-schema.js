@@ -57,7 +57,7 @@ const baselineOutcomeSchema = Joi.object({
 const baselineOutcomesSchema = Joi.array()
   .items(baselineOutcomeSchema)
   .description(
-    'What a BNG Service template upload does to each of its baseline habitats: the size and baseline units retained, enhanced and lost. Worked out from its parent links when it is imported, and again when a post-intervention edit changes a habitat (BMD-1206). Absent on a legacy upload, and on a template upload saved before it was recorded.'
+    'What a BNG Service template upload does to each of its baseline habitats: the size and baseline units retained, enhanced and lost. Worked out from its parent links when it is imported, and again when a post-intervention edit changes a habitat (BMD-1206). Absent on an upload saved before it was recorded.'
   )
 
 export { baselineOutcomesSchema }

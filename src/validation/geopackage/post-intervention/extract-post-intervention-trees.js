@@ -6,7 +6,7 @@ import {
   pickProp
 } from '../properties.js'
 import { postInterventionAreaStatus } from '../../../services/post-intervention/calculate-post-intervention-statuses.js'
-import { commentForPostIntervention } from '../comment-check.js'
+import { importedComment } from '../comment-check.js'
 import { irreplaceableField } from '../irreplaceable.js'
 import { parentUuidField } from '../service-template/template-ids.js'
 import {
@@ -14,7 +14,7 @@ import {
   treeHabitatTypeFromRuralUrban
 } from '../tree-constants.js'
 import { treeAreaFields } from '../tree-sizes.js'
-import { stripConditionPrefix } from '../../../utilities/enrichment/shared/condition.js'
+import { trimCondition } from '../../../utilities/enrichment/shared/condition.js'
 import {
   copyRetainedProposedFromBaseline,
   RETAINED_TREE_EMPTINESS_FIELDS,
@@ -43,17 +43,16 @@ const PROPOSED_TREE_KEYS = {
 /**
  * @param {object} props
  * @param {{ treeSize: string[], treeType: string[], ruralOrUrbanTree: string[], condition: string[] }} keys
- * @param {unknown} count the point's "Count" column: the number of trees it stands for
  * @returns {object}
  */
-function buildTreeSide(props, keys, count) {
+function buildTreeSide(props, keys) {
   const treeSize = pickProp(props, keys.treeSize)
   const ruralOrUrban = pickProp(props, keys.ruralOrUrbanTree)
-  const { sizeSquareMetres, area } = treeAreaFields(treeSize, count)
+  const { sizeSquareMetres, area } = treeAreaFields(treeSize)
   return {
     type: treeHabitatTypeFromRuralUrban(ruralOrUrban),
     broadType: INDIVIDUAL_TREES_BROAD_HABITAT,
-    condition: stripConditionPrefix(pickProp(props, keys.condition)),
+    condition: trimCondition(pickProp(props, keys.condition)),
     ...emptyHabitatScoreFields(),
     treeSize,
     treeSpecies: pickProp(props, keys.treeType),
@@ -63,16 +62,16 @@ function buildTreeSide(props, keys, count) {
   }
 }
 
-function buildTreeBaselineSubObject(props, count) {
+function buildTreeBaselineSubObject(props) {
   return {
-    ...buildTreeSide(props, BASELINE_TREE_KEYS, count),
+    ...buildTreeSide(props, BASELINE_TREE_KEYS),
     strategicSignificance: BASELINE_STRATEGIC_SIGNIFICANCE
   }
 }
 
-function buildTreeProposedSubObject(props, count) {
+function buildTreeProposedSubObject(props) {
   return {
-    ...buildTreeSide(props, PROPOSED_TREE_KEYS, count),
+    ...buildTreeSide(props, PROPOSED_TREE_KEYS),
     strategicSignificance: pickProp(
       props,
       PROPOSED_PROP_KEYS.strategicSignificance
@@ -90,25 +89,22 @@ function buildTreeProposedSubObject(props, count) {
 export function buildPostInterventionTree(
   feature,
   initParsedFeature,
-  buildGeometryRow,
-  template = false
+  buildGeometryRow
 ) {
   const { featureId, props } = initParsedFeature(feature)
   const ref = pickProp(props, PROP_KEYS.treeRef)
-  const count = pickProp(props, PROP_KEYS.treeCount)
-  const proposed = buildTreeProposedSubObject(props, count)
-  const baseline = buildTreeBaselineSubObject(props, count)
+  const proposed = buildTreeProposedSubObject(props)
+  const baseline = buildTreeBaselineSubObject(props)
   const document = {
     featureId,
     ref,
     ...parentUuidField(props),
     retentionCategory: retentionCategoryFromProps(props),
-    comment: commentForPostIntervention(props, { template }),
+    comment: importedComment(props),
     area: proposed.area,
     sizeSquareMetres: proposed.sizeSquareMetres,
     units: null,
     status: null,
-    count,
     ...irreplaceableField(props),
     baseline,
     proposed,

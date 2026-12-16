@@ -91,13 +91,16 @@ The pipeline is therefore file-based end to end:
 - `services/s3/download-file.js` — `downloadFileToTemp()` streams the S3 body
   chunk by chunk into a temp file and returns `{ path, size, cleanup }`. There
   is deliberately **no** buffer-returning download; do not add one back.
-- `validation/geopackage/geopackage.js` — `validateAndReadGpkgFile(path)` opens
-  that file in place with better-sqlite3. Nothing is copied or re-staged.
+- `validation/geopackage/format-gate.js` — `runFormatGate(path, documentKey)`
+  checks the file in place with better-sqlite3
+  (`service-template/service-template-gate.js`), and
+  `geopackage.js`'s `readGeoPackage(path, mode, source)` reads it in place
+  later. Nothing is copied or re-staged.
 - `routes/validate-geopackage-route.js` — owns the file and `cleanup()`s it in a
   `finally`, whatever the outcome.
 
-`validateGpkg(buffer)` still takes a Buffer, but only the unit tests use it —
-fixtures are built in memory. Production paths take a path.
+Unit tests build their fixtures in memory and write them to a temporary file
+(`withTempGpkgFile`); every production path takes a path.
 
 What this does **not** bound is the parsed geometry: the layers stay on the
 heap while the geometry checks run, so concurrent validations still add up.
@@ -122,13 +125,11 @@ exactly when capacity got tight. Instead a full queue returns **503
 `VALIDATION_BUSY`** with a `Retry-After` — the file was never looked at, so the
 frontend says "try again" rather than sending the user to the file-problem page.
 
-Its correctness was kept without keeping its code:
-`integration-tests/fixtures/postgis-geometry-verdicts.json` records what the SQL
-engine said about all 98 readable GeoPackages in the harness's `example-files/`,
-and `geometry-verdict-regression.test.js` replays every one through the real
-worker pool. `geometry-validate-baseline-layers.test.js` is the rule-by-rule spec
-and was written against the old engine — the fixtures are unchanged, it was just
-pointed at the new one.
+`geometry-validate-baseline-layers.test.js` is the rule-by-rule spec and was
+written against the old engine — the fixtures are unchanged, it was just pointed
+at the new one. The verdicts the old engine gave for the harness's legacy
+`example-files/` corpus were replayed until the legacy template was retired;
+that corpus, and the reader for it, have gone.
 
 Three things to know before touching this code:
 

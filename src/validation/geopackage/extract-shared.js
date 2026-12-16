@@ -239,9 +239,8 @@ export function buildExtractResult(meta, parts, habitatSizesSummary) {
     filename: meta.filename ?? null,
     fileSize: meta.fileSize ?? null,
     importedAt: meta.importedAt ?? new Date().toISOString(),
-    // A BNG Service template file names its template and version; a
-    // legacy file has neither, so its documents carry no `template`.
-    ...(meta.template && { template: meta.template }),
+    // The template and version the format gate read the file as.
+    template: meta.template,
     redLine: redLine.document,
     habitats: habitats.documents,
     hedgerows: hedgerows.documents,

@@ -145,8 +145,7 @@ describe('loadLayer', () => {
 
   it.each([
     ['Parcel Ref', 'H001'],
-    ['Tree Ref', 'T001'],
-    ['Baseline Parcel Ref', 'B001']
+    ['Tree Ref', 'T001']
   ])('resolves %s as the feature ref', (property, value) => {
     const loaded = loadLayer(
       [polygon(square(), { [property]: value })],

@@ -11,7 +11,6 @@ import {
   checkGeoPackageIdentity,
   checkRequiredLayersFromSchema,
   getFeatureLayerNames,
-  legacyTemplateSchema,
   withGpkgFileDatabase
 } from '../geopackage.js'
 import { compareGpkgToBaselineSchema } from '../geopackage-internals-schema-compare.js'
@@ -26,30 +25,24 @@ import {
 const logger = createLogger()
 
 /**
- * The format gate for the BNG Service template, used when the service-template
- * flag is on. It answers whether a file is a BNG Service template file in a
- * version the service reads, with the tables, columns and geometry types that
- * version has — without reading a single feature.
- *
- * The legacy gate (geopackage.js) is untouched and still serves the flag-off
- * path. The two share the comparison of a file against a schema; what differs
- * is the schema, and that this gate reads the version record first.
+ * The format gate. It answers whether a file is a BNG Service template file in
+ * a version the service reads, with the tables, columns and geometry types
+ * that version has — without reading a single feature. A file in the legacy
+ * Natural England template is refused with a message of its own.
  */
 
 /**
- * The legacy template's required tables that the BNG Service template does not
- * have. A file holding one of them, with no version record, is a legacy file.
+ * The legacy Natural England template's required table that the BNG Service
+ * template does not have, lower-cased. A file holding it, with no version
+ * record, is a legacy file.
  */
-const LEGACY_ONLY_TABLES = legacyTemplateSchema.layers
-  .filter((layer) => layer.required)
-  .map((layer) => layer.tableName.toLowerCase())
-  .filter((table) => table !== RED_LINE_BOUNDARY.toLowerCase())
+const LEGACY_ONLY_TABLES = Object.freeze(['habitats'])
 
 const LEGACY_TEMPLATE_MESSAGE =
   'This file is in the legacy Natural England template. The service now takes the BNG Service template: convert the file with the QGIS plugin, then upload it again.'
 
 /**
- * The shared comparison was written for the legacy template, which it calls the
+ * The structural comparison calls the template it compares against the
  * "baseline" template. That word means a stage in this one, so its messages
  * are put in this template's terms. The codes are unchanged.
  */
@@ -76,8 +69,8 @@ function hasTemplateWording(error) {
 
 function inTemplateTerms(error) {
   let message = error.message
-  for (const [legacy, template] of TEMPLATE_WORDING) {
-    message = message.replaceAll(legacy, template)
+  for (const [shared, template] of TEMPLATE_WORDING) {
+    message = message.replaceAll(shared, template)
   }
   const reworded = { ...error, message }
   return hasTemplateWording(error)
@@ -116,9 +109,8 @@ function unsupportedVersionError(version) {
 }
 
 /**
- * The shared comparison leaves a Red Line Boundary with no registered geometry
- * column to the legacy gate's feature checks, which this gate does not run. So
- * it is reported here, under the code the legacy gate gives it.
+ * The structural comparison leaves a Red Line Boundary with no registered
+ * geometry column alone, so it is reported here.
  */
 function checkRedLineBoundaryGeometry(db, errors) {
   const registered = db
@@ -136,10 +128,9 @@ function checkRedLineBoundaryGeometry(db, errors) {
 }
 
 /**
- * The shared comparison does not check what a geometry column is called: the
- * legacy files in use name theirs either way. This template names every one
- * the same, so a table whose single geometry column is called something else
- * has been edited away from it.
+ * The structural comparison does not check what a geometry column is called.
+ * This template names every one the same, so a table whose single geometry
+ * column is called something else has been edited away from it.
  */
 function checkGeometryColumnNames(db, schema, tables, errors) {
   const registrations = db.prepare(
@@ -167,10 +158,8 @@ function checkGeometryColumnNames(db, schema, tables, errors) {
 }
 
 /**
- * A Red Line Boundary holds one boundary, as the legacy template's does: the
- * legacy gate's feature checks refuse more than one under this code, and this
- * gate runs none of them, so it counts the rows that have a shape itself.
- * What is counted is rows, not pieces of land, so a site of several separate
+ * A Red Line Boundary holds one boundary, so the gate counts the rows that
+ * have a shape. What is counted is rows, not pieces of land, so a site of several separate
  * areas drawn as one multi-part boundary passes, and so does a row with no
  * shape. None is left to the geometry checks, which report it as NO_REDLINE.
  *

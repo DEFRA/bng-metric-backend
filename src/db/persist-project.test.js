@@ -39,16 +39,24 @@ const validTree = {
 //   insert(projects).values(...).returning()
 //   update(projects).set(...).where(...)            (awaited, no returning)
 //   update(projects).set(...).where(...).returning()
-function makeDb(returningRows = [{ id: PROJECT_ID, project: {} }]) {
+function makeDb(
+  returningRows = [{ id: PROJECT_ID, project: {} }],
+  storedFeature = null
+) {
   const returning = vi.fn().mockResolvedValue(returningRows)
   const where = vi.fn().mockReturnValue({ returning })
   const set = vi.fn().mockReturnValue({ where })
   const update = vi.fn().mockReturnValue({ set })
   const values = vi.fn().mockReturnValue({ returning })
   const insert = vi.fn().mockReturnValue({ values })
+  // The feature as stored, which an edit's stored-value check reads.
+  const selectWhere = vi.fn().mockResolvedValue([{ feature: storedFeature }])
+  const from = vi.fn().mockReturnValue({ where: selectWhere })
+  const select = vi.fn().mockReturnValue({ from })
   return {
     insert,
     update,
+    select,
     _insert: insert,
     _values: values,
     _update: update,
@@ -151,6 +159,7 @@ describe('setProjectBaseline', () => {
       PROJECT_ID,
       {
         importedAt: '2026-01-01T00:00:00.000Z',
+        template: { name: 'bng-service', version: '1.0' },
         habitats: []
       },
       ACTOR_ID
@@ -168,6 +177,7 @@ describe('setProjectBaseline', () => {
     await expect(
       setProjectBaseline(db, PROJECT_ID, {
         importedAt: '2026-01-01T00:00:00.000Z',
+        template: { name: 'bng-service', version: '1.0' },
         habitats: []
       })
     ).rejects.toThrow(/verified actor identity is required/)
@@ -184,9 +194,14 @@ describe('setProjectBaseline', () => {
 })
 
 describe('setProjectBaselineAndPostIntervention', () => {
-  const baseline = { importedAt: '2026-01-01T00:00:00.000Z', habitats: [] }
+  const baseline = {
+    importedAt: '2026-01-01T00:00:00.000Z',
+    template: { name: 'bng-service', version: '1.0' },
+    habitats: []
+  }
   const postIntervention = {
     importedAt: '2026-01-01T00:00:00.000Z',
+    template: { name: 'bng-service', version: '1.0' },
     habitats: [],
     hedgerows: [],
     watercourses: []
@@ -388,7 +403,6 @@ const validPostInterventionTree = {
   featureId: FEATURE_ID,
   ref: 'T1',
   retentionCategory: 'Created',
-  count: 1,
   area: 41,
   sizeSquareMetres: 41,
   units: 0.1,
@@ -411,6 +425,7 @@ describe('setProjectHabitatData', () => {
       PROJECT_ID,
       {
         importedAt: '2026-01-01T00:00:00.000Z',
+        template: { name: 'bng-service', version: '1.0' },
         habitats: [validPostInterventionHabitat],
         hedgerows: [],
         watercourses: []
@@ -430,6 +445,7 @@ describe('setProjectHabitatData', () => {
         PROJECT_ID,
         {
           importedAt: '2026-01-01T00:00:00.000Z',
+          template: { name: 'bng-service', version: '1.0' },
           habitats: [],
           hedgerows: [],
           watercourses: []
@@ -449,6 +465,7 @@ describe('setProjectHabitatData', () => {
         PROJECT_ID,
         {
           importedAt: '2026-01-01T00:00:00.000Z',
+          template: { name: 'bng-service', version: '1.0' },
           habitats: [],
           hedgerows: [],
           watercourses: []
@@ -467,6 +484,7 @@ describe('setProjectHabitatData', () => {
         PROJECT_ID,
         {
           importedAt: '2026-01-01T00:00:00.000Z',
+          template: { name: 'bng-service', version: '1.0' },
           habitats: [{ ...validPostInterventionHabitat, type: 'Grassland' }],
           hedgerows: [],
           watercourses: []
@@ -596,22 +614,99 @@ describe('setProjectFeature — postIntervention', () => {
   })
 })
 
-describe('setProjectFeature — a value saved before BMD-1175', () => {
-  test('refuses the edit with a 422 naming the field, not a 500, and writes nothing', async () => {
-    const db = makeDb()
-    const refused = await setProjectFeature(db, PROJECT_ID, {
+describe('setProjectFeature — a value outside its limit or list', () => {
+  const LEGACY_SIGNIFICANCE = 'Formally identified in local strategy'
+  const withSignificance = (strategicSignificance) => ({
+    ...validPostInterventionHabitat,
+    proposed: {
+      ...validPostInterventionHabitat.proposed,
+      strategicSignificance
+    }
+  })
+  const edit = (db, feature, layer = 'habitats') =>
+    setProjectFeature(db, PROJECT_ID, {
       documentKey: 'postIntervention',
-      layer: 'habitats',
+      layer,
       index: 0,
-      feature: { ...validPostInterventionHabitat, ref: 'R'.repeat(100) },
+      feature,
       unitsTotals: validUnitsTotals,
       actorId: ACTOR_ID
+    })
+
+  test('refuses an edit that sets a value over its limit with a 422 naming the field, and writes nothing', async () => {
+    const db = makeDb(undefined, validPostInterventionHabitat)
+    const refused = await edit(db, {
+      ...validPostInterventionHabitat,
+      ref: 'R'.repeat(100)
     }).catch((error) => error)
     expect(refused.output.statusCode).toBe(422)
     expect(refused.output.payload.code).toBe('STORED_VALUE_NOT_ALLOWED')
     expect(refused.message).toMatch(/\(ref\)/)
     expect(refused.output.payload.fields).toEqual(['ref'])
     expect(db._update).not.toHaveBeenCalled()
+  })
+
+  test('refuses an edit that sets a word its list does not offer', async () => {
+    const db = makeDb(undefined, validPostInterventionHabitat)
+    const refused = await edit(db, withSignificance(LEGACY_SIGNIFICANCE)).catch(
+      (error) => error
+    )
+    expect(refused.output.statusCode).toBe(422)
+    expect(refused.output.payload.fields).toEqual([
+      'proposed.strategicSignificance'
+    ])
+    expect(db._update).not.toHaveBeenCalled()
+  })
+
+  test('saves an edit that leaves a stored word its list no longer offers as it was', async () => {
+    const stored = withSignificance(LEGACY_SIGNIFICANCE)
+    const db = makeDb(undefined, stored)
+    await edit(db, { ...stored, ref: 'H2' })
+    expect(db._update).toHaveBeenCalledTimes(1)
+  })
+
+  test('refuses an edit that changes a stored word its list no longer offers to another it does not offer', async () => {
+    const db = makeDb(undefined, withSignificance(LEGACY_SIGNIFICANCE))
+    const refused = await edit(
+      db,
+      withSignificance('Not a strategic significance')
+    ).catch((error) => error)
+    expect(refused.output.statusCode).toBe(422)
+    expect(refused.output.payload.fields).toEqual([
+      'proposed.strategicSignificance'
+    ])
+    expect(db._update).not.toHaveBeenCalled()
+  })
+
+  test('refuses only the changed field when the edit also leaves a stored word its list no longer offers as it was', async () => {
+    const stored = withSignificance(LEGACY_SIGNIFICANCE)
+    const db = makeDb(undefined, stored)
+    const refused = await edit(db, { ...stored, ref: 'R'.repeat(100) }).catch(
+      (error) => error
+    )
+    expect(refused.output.statusCode).toBe(422)
+    expect(refused.output.payload.fields).toEqual(['ref'])
+    expect(db._update).not.toHaveBeenCalled()
+  })
+
+  test('saves the rename of a retained tree whose stored tree type its list no longer offers', async () => {
+    const stored = {
+      ...validPostInterventionTree,
+      retentionCategory: 'Retained',
+      proposed: {
+        ...validPostInterventionTree.proposed,
+        treeSpecies: '(no selection)'
+      }
+    }
+    const db = makeDb(undefined, stored)
+    await edit(db, { ...stored, ref: 'T2' }, 'trees')
+    expect(db._update).toHaveBeenCalledTimes(1)
+  })
+
+  test('reads the stored feature only when the edit has such a value', async () => {
+    const db = makeDb()
+    await edit(db, validPostInterventionHabitat)
+    expect(db.select).not.toHaveBeenCalled()
   })
 
   test('still answers a broken fragment with a 500', async () => {
@@ -920,6 +1015,7 @@ describe('setProjectFeature — re-derived post-intervention document', () => {
   // against, so the caller re-derives that document and hands it over whole —
   // it is the one subtree an edit can change in too many places to patch.
   const validPostInterventionDocument = {
+    template: { name: 'bng-service', version: '1.0' },
     habitats: [],
     trees: [],
     hedgerows: [],

@@ -63,39 +63,35 @@ vi.mock('../services/cdp-uploader/cdp-uploader.js', () => ({
 vi.mock('../validation/geopackage/geopackage.js', () => ({
   // The gate no longer unpacks: it answers valid/invalid from the file, and the
   // shapes are read separately once a worker is free.
-  validateGpkgFile: vi.fn(),
   readGeoPackage: vi.fn()
 }))
-
-// With the service-template flag on, the route asks the BNG Service template's
-// gate instead. These tests are about what the route does with a verdict, not
-// which gate gives it, so both gates give the one the test sets on
-// validateGpkgFile, and the tests hold in both CI runs.
-vi.mock(
-  '../validation/geopackage/service-template/service-template-gate.js',
-  async () => {
-    const { validateGpkgFile } =
-      await import('../validation/geopackage/geopackage.js')
-    return {
-      // The file and the text value options: the template gate also takes the
-      // tables whose text values it checks, which the legacy gate does not.
-      validateServiceTemplateGpkgFile: vi.fn(
-        (filePath, _includeTable, textValueOptions) =>
-          validateGpkgFile(filePath, undefined, textValueOptions)
-      )
-    }
-  }
-)
 
 vi.mock('../validation/geopackage/baseline/extract-habitat-data.js', () => ({
   extractHabitatData: vi.fn()
 }))
 
+// The format gate's verdict, which each test sets. These tests are about what
+// the route does with a verdict, not how the gate reaches it.
+// The gate reads every file it lets through as the BNG Service template.
+const { gateVerdict, GATE_TEMPLATE } = vi.hoisted(() => ({
+  gateVerdict: vi.fn(),
+  GATE_TEMPLATE: { name: 'bng-service', version: '1.0' }
+}))
+// A file that passes is in a template version the service reads.
+vi.mock(
+  '../validation/geopackage/service-template/service-template-gate.js',
+  () => ({
+    validateServiceTemplateGpkgFile: vi.fn((...args) => {
+      const verdict = gateVerdict(...args)
+      return verdict?.valid ? { template: GATE_TEMPLATE, ...verdict } : verdict
+    })
+  })
+)
+
 vi.mock(
   '../validation/geopackage/post-intervention/extract-post-intervention.js',
   () => ({
-    extractPostIntervention: vi.fn(),
-    filterLostPostInterventionLayers: vi.fn((layers) => layers)
+    extractPostIntervention: vi.fn()
   })
 )
 
@@ -163,7 +159,7 @@ const {
 // post-intervention import checks that column itself (BMD-847).
 const BASELINE_TEXT_VALUE_OPTIONS = { interventionCheckedOnImport: false }
 
-const { validateGpkgFile, readGeoPackage } =
+const { readGeoPackage } =
   await import('../validation/geopackage/geopackage.js')
 const { validateServiceTemplateGpkgFile } =
   await import('../validation/geopackage/service-template/service-template-gate.js')
@@ -243,7 +239,7 @@ function setupHappyPathMocks() {
     fileSize: MOCK_FILE_SIZE
   })
   vi.mocked(downloadFileToTemp).mockResolvedValue(makeDownload())
-  vi.mocked(validateGpkgFile).mockReturnValue({ valid: true, errors: [] })
+  vi.mocked(gateVerdict).mockReturnValue({ valid: true, errors: [] })
   vi.mocked(readGeoPackage).mockReturnValue(STUB_LAYERS)
   // Honours the real contract: when handed a loader rather than layers, the
   // pool calls it once a worker is free. A double that ignored the loader
@@ -273,6 +269,13 @@ function makeBaselineRequest({ drizzle, payload = null, sub = SUB } = {}) {
 // One SET LOCAL lock_timeout + one INSERT per non-empty geometry layer
 // (red line, habitats, hedgerows, watercourses) on the stub data. The stub
 // carries no individual trees, so the trees table is deleted but not inserted.
+/** The template source a file the gate found in GATE_TEMPLATE is read through. */
+const BASELINE_SOURCE = {
+  format: 'bng-service',
+  stage: 'baseline',
+  version: '1.0'
+}
+
 const HAPPY_PATH_EXECUTE_COUNT = 5
 
 const EMPTY_HABITAT_SIZES = {
@@ -377,55 +380,16 @@ describe('validateBaseline handler — pipeline calls', () => {
     })
   })
 
-  it('runs the gpkg gate against the downloaded file', async () => {
+  it('runs the format gate against the downloaded file', async () => {
     await validateBaseline.handler(
       makeBaselineRequest({ drizzle: drizzleHarness.drizzle }),
       h
     )
-    expect(validateGpkgFile).toHaveBeenCalledWith(
+    expect(validateServiceTemplateGpkgFile).toHaveBeenCalledWith(
       MOCK_DOWNLOAD_PATH,
-      undefined,
+      expect.any(Function),
       BASELINE_TEXT_VALUE_OPTIONS
     )
-  })
-
-  describe('the gate the service-template flag selects', () => {
-    const flagAsSet = config.get('serviceTemplate.enabled')
-
-    afterEach(() => {
-      config.set('serviceTemplate.enabled', flagAsSet)
-    })
-
-    it('is the BNG Service template gate when the flag is on', async () => {
-      config.set('serviceTemplate.enabled', true)
-
-      await validateBaseline.handler(
-        makeBaselineRequest({ drizzle: drizzleHarness.drizzle }),
-        h
-      )
-
-      expect(validateServiceTemplateGpkgFile).toHaveBeenCalledWith(
-        MOCK_DOWNLOAD_PATH,
-        expect.any(Function),
-        BASELINE_TEXT_VALUE_OPTIONS
-      )
-    })
-
-    it('is the legacy gate alone when the flag is off', async () => {
-      config.set('serviceTemplate.enabled', false)
-
-      await validateBaseline.handler(
-        makeBaselineRequest({ drizzle: drizzleHarness.drizzle }),
-        h
-      )
-
-      expect(validateGpkgFile).toHaveBeenCalledWith(
-        MOCK_DOWNLOAD_PATH,
-        undefined,
-        BASELINE_TEXT_VALUE_OPTIONS
-      )
-      expect(validateServiceTemplateGpkgFile).not.toHaveBeenCalled()
-    })
   })
 
   // The gate and the unpack are now two reads of the same file, where BMD-910
@@ -438,7 +402,7 @@ describe('validateBaseline handler — pipeline calls', () => {
       makeBaselineRequest({ drizzle: drizzleHarness.drizzle }),
       h
     )
-    expect(validateGpkgFile).toHaveBeenCalledTimes(1)
+    expect(gateVerdict).toHaveBeenCalledTimes(1)
     expect(validateGeoPackageLayers).toHaveBeenCalledWith(
       expect.any(Function),
       'baseline',
@@ -446,9 +410,8 @@ describe('validateBaseline handler — pipeline calls', () => {
       {
         filePath: MOCK_DOWNLOAD_PATH,
         includeSizes: false,
-        source: undefined,
+        source: BASELINE_SOURCE,
         lineageSource: undefined,
-        derivesBaseline: false,
         inThread: false
       }
     )
@@ -474,12 +437,12 @@ describe('validateBaseline handler — pipeline calls', () => {
 
     expect(unpackedBeforePool).toBe(false)
     // And when it does read, it reads attributes only — the shapes are decoded
-    // on the persistence path, which a rejected file never reaches. A legacy
-    // file is read with no template source.
+    // on the persistence path, which a rejected file never reaches. It is
+    // read through the template the gate found it in.
     expect(readGeoPackage).toHaveBeenCalledWith(
       MOCK_DOWNLOAD_PATH,
       FEATURE_READ_MODE.properties,
-      undefined
+      BASELINE_SOURCE
     )
   })
 
@@ -894,7 +857,7 @@ describe('validateBaseline handler — parse budget exhausted', () => {
       h
     )
     expect(downloadFileToTemp).not.toHaveBeenCalled()
-    expect(validateGpkgFile).not.toHaveBeenCalled()
+    expect(gateVerdict).not.toHaveBeenCalled()
     expect(validateGeoPackageLayers).not.toHaveBeenCalled()
   })
 
@@ -1001,7 +964,7 @@ describe('validateBaseline handler — parse budget accounting', () => {
     )
 
     expect(h.code).toHaveBeenCalledWith(503)
-    expect(validateGpkgFile).not.toHaveBeenCalled()
+    expect(gateVerdict).not.toHaveBeenCalled()
     expect(metricsCounter).toHaveBeenCalledWith('GeoPackageValidationBusy', 1, {
       reason: 'memory_budget'
     })
@@ -1114,7 +1077,7 @@ describe('validateBaseline handler — downloaded file cleanup', () => {
   })
 
   it('removes the temporary file when the gate rejects the file', async () => {
-    vi.mocked(validateGpkgFile).mockReturnValue({
+    vi.mocked(gateVerdict).mockReturnValue({
       valid: false,
       errors: [{ code: ERROR_CODES.GPKG_INVALID_FILE, message: 'nope' }],
       layers: null
@@ -1221,7 +1184,7 @@ describe('validateBaseline handler — response shape', () => {
       ],
       layers: null
     }
-    vi.mocked(validateGpkgFile).mockReturnValue(gateResult)
+    vi.mocked(gateVerdict).mockReturnValue(gateResult)
     await validateBaseline.handler(
       makeBaselineRequest({ drizzle: drizzleHarness.drizzle }),
       h
@@ -1255,6 +1218,7 @@ describe('validateBaseline handler persistence — happy path side effects', () 
       filename: MOCK_FILENAME,
       fileSize: MOCK_FILE_SIZE,
       habitatSizes: EMPTY_HABITAT_SIZES,
+      template: GATE_TEMPLATE,
       variant: 'baseline'
     })
     expect(log.transactionCalls).toBe(1)
@@ -1434,7 +1398,7 @@ describe('validateBaseline handler upload error handling', () => {
     vi.clearAllMocks()
     h = makeH()
     vi.mocked(downloadFileToTemp).mockResolvedValue(makeDownload())
-    vi.mocked(validateGpkgFile).mockReturnValue({ valid: true, errors: [] })
+    vi.mocked(gateVerdict).mockReturnValue({ valid: true, errors: [] })
     vi.mocked(readGeoPackage).mockReturnValue(STUB_LAYERS)
     vi.mocked(validateGeoPackageLayers).mockResolvedValue({
       valid: true,
@@ -1507,7 +1471,7 @@ describe('validateBaseline handler download error handling', () => {
       bucket: MOCK_BUCKET,
       key: MOCK_KEY
     })
-    vi.mocked(validateGpkgFile).mockReturnValue({ valid: true, errors: [] })
+    vi.mocked(gateVerdict).mockReturnValue({ valid: true, errors: [] })
     vi.mocked(readGeoPackage).mockReturnValue(STUB_LAYERS)
     vi.mocked(validateGeoPackageLayers).mockResolvedValue({
       valid: true,
@@ -1585,7 +1549,7 @@ describe('validateBaseline handler full validation error handling', () => {
       key: MOCK_KEY
     })
     vi.mocked(downloadFileToTemp).mockResolvedValue(makeDownload())
-    vi.mocked(validateGpkgFile).mockReturnValue({ valid: true, errors: [] })
+    vi.mocked(gateVerdict).mockReturnValue({ valid: true, errors: [] })
     vi.mocked(readGeoPackage).mockReturnValue(STUB_LAYERS)
   })
 
@@ -1726,7 +1690,7 @@ describe('validateBaseline handler — metrics', () => {
   })
 
   it('emits an internal_data failure when the gpkg gate rejects', async () => {
-    vi.mocked(validateGpkgFile).mockReturnValue({
+    vi.mocked(gateVerdict).mockReturnValue({
       valid: false,
       errors: ['bad'],
       layers: null

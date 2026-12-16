@@ -74,7 +74,8 @@ function populateGpkgDb(db, opts) {
 
 /**
  * Build a SQLite database in-memory, optionally configure it as a
- * GeoPackage, then serialize it to a Buffer for use with validateGpkg.
+ * GeoPackage, then serialize it to a Buffer, which a test writes to a
+ * temporary file (withTempGpkgFile) for the code under test to open.
  *
  * @param {object} [opts] - See populateGpkgDb() for option descriptions.
  * @returns {Buffer}
