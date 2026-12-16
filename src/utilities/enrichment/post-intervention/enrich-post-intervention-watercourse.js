@@ -9,7 +9,7 @@ import {
   normalizeConditionForEngine,
   resolvedWatercourseEncroachments
 } from '../shared/engine-helpers.js'
-import { lookupBaselineLinearLength } from './linear-baseline-length-by-ref.js'
+import { lookupBaselineLinearLength } from './linear-baseline-length-by-parent.js'
 import { pricedLengthKm } from '../shared/enrich-units-shared.js'
 import {
   isPresentEngineString,
@@ -145,7 +145,7 @@ function buildEnhancedWatercourseCalculate(
   baselineCondition,
   proposedCondition,
   lengthKm,
-  { advanceYears, delayYears, baselineLengthByRef, logger }
+  { advanceYears, delayYears, baselineLengthById, logger }
 ) {
   const strategicSignificance = proposed.strategicSignificance
   if (
@@ -166,7 +166,7 @@ function buildEnhancedWatercourseCalculate(
     const encroachments = resolvedWatercourseEncroachments(proposed)
     const baselineLengthKm = lookupBaselineLinearLength(
       watercourse,
-      baselineLengthByRef,
+      baselineLengthById,
       'watercourse'
     )
     return calculateEnhancedWatercoursePostIntervention(
@@ -219,14 +219,14 @@ function prepareWatercourseProposedContext(watercourse) {
 /**
  * @param {object} watercourse
  * @param {ReturnType<typeof prepareWatercourseProposedContext>} ctx
- * @param {Map<string, number> | undefined} baselineLengthByRef
+ * @param {Map<string, number> | undefined} baselineLengthById
  * @param {{ warn: (msg: string) => void }} logger
  * @returns {(() => object) | null}
  */
 function resolveWatercourseProposedCalculate(
   watercourse,
   ctx,
-  baselineLengthByRef,
+  baselineLengthById,
   logger
 ) {
   const {
@@ -268,7 +268,7 @@ function resolveWatercourseProposedCalculate(
       baselineCondition,
       proposedCondition,
       lengthKm,
-      { advanceYears, delayYears, baselineLengthByRef, logger }
+      { advanceYears, delayYears, baselineLengthById, logger }
     )
   }
   skipUnrecognisedRetentionCategory(
@@ -286,12 +286,12 @@ function resolveWatercourseProposedCalculate(
  * watercourse, dispatching on `retentionCategory`.
  *
  * @param {object} watercourse
- * @param {Map<string, number> | undefined} baselineLengthByRef
+ * @param {Map<string, number> | undefined} baselineLengthById
  * @param {{ warn: (msg: string) => void }} logger
  */
 export function enrichPostInterventionWatercourseProposedSide(
   watercourse,
-  baselineLengthByRef,
+  baselineLengthById,
   logger
 ) {
   if (
@@ -317,7 +317,7 @@ export function enrichPostInterventionWatercourseProposedSide(
   const calculate = resolveWatercourseProposedCalculate(
     watercourse,
     ctx,
-    baselineLengthByRef,
+    baselineLengthById,
     logger
   )
   runProposedCalculation(
@@ -332,17 +332,17 @@ export function enrichPostInterventionWatercourseProposedSide(
 /**
  * @param {object} watercourse
  * @param {{ warn: (msg: string) => void }} logger
- * @param {Map<string, number> | undefined} baselineLengthByRef
+ * @param {Map<string, number> | undefined} baselineLengthById
  */
 export function enrichPostInterventionWatercourseWithUnits(
   watercourse,
   logger,
-  baselineLengthByRef
+  baselineLengthById
 ) {
   enrichPostInterventionWatercourseBaselineSide(watercourse, logger)
   enrichPostInterventionWatercourseProposedSide(
     watercourse,
-    baselineLengthByRef,
+    baselineLengthById,
     logger
   )
   finalizePostInterventionFeatureStatus(watercourse)

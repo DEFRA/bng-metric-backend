@@ -7,7 +7,7 @@ import {
 } from 'bng-library/metric'
 
 import { normalizeConditionForEngine } from '../shared/engine-helpers.js'
-import { lookupBaselineLinearLength } from './linear-baseline-length-by-ref.js'
+import { lookupBaselineLinearLength } from './linear-baseline-length-by-parent.js'
 import { pricedLengthKm } from '../shared/enrich-units-shared.js'
 import {
   isPresentEngineString,
@@ -169,7 +169,7 @@ function buildEnhancedHedgerowCalculate(
   baselineCondition,
   proposedCondition,
   lengthKm,
-  { advanceYears, delayYears, baselineLengthByRef, logger }
+  { advanceYears, delayYears, baselineLengthById, logger }
 ) {
   const strategicSignificance = proposed.strategicSignificance
   if (
@@ -189,7 +189,7 @@ function buildEnhancedHedgerowCalculate(
   return () => {
     const baselineLengthKm = lookupBaselineLinearLength(
       hedgerow,
-      baselineLengthByRef,
+      baselineLengthById,
       'hedgerow'
     )
     return calculateEnhancedHedgerowPostIntervention(
@@ -237,14 +237,14 @@ function prepareHedgerowProposedContext(hedgerow) {
  * @param {object} hedgerow
  * @param {ReturnType<typeof prepareHedgerowProposedContext>} ctx
  * @param {{ warn: (msg: string) => void }} logger
- * @param {Map<string, number> | undefined} baselineLengthByRef
+ * @param {Map<string, number> | undefined} baselineLengthById
  * @returns {(() => object) | null}
  */
 function resolveHedgerowProposedCalculate(
   hedgerow,
   ctx,
   logger,
-  baselineLengthByRef
+  baselineLengthById
 ) {
   const {
     baseline,
@@ -285,7 +285,7 @@ function resolveHedgerowProposedCalculate(
       baselineCondition,
       proposedCondition,
       lengthKm,
-      { advanceYears, delayYears, baselineLengthByRef, logger }
+      { advanceYears, delayYears, baselineLengthById, logger }
     )
   }
   skipUnrecognisedRetentionCategory(
@@ -304,12 +304,12 @@ function resolveHedgerowProposedCalculate(
  *
  * @param {object} hedgerow
  * @param {{ warn: (msg: string) => void }} logger
- * @param {Map<string, number> | undefined} baselineLengthByRef
+ * @param {Map<string, number> | undefined} baselineLengthById
  */
 export function enrichPostInterventionHedgerowProposedSide(
   hedgerow,
   logger,
-  baselineLengthByRef
+  baselineLengthById
 ) {
   if (
     !prepareProposedUnitCalculation(hedgerow, HEDGEROW_PROPOSED_LABEL, logger)
@@ -330,7 +330,7 @@ export function enrichPostInterventionHedgerowProposedSide(
     hedgerow,
     ctx,
     logger,
-    baselineLengthByRef
+    baselineLengthById
   )
   runProposedCalculation(
     hedgerow,
@@ -344,18 +344,18 @@ export function enrichPostInterventionHedgerowProposedSide(
 /**
  * @param {object} hedgerow
  * @param {{ warn: (msg: string) => void }} logger
- * @param {Map<string, number> | undefined} [baselineLengthByRef]
+ * @param {Map<string, number> | undefined} [baselineLengthById]
  */
 export function enrichPostInterventionHedgerowWithUnits(
   hedgerow,
   logger,
-  baselineLengthByRef
+  baselineLengthById
 ) {
   enrichPostInterventionHedgerowBaselineSide(hedgerow, logger)
   enrichPostInterventionHedgerowProposedSide(
     hedgerow,
     logger,
-    baselineLengthByRef
+    baselineLengthById
   )
   finalizePostInterventionFeatureStatus(hedgerow)
 }

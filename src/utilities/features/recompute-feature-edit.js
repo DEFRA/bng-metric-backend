@@ -68,8 +68,8 @@ function recomputeHedgerowEdit(
     if (Object.hasOwn(edits, 'advanceYears')) {
       return resolveRetentionCategory(existing) === RETENTION_ENHANCED
         ? recomputeEnhancedHedgerowEdit(existing, edits, {
-            baselineLengthByRef:
-              postInterventionEnrichOptions(baseline).baselineLengthByRef
+            baselineLengthById:
+              postInterventionEnrichOptions(baseline).baselineLengthById
           })
         : recomputeCreatedHedgerowEdit(existing, edits)
     }
@@ -77,8 +77,8 @@ function recomputeHedgerowEdit(
       existing,
       { habitatType: edits.habitatType, condition: edits.condition },
       {
-        baselineLengthByRef:
-          postInterventionEnrichOptions(baseline).baselineLengthByRef,
+        baselineLengthById:
+          postInterventionEnrichOptions(baseline).baselineLengthById,
         logger
       }
     )
@@ -98,8 +98,8 @@ function recomputeWatercourseEdit(existing, edits, { documentKey, baseline }) {
     // An Enhanced watercourse is priced against its baseline (BMD-1047).
     return resolveRetentionCategory(existing) === RETENTION_ENHANCED
       ? recomputeEnhancedWatercourseEdit(existing, edits, {
-          baselineLengthByRef:
-            postInterventionEnrichOptions(baseline).baselineLengthByRef,
+          baselineLengthById:
+            postInterventionEnrichOptions(baseline).baselineLengthById,
           baselineWatercourses: baseline?.watercourses
         })
       : recomputeCreatedWatercourseEdit(existing, edits)

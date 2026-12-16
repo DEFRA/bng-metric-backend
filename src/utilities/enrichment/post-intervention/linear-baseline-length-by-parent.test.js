@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  buildBaselineLinearLengthByRef,
+  buildBaselineLinearLengthById,
   linearLengthKmFromSizeMetres,
   lookupBaselineLinearLength,
   withEnhancedWatercourseShares
-} from './linear-baseline-length-by-ref.js'
+} from './linear-baseline-length-by-parent.js'
 
 describe('linearLengthKmFromSizeMetres', () => {
   it('converts sizeMetres to kilometres without rounding', () => {
@@ -14,9 +14,9 @@ describe('linearLengthKmFromSizeMetres', () => {
   })
 })
 
-describe('buildBaselineLinearLengthByRef', () => {
+describe('buildBaselineLinearLengthById', () => {
   it('includes hedgerows and watercourses keyed by featureId', () => {
-    const map = buildBaselineLinearLengthByRef(
+    const map = buildBaselineLinearLengthById(
       [{ featureId: 'h-1', ref: 'H1', sizeMetres: 1000 }],
       [{ featureId: 'r-1', ref: 'R1', sizeMetres: 2000 }]
     )
@@ -44,7 +44,7 @@ describe('lookupBaselineLinearLength', () => {
 describe('a BNG Service template feature, linked to its parent (BMD-1083)', () => {
   const HEDGE_ID = '6d5f2c1e-8f43-4a8e-9b51-2a3c4d5e6f70'
   const RIVER_ID = '7e6a3d2f-9a54-4b9f-8c62-3b4d5e6f7081'
-  const lengths = buildBaselineLinearLengthByRef(
+  const lengths = buildBaselineLinearLengthById(
     [{ ref: 'HG005', featureId: HEDGE_ID, sizeMetres: 1000 }],
     [{ ref: 'R001', featureId: RIVER_ID, sizeMetres: 2000 }]
   )
@@ -88,7 +88,7 @@ describe('a BNG Service template feature, linked to its parent (BMD-1083)', () =
 
 describe('withEnhancedWatercourseShares (BMD-1212)', () => {
   const RIVER_ID = '7e6a3d2f-9a54-4b9f-8c62-3b4d5e6f7081'
-  const lengths = buildBaselineLinearLengthByRef(
+  const lengths = buildBaselineLinearLengthById(
     [],
     [{ ref: 'R001', featureId: RIVER_ID, sizeMetres: 100 }]
   )

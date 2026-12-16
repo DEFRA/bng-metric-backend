@@ -12,7 +12,7 @@ import { text } from './lineage-rows.js'
  *
  * The frontend links a feature to its parent with it (BMD-1086), and the
  * Enhanced linear calculations take the parent's measured length through it
- * (linear-baseline-length-by-ref.js), not by ref.
+ * (linear-baseline-length-by-parent.js), not by ref.
  */
 
 /**

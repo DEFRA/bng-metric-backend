@@ -103,20 +103,20 @@ function shareRemainder(parentKm, parts, shares) {
  *
  * Only watercourses linked to a parent. Hedgerows are unchanged.
  *
- * @param {BaselineLinearLengths | undefined} baselineLengthByRef
- *   buildBaselineLinearLengthByRef's result
+ * @param {BaselineLinearLengths | undefined} baselineLengthById
+ *   buildBaselineLinearLengthById's result
  * @param {object[]} [watercourses] the post-intervention watercourses
  * @returns {BaselineLinearLengths | undefined} a copy with
  *   `enhancedShareByFeature` filled; the argument itself is left as it is
  */
 export function withEnhancedWatercourseShares(
-  baselineLengthByRef,
+  baselineLengthById,
   watercourses = []
 ) {
-  if (!baselineLengthByRef) {
-    return baselineLengthByRef
+  if (!baselineLengthById) {
+    return baselineLengthById
   }
-  const lengths = new BaselineLinearLengths(baselineLengthByRef)
+  const lengths = new BaselineLinearLengths(baselineLengthById)
   const linked = watercourses.filter(
     (feature) =>
       feature?.parentFeatureId && lengths.has(feature.parentFeatureId)
@@ -139,7 +139,7 @@ export function withEnhancedWatercourseShares(
  * @param {object[]} [watercourses]
  * @returns {Map<string, number>}
  */
-export function buildBaselineLinearLengthByRef(
+export function buildBaselineLinearLengthById(
   hedgerows = [],
   watercourses = []
 ) {
@@ -163,8 +163,8 @@ export function buildBaselineLinearLengthByRef(
  * parent when it has none. A share of nothing (Retained parts as long as the
  * parent) leaves no baseline to enhance, so the feature cannot be priced.
  */
-function shareOfParent(feature, parentKm, baselineLengthByRef, layerLabel) {
-  const shareKm = baselineLengthByRef.enhancedShareByFeature?.get(feature)
+function shareOfParent(feature, parentKm, baselineLengthById, layerLabel) {
+  const shareKm = baselineLengthById.enhancedShareByFeature?.get(feature)
   if (shareKm == null) {
     return parentKm
   }
@@ -183,30 +183,30 @@ function shareOfParent(feature, parentKm, baselineLengthByRef, layerLabel) {
  * Retained parts leave (withEnhancedWatercourseShares).
  *
  * @param {{ ref?: string | null, parentFeatureId?: string | null }} feature
- * @param {Map<string, number> | undefined} baselineLengthByRef
- *   buildBaselineLinearLengthByRef's result
+ * @param {Map<string, number> | undefined} baselineLengthById
+ *   buildBaselineLinearLengthById's result
  * @param {string} layerLabel
  * @returns {number}
  * @throws {BaselineLookupError}
  */
 export function lookupBaselineLinearLength(
   feature,
-  baselineLengthByRef,
+  baselineLengthById,
   layerLabel
 ) {
   const { ref, parentFeatureId } = feature
-  if (!baselineLengthByRef) {
+  if (!baselineLengthById) {
     throw new BaselineLookupError(
       `Cannot calculate Enhanced ${layerLabel} units: no baseline data was provided (parcel ref "${shownValue(ref)}")`
     )
   }
   const parentKm = parentFeatureId
-    ? baselineLengthByRef.get(parentFeatureId)
+    ? baselineLengthById.get(parentFeatureId)
     : undefined
   if (parentKm == null) {
     throw new BaselineLookupError(
       `Cannot calculate Enhanced ${layerLabel} units: no baseline ${layerLabel} found for the parent of parcel ref "${shownValue(ref)}"`
     )
   }
-  return shareOfParent(feature, parentKm, baselineLengthByRef, layerLabel)
+  return shareOfParent(feature, parentKm, baselineLengthById, layerLabel)
 }

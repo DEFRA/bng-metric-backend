@@ -260,7 +260,7 @@ function needsSections(layer, row, retained, enhanced) {
  *
  * Where its Retained parts take its whole length, its Enhanced parts have
  * none of it to enhance, and the service gives them no units
- * (linear-baseline-length-by-ref.js): so the watercourse is written
+ * (linear-baseline-length-by-parent.js): so the watercourse is written
  * retained whole, as one row, and they have no enhancement row, where the
  * library writes a section of no length enhanced by them.
  */

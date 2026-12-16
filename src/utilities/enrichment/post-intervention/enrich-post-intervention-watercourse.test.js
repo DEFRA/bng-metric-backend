@@ -32,7 +32,7 @@ describe('BMD-1059 missing post-intervention encroachment', () => {
         feature[side][field] = value
         const doc = makeDoc({ watercourses: [feature] })
         enrichPostInterventionDocumentWithUnits(doc, undefined, {
-          baselineLengthByRef: new Map([['R1', 1]])
+          baselineLengthById: new Map([['R1', 1]])
         })
         expect(feature.status).toBe('Incomplete')
         expect(feature.units).toBeNull()
@@ -199,7 +199,7 @@ describe('watercourse — Enhanced', () => {
   it('calculates Enhanced units using baseline length from lookup map', () => {
     const doc = makeDoc({ watercourses: [makeEnhancedWatercourse()] })
     enrichPostInterventionDocumentWithUnits(doc, undefined, {
-      baselineLengthByRef: BASELINE_LENGTH_BY_REF
+      baselineLengthById: BASELINE_LENGTH_BY_REF
     })
 
     const wc = doc.watercourses[0]
@@ -211,7 +211,7 @@ describe('watercourse — Enhanced', () => {
   it('writes postIntervention multipliers and distinctiveness to proposed sub-object', () => {
     const doc = makeDoc({ watercourses: [makeEnhancedWatercourse()] })
     enrichPostInterventionDocumentWithUnits(doc, undefined, {
-      baselineLengthByRef: BASELINE_LENGTH_BY_REF
+      baselineLengthById: BASELINE_LENGTH_BY_REF
     })
 
     const proposed = doc.watercourses[0].proposed
@@ -226,14 +226,14 @@ describe('watercourse — Enhanced', () => {
     const doc = makeDoc({ watercourses: [makeEnhancedWatercourse()] })
     const logger = { warn: vi.fn() }
     enrichPostInterventionDocumentWithUnits(doc, logger, {
-      baselineLengthByRef: new Map()
+      baselineLengthById: new Map()
     })
 
     expect(doc.watercourses[0].status).toBe('Incomplete')
     expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('"R1"'))
   })
 
-  it('marks Incomplete and warns when baselineLengthByRef is not provided', () => {
+  it('marks Incomplete and warns when baselineLengthById is not provided', () => {
     const doc = makeDoc({ watercourses: [makeEnhancedWatercourse()] })
     const logger = { warn: vi.fn() }
     enrichPostInterventionDocumentWithUnits(doc, logger)
@@ -254,7 +254,7 @@ describe('watercourse — Enhanced', () => {
     })
     const logger = { warn: vi.fn() }
     enrichPostInterventionDocumentWithUnits(doc, logger, {
-      baselineLengthByRef: BASELINE_LENGTH_BY_REF
+      baselineLengthById: BASELINE_LENGTH_BY_REF
     })
 
     expect(doc.watercourses[0].status).toBe('Incomplete')

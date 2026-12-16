@@ -27,6 +27,8 @@ const ADVANCE_NOT_ENCROACHMENT =
 const ENCROACHMENT_NO_ADVANCE =
   'service-template/degrade-watercourse-encroachment-no-advance.gpkg'
 const AREA_PI = 'Area Habitats Post-Intervention'
+const ADVANCE_COLUMN = 'Habitat created in advance/years'
+const DELAY_COLUMN = 'Delay in starting habitat creation/years'
 const INCOMPLETE = 'Incomplete'
 const COMPLETE = 'Complete'
 
@@ -202,32 +204,56 @@ describe('What a BNG Service template upload does to its baseline habitats — w
     })
   })
 
-  it('refuses years in advance written as text, which an older copy of the template offered', async () => {
-    const project = await createProject('Lineage text advance')
-    const filePath = path.join(scratch, 'text-advance.gpkg')
-    copyFileSync(fixturePath(EVERY_COLUMN), filePath)
-    const db = new Database(filePath)
-    try {
-      const row = db
-        .prepare(
-          `SELECT fid FROM "${AREA_PI}" WHERE "Retention Category" = 'Created' ORDER BY fid LIMIT 1`
-        )
-        .get()
-      db.prepare(
-        `UPDATE "${AREA_PI}" SET "Habitat created in advance/years" = 'Habitat already in target condition', "Delay in starting habitat creation/years" = 'N/A' WHERE fid = ?`
-      ).run(row.fid)
-    } finally {
-      db.close()
+  it.each([
+    [ADVANCE_COLUMN, 'Habitat already in target condition'],
+    [ADVANCE_COLUMN, 'N/A'],
+    [DELAY_COLUMN, 'N/A']
+  ])(
+    'refuses %s written as %j, which only an older copy of the template offered',
+    async (column, value) => {
+      const project = await createProject('Lineage text timing')
+      const filePath = path.join(scratch, 'text-timing.gpkg')
+      copyFileSync(fixturePath(EVERY_COLUMN), filePath)
+      const other = column === ADVANCE_COLUMN ? DELAY_COLUMN : ADVANCE_COLUMN
+      const db = new Database(filePath)
+      let row
+      try {
+        row = db
+          .prepare(
+            `SELECT fid, "Habitat Ref" AS ref FROM "${AREA_PI}" WHERE "Retention Category" = 'Created' ORDER BY fid LIMIT 1`
+          )
+          .get()
+        db.prepare(
+          `UPDATE "${AREA_PI}" SET "${column}" = ?, "${other}" = '0' WHERE fid = ?`
+        ).run(value, row.fid)
+      } finally {
+        db.close()
+      }
+
+      const res = await uploadCombined(project.id, EVERY_COLUMN, filePath)
+
+      expect(res.result.valid).toBe(false)
+      expect(res.result.errors).toEqual([
+        expect.objectContaining({
+          code: 'VALUE_NOT_ALLOWED',
+          details: {
+            count: 1,
+            sample: [
+              expect.objectContaining({
+                table: AREA_PI,
+                fid: row.fid,
+                column,
+                value
+              })
+            ]
+          }
+        })
+      ])
+      expect(
+        (await fetchProject(project.id)).postIntervention ?? null
+      ).toBeNull()
     }
-
-    const res = await uploadCombined(project.id, EVERY_COLUMN, filePath)
-
-    expect(res.result.valid).toBe(false)
-    expect(new Set(res.result.errors.map((e) => e.code))).toEqual(
-      new Set(['VALUE_NOT_ALLOWED'])
-    )
-    expect((await fetchProject(project.id)).postIntervention ?? null).toBeNull()
-  })
+  )
 
   it('saves the lost habitats a post-intervention edit changes', async () => {
     const { server, headers } = getPersistenceTestContext()

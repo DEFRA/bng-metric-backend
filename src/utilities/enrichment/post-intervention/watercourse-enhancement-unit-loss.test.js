@@ -8,9 +8,9 @@ import { calculateWatercourseBaseline } from 'bng-library/metric'
 import { rejectInvalidEnhancements } from '../../../validation/geopackage/post-intervention/reject-invalid-enhancements.js'
 import { enrichPostInterventionDocumentWithUnits } from './enrich-post-intervention-units.js'
 import {
-  buildBaselineLinearLengthByRef,
+  buildBaselineLinearLengthById,
   withEnhancedWatercourseShares
-} from './linear-baseline-length-by-ref.js'
+} from './linear-baseline-length-by-parent.js'
 import { postInterventionEnrichOptions } from './post-intervention-enrich-options.js'
 import { rederivePostInterventionFromBaseline } from './resync-post-intervention-baseline.js'
 import { comparedBaselineUnits } from './watercourse-enhancement-unit-loss.js'
@@ -270,7 +270,7 @@ describe('the watercourse enhancement unit loss error', () => {
       const parent = { ...baselineWatercourse(), units: WORKED_UNITS }
       const parts = sizes.map(([category, metres]) => part(category, metres))
       const lengths = withEnhancedWatercourseShares(
-        buildBaselineLinearLengthByRef([], [parent]),
+        buildBaselineLinearLengthById([], [parent]),
         parts
       )
       return parts

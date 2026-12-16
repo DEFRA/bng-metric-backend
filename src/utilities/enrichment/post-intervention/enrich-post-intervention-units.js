@@ -17,7 +17,7 @@ import {
 import { enrichPostInterventionAreaHabitat } from './enrich-post-intervention-area-habitat.js'
 import { enrichPostInterventionHedgerowWithUnits } from './enrich-post-intervention-hedgerow.js'
 import { enrichPostInterventionWatercourseWithUnits } from './enrich-post-intervention-watercourse.js'
-import { withEnhancedWatercourseShares } from './linear-baseline-length-by-ref.js'
+import { withEnhancedWatercourseShares } from './linear-baseline-length-by-parent.js'
 import { enrichPostInterventionAreaTradingRules } from './enrich-post-intervention-area-trading-rules.js'
 import { enrichPostInterventionWatercourseTradingRules } from './enrich-post-intervention-watercourse-trading-rules.js'
 import { enrichPostInterventionHedgerowTradingRules } from './enrich-post-intervention-hedgerow-trading-rules.js'
@@ -33,18 +33,18 @@ import { isPresentEngineString } from '../shared/is-present-engine-string.js'
  *
  * @param {object[] | undefined} watercourses
  * @param {{ warn: (msg: string) => void }} logger
- * @param {{ baselineLengthByRef?: Map<string, number>, baselineDocument?: object }} options
+ * @param {{ baselineLengthById?: Map<string, number>, baselineDocument?: object }} options
  */
 function enrichPostInterventionWatercourses(
   watercourses,
   logger,
-  { baselineLengthByRef, baselineDocument }
+  { baselineLengthById, baselineDocument }
 ) {
   if (!Array.isArray(watercourses) || watercourses.length === 0) {
     return
   }
   const watercourseLengths = withEnhancedWatercourseShares(
-    baselineLengthByRef,
+    baselineLengthById,
     watercourses
   )
   for (const watercourse of watercourses) {
@@ -85,19 +85,19 @@ function enrichPostInterventionTree(tree, logger) {
  * `postInterventionDocument.units` totals afterward.
  *
  * For Enhanced watercourses the engine needs the baseline feature length. Pass
- * a `Map<parcelRef, lengthKm>` built from the project's stored baseline
- * watercourses as `options.baselineLengthByRef`; if missing, Enhanced watercourse
+ * a `Map<featureId, lengthKm>` built from the project's stored baseline
+ * watercourses as `options.baselineLengthById`; if missing, Enhanced watercourse
  * features will be marked Incomplete with a warning.
  *
  * @param {{ habitats?: object[], trees?: object[], verticalHabitats?: object[], hedgerows?: object[], watercourses?: object[] }} postInterventionDocument
  * @param {{ warn: (msg: string) => void }} [logger]
- * @param {{ baselineLengthByRef?: Map<string, number>, baselineUnits?: object, baselineDocument?: object }} [options]
+ * @param {{ baselineLengthById?: Map<string, number>, baselineUnits?: object, baselineDocument?: object }} [options]
  * @returns {typeof postInterventionDocument}
  */
 export function enrichPostInterventionDocumentWithUnits(
   postInterventionDocument,
   logger = NO_OP_LOGGER,
-  { baselineLengthByRef, baselineUnits, baselineDocument } = {}
+  { baselineLengthById, baselineUnits, baselineDocument } = {}
 ) {
   enrichCollectionIfNonEmpty(
     postInterventionDocument?.habitats,
@@ -127,14 +127,14 @@ export function enrichPostInterventionDocumentWithUnits(
       enrichPostInterventionHedgerowWithUnits(
         hedgerow,
         logger,
-        baselineLengthByRef
+        baselineLengthById
       )
     }
   }
   enrichPostInterventionWatercourses(
     postInterventionDocument?.watercourses,
     logger,
-    { baselineLengthByRef, baselineDocument }
+    { baselineLengthById, baselineDocument }
   )
 
   summarizeFeatureSetUnitsTotals(postInterventionDocument)

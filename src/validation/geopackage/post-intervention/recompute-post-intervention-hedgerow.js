@@ -14,7 +14,7 @@ import { pickProposedRecomputeFields } from './recompute-post-intervention-area-
  * @param {object} existing — persisted post-intervention hedgerow feature
  * @param {{ habitatType: string | null, condition: string | null }} edits
  * @param {object} options
- * @param {Map<string, number>} [options.baselineLengthByRef] baseline lengths
+ * @param {Map<string, number>} [options.baselineLengthById] baseline lengths
  *   by ref, which an enhanced hedgerow prices its baseline side from
  * @param {{ warn: Function }} [options.logger]
  * @returns {object} the recomputed proposed fields, `units`, `status` and the
@@ -23,7 +23,7 @@ import { pickProposedRecomputeFields } from './recompute-post-intervention-area-
 export function recomputePostInterventionHedgerow(
   existing,
   edits,
-  { baselineLengthByRef, logger = NO_OP_LOGGER } = {}
+  { baselineLengthById, logger = NO_OP_LOGGER } = {}
 ) {
   const feature = structuredClone(existing)
   feature.proposed = {
@@ -34,7 +34,7 @@ export function recomputePostInterventionHedgerow(
   feature.units = null
   feature.status = HABITAT_STATUS.INCOMPLETE
 
-  enrichPostInterventionHedgerowWithUnits(feature, logger, baselineLengthByRef)
+  enrichPostInterventionHedgerowWithUnits(feature, logger, baselineLengthById)
 
   return {
     ...pickProposedRecomputeFields(feature.proposed),

@@ -50,7 +50,7 @@ const BASELINE_LENGTHS = new Map([
   ['HW1', 1],
   ['R1', 1]
 ])
-const OPTIONS = { baselineLengthByRef: BASELINE_LENGTHS }
+const OPTIONS = { baselineLengthById: BASELINE_LENGTHS }
 const MISSING = [null, undefined, '', '   ']
 
 function makeProposedFeature(layer, factory, category) {

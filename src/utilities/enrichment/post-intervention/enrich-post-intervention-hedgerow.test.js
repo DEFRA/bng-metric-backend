@@ -146,7 +146,7 @@ describe('hedgerow — Enhanced', () => {
   it('calculates units using both baseline and proposed hedge type', () => {
     const doc = makeDoc({ hedgerows: [makeEnhancedHedgerow()] })
     enrichPostInterventionDocumentWithUnits(doc, undefined, {
-      baselineLengthByRef: BASELINE_LENGTH_BY_REF
+      baselineLengthById: BASELINE_LENGTH_BY_REF
     })
 
     const hedge = doc.hedgerows[0]
@@ -158,7 +158,7 @@ describe('hedgerow — Enhanced', () => {
   it('writes calculation and time/difficulty display fields to proposed', () => {
     const doc = makeDoc({ hedgerows: [makeEnhancedHedgerow()] })
     enrichPostInterventionDocumentWithUnits(doc, undefined, {
-      baselineLengthByRef: BASELINE_LENGTH_BY_REF
+      baselineLengthById: BASELINE_LENGTH_BY_REF
     })
 
     const proposed = doc.hedgerows[0].proposed
@@ -177,7 +177,7 @@ describe('hedgerow — Enhanced', () => {
     const doc = makeDoc({ hedgerows: [makeEnhancedHedgerow()] })
     const logger = { warn: vi.fn() }
     enrichPostInterventionDocumentWithUnits(doc, logger, {
-      baselineLengthByRef: new Map()
+      baselineLengthById: new Map()
     })
 
     expect(doc.hedgerows[0].status).toBe('Incomplete')
@@ -196,7 +196,7 @@ describe('hedgerow — Enhanced', () => {
     })
     const logger = { warn: vi.fn() }
     enrichPostInterventionDocumentWithUnits(doc, logger, {
-      baselineLengthByRef: BASELINE_LENGTH_BY_REF
+      baselineLengthById: BASELINE_LENGTH_BY_REF
     })
 
     expect(doc.hedgerows[0].status).toBe('Incomplete')

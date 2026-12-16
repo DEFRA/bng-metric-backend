@@ -21,13 +21,13 @@ export function recomputeCreatedHedgerowEdit(existing, edits) {
  *
  * @param {object} existing the stored Enhanced hedgerow
  * @param {object} edits the validated edit
- * @param {{ baselineLengthByRef: Map<string, number> }} options
+ * @param {{ baselineLengthById: Map<string, number> }} options
  * @returns {object} as recomputePostInterventionHedgerow returns
  */
 export function recomputeEnhancedHedgerowEdit(
   existing,
   edits,
-  { baselineLengthByRef }
+  { baselineLengthById }
 ) {
   const feature = structuredClone(existing)
   const ref = edits.ref.trim()
@@ -35,7 +35,7 @@ export function recomputeEnhancedHedgerowEdit(
   feature.proposed = proposedAttributes(feature.proposed, edits)
   clearEngineDerivedProposedFields(feature)
   const result = recomputePostInterventionHedgerow(feature, edits, {
-    baselineLengthByRef
+    baselineLengthById
   })
   result.updatedFeature.ref = ref
   if (result.status === HABITAT_STATUS.INCOMPLETE) {

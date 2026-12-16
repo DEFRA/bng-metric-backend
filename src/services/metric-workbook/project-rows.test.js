@@ -696,7 +696,7 @@ describe('metricRowsFromProject — a template watercourse kept in sections', ()
   })
 
   // The service gives an Enhanced part no units when the Retained parts take
-  // its parent's whole length (linear-baseline-length-by-ref.js).
+  // its parent's whole length (linear-baseline-length-by-parent.js).
   test('retains a ditch whole, with no enhancement, where Retained parts drawn a hair longer leave its Enhanced part none of it', () => {
     const rows = rowsFor(
       'watercourses',

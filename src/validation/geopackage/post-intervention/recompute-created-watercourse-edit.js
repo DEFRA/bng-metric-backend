@@ -43,13 +43,13 @@ export function recomputeCreatedWatercourseEdit(existing, edits) {
  *
  * @param {object} existing the stored Enhanced watercourse
  * @param {object} edits the validated edit
- * @param {{ baselineLengthByRef: Map<string, number>, baselineWatercourses?: object[] }} options
+ * @param {{ baselineLengthById: Map<string, number>, baselineWatercourses?: object[] }} options
  * @returns {object} as recomputeCreatedWatercourseEdit returns
  */
 export function recomputeEnhancedWatercourseEdit(
   existing,
   edits,
-  { baselineLengthByRef, baselineWatercourses }
+  { baselineLengthById, baselineWatercourses }
 ) {
   const feature = structuredClone(existing)
   const ref = edits.ref.trim()
@@ -64,7 +64,7 @@ export function recomputeEnhancedWatercourseEdit(
   enrichPostInterventionWatercourseWithUnits(
     feature,
     NO_OP_LOGGER,
-    baselineLengthByRef
+    baselineLengthById
   )
   // Checked against the baseline it was just priced on, before its ref takes
   // the edit. The edit re-derives the whole document afterwards, which checks it again with its share of a split parent. The
@@ -73,7 +73,7 @@ export function recomputeEnhancedWatercourseEdit(
   delete feature.invalidEnhancement
   applyWatercourseEnhancementUnitLoss(
     [feature],
-    baselineLengthByRef,
+    baselineLengthById,
     baselineWatercourses
   )
   feature.ref = ref

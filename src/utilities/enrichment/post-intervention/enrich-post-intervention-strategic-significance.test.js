@@ -70,7 +70,7 @@ function enrich(layer, makeFeature, strategicSignificance, logger) {
   feature.proposed = { ...feature.proposed, strategicSignificance }
   const doc = makeDoc({ [layer]: [feature] })
   enrichPostInterventionDocumentWithUnits(doc, logger, {
-    baselineLengthByRef: BASELINE_LENGTH_BY_REF
+    baselineLengthById: BASELINE_LENGTH_BY_REF
   })
   return doc[layer][0]
 }
@@ -155,7 +155,7 @@ describe.each(Object.keys(LAYERS))('%s', (layer) => {
       }
       const doc = makeDoc({ [layer]: [feature] })
       enrichPostInterventionDocumentWithUnits(doc, undefined, {
-        baselineLengthByRef: BASELINE_LENGTH_BY_REF
+        baselineLengthById: BASELINE_LENGTH_BY_REF
       })
       const [enriched] = doc[layer]
 
@@ -175,7 +175,7 @@ describe.each(Object.keys(LAYERS))('%s', (layer) => {
       feature.proposed = { ...feature.proposed, strategicSignificance: MEDIUM }
       const doc = makeDoc({ [layer]: [feature] })
       enrichPostInterventionDocumentWithUnits(doc, undefined, {
-        baselineLengthByRef: BASELINE_LENGTH_BY_REF
+        baselineLengthById: BASELINE_LENGTH_BY_REF
       })
       const [enriched] = doc[layer]
 
@@ -191,7 +191,7 @@ describe.each(Object.keys(LAYERS))('%s', (layer) => {
       feature.proposed = { ...feature.proposed, strategicSignificance: HIGH }
       const doc = makeDoc({ [layer]: [feature] })
       enrichPostInterventionDocumentWithUnits(doc, undefined, {
-        baselineLengthByRef: BASELINE_LENGTH_BY_REF
+        baselineLengthById: BASELINE_LENGTH_BY_REF
       })
 
       expect(doc[layer][0].proposed.strategicSignificance).toBe(HIGH)
@@ -204,7 +204,7 @@ describe.each(Object.keys(LAYERS))('%s', (layer) => {
     function enrichAgain(feature) {
       const doc = makeDoc({ [layer]: [feature] })
       enrichPostInterventionDocumentWithUnits(doc, undefined, {
-        baselineLengthByRef: BASELINE_LENGTH_BY_REF
+        baselineLengthById: BASELINE_LENGTH_BY_REF
       })
       return doc[layer][0]
     }

@@ -6,7 +6,7 @@
 
 import { HABITAT_STATUS } from '../../../services/upload/habitat-status.js'
 import { pricedLengthKm } from '../shared/enrich-units-shared.js'
-import { lookupBaselineLinearLength } from './linear-baseline-length-by-ref.js'
+import { lookupBaselineLinearLength } from './linear-baseline-length-by-parent.js'
 import {
   RETENTION_ENHANCED,
   resolveRetentionCategory
@@ -22,7 +22,7 @@ const hasPositiveSize = (feature) =>
 
 /**
  * The baseline watercourses an Enhanced watercourse can be linked to, by
- * featureId, as buildBaselineLinearLengthByRef keys their lengths.
+ * featureId, as buildBaselineLinearLengthById keys their lengths.
  *
  * @param {object[]} baselineWatercourses
  */
