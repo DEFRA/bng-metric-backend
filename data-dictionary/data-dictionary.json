@@ -3593,7 +3593,7 @@
         "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
-      "description": "Baseline condition assessment stripped of list-index prefix."
+      "description": "Baseline condition assessment, as the file gives it, trimmed."
     },
     {
       "path": "postIntervention.habitats[].baseline.conditionScore",
@@ -3737,7 +3737,7 @@
         "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
-      "description": "Proposed condition assessment stripped of list-index prefix."
+      "description": "Proposed condition assessment, as the file gives it, trimmed."
     },
     {
       "path": "postIntervention.habitats[].proposed.conditionScore",
@@ -4189,7 +4189,7 @@
         "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
-      "description": "Baseline condition assessment stripped of list-index prefix."
+      "description": "Baseline condition assessment, as the file gives it, trimmed."
     },
     {
       "path": "postIntervention.trees[].baseline.conditionScore",
@@ -4375,7 +4375,7 @@
         "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
-      "description": "Proposed condition assessment stripped of list-index prefix."
+      "description": "Proposed condition assessment, as the file gives it, trimmed."
     },
     {
       "path": "postIntervention.trees[].proposed.conditionScore",
@@ -4909,7 +4909,7 @@
         "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
-      "description": "Baseline condition assessment stripped of list-index prefix."
+      "description": "Baseline condition assessment, as the file gives it, trimmed."
     },
     {
       "path": "postIntervention.verticalHabitats[].baseline.conditionScore",
@@ -5053,7 +5053,7 @@
         "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
-      "description": "Proposed condition assessment stripped of list-index prefix."
+      "description": "Proposed condition assessment, as the file gives it, trimmed."
     },
     {
       "path": "postIntervention.verticalHabitats[].proposed.conditionScore",
@@ -5464,7 +5464,7 @@
         "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
-      "description": "Baseline condition assessment stripped of list-index prefix."
+      "description": "Baseline condition assessment, as the file gives it, trimmed."
     },
     {
       "path": "postIntervention.hedgerows[].baseline.conditionScore",
@@ -5578,7 +5578,7 @@
         "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
-      "description": "Proposed condition assessment stripped of list-index prefix."
+      "description": "Proposed condition assessment, as the file gives it, trimmed."
     },
     {
       "path": "postIntervention.hedgerows[].proposed.conditionScore",
@@ -6011,7 +6011,7 @@
         "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
-      "description": "Baseline condition assessment stripped of list-index prefix."
+      "description": "Baseline condition assessment, as the file gives it, trimmed."
     },
     {
       "path": "postIntervention.watercourses[].baseline.conditionScore",
@@ -6200,7 +6200,7 @@
         "one of its lists (case and spacing aside)"
       ],
       "openMap": false,
-      "description": "Proposed condition assessment stripped of list-index prefix."
+      "description": "Proposed condition assessment, as the file gives it, trimmed."
     },
     {
       "path": "postIntervention.watercourses[].proposed.conditionScore",

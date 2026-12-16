@@ -202,19 +202,17 @@ describe('What a BNG Service template upload does to its baseline habitats — w
     })
   })
 
-  it('saves a habitat whose years in advance are text, from an older template copy, Incomplete with no advance', async () => {
+  it('refuses years in advance written as text, which an older copy of the template offered', async () => {
     const project = await createProject('Lineage text advance')
     const filePath = path.join(scratch, 'text-advance.gpkg')
     copyFileSync(fixturePath(EVERY_COLUMN), filePath)
     const db = new Database(filePath)
-    let ref
     try {
       const row = db
         .prepare(
-          `SELECT fid, "Habitat Ref" AS ref FROM "${AREA_PI}" WHERE "Retention Category" = 'Created' ORDER BY fid LIMIT 1`
+          `SELECT fid FROM "${AREA_PI}" WHERE "Retention Category" = 'Created' ORDER BY fid LIMIT 1`
         )
         .get()
-      ref = row.ref
       db.prepare(
         `UPDATE "${AREA_PI}" SET "Habitat created in advance/years" = 'Habitat already in target condition', "Delay in starting habitat creation/years" = 'N/A' WHERE fid = ?`
       ).run(row.fid)
@@ -224,14 +222,11 @@ describe('What a BNG Service template upload does to its baseline habitats — w
 
     const res = await uploadCombined(project.id, EVERY_COLUMN, filePath)
 
-    expect(res.result).toEqual({ valid: true, errors: [] })
-    const { habitats } = (await fetchProject(project.id)).postIntervention
-    const created = habitats.find(
-      (f) => f.ref === ref && f.retentionCategory === 'Created'
+    expect(res.result.valid).toBe(false)
+    expect(new Set(res.result.errors.map((e) => e.code))).toEqual(
+      new Set(['VALUE_NOT_ALLOWED'])
     )
-    expect(created.status).toBe(INCOMPLETE)
-    expect(created.proposed.advanceYears).toBeNull()
-    expect(created.proposed.delayYears).toBeNull()
+    expect((await fetchProject(project.id)).postIntervention ?? null).toBeNull()
   })
 
   it('saves the lost habitats a post-intervention edit changes', async () => {

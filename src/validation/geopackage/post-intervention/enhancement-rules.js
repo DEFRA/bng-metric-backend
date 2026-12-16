@@ -130,7 +130,7 @@ function readSide(layerKind, side) {
 
 /**
  * An area habitat side as the area rules read it: the metric's habitat label
- * and the condition with its list prefix stripped. The habitat is null when
+ * and the condition, trimmed. The habitat is null when
  * the rules do not recognise it (BMD-1045).
  *
  * @param {object | undefined} side
@@ -142,7 +142,7 @@ export function readAreaSide(side) {
 
 /**
  * A hedgerow side as the hedgerow rules read it: the metric's hedgerow type
- * and the condition with its list prefix stripped. The habitat is null when
+ * and the condition, trimmed. The habitat is null when
  * the rules do not recognise it (BMD-1046).
  *
  * @param {object | undefined} side
@@ -154,7 +154,7 @@ export function readHedgerowSide(side) {
 
 /**
  * A watercourse side as the watercourse rules read it: the metric's
- * watercourse type and the condition with its list prefix stripped. The
+ * watercourse type and the condition, trimmed. The
  * habitat is null when the rules do not recognise it (BMD-1047).
  *
  * @param {object | undefined} side

@@ -467,8 +467,7 @@ describe('rederivePostInterventionFromBaseline — a BNG Service template upload
         lostHabitats: []
       },
       {
-        baseline: { watercourses: [ditch('Good')] },
-        previousBaseline: { watercourses: [ditch()] }
+        baseline: { watercourses: [ditch('Good')] }
       }
     )
 
@@ -518,8 +517,7 @@ describe('rederivePostInterventionFromBaseline — a BNG Service template upload
     const rederived = rederivePostInterventionFromBaseline(
       { trees: [kept], template: TEMPLATE, lostHabitats: [] },
       {
-        baseline: { trees: [baselineTree('Good')] },
-        previousBaseline: { trees: [baselineTree('Moderate')] }
+        baseline: { trees: [baselineTree('Good')] }
       }
     )
 
@@ -601,8 +599,7 @@ describe('rederivePostInterventionFromBaseline — a BNG Service template upload
           lostHabitats: []
         },
         {
-          baseline: { trees: [baselineTree(parentSetting, 'Good')] },
-          previousBaseline: { trees: [baselineTree('Urban tree', 'Moderate')] }
+          baseline: { trees: [baselineTree(parentSetting, 'Good')] }
         }
       )
 
@@ -674,8 +671,7 @@ describe('rederivePostInterventionFromBaseline — a BNG Service template upload
     const rederived = rederivePostInterventionFromBaseline(
       { trees: [kept], template: TEMPLATE, lostHabitats: [], habitatSizes },
       {
-        baseline: { trees: [parent('Rural tree')] },
-        previousBaseline: { trees: [parent('Urban tree')] }
+        baseline: { trees: [parent('Rural tree')] }
       }
     )
 
@@ -736,8 +732,7 @@ describe('rederivePostInterventionFromBaseline — a BNG Service template upload
     }
 
     const rederived = rederivePostInterventionFromBaseline(stored, {
-      baseline: { watercourses: [{ ...ditch(), type: 'Canals' }] },
-      previousBaseline: { watercourses: [ditch()] }
+      baseline: { watercourses: [{ ...ditch(), type: 'Canals' }] }
     })
 
     expect(rederived.lostHabitats).toEqual([
@@ -774,8 +769,7 @@ describe('rederivePostInterventionFromBaseline — a BNG Service template upload
     expect(edited.watercourses[0].proposed.advanceYears).toBeNull()
 
     const undone = rederivePostInterventionFromBaseline(edited, {
-      baseline: { watercourses: [ditch()] },
-      previousBaseline: { watercourses: [ditch('Good')] }
+      baseline: { watercourses: [ditch()] }
     })
 
     expect(undone.watercourses[0].proposed.advanceYears).toBe(10)
@@ -876,8 +870,7 @@ describe('rederivePostInterventionFromBaseline — a BNG Service template upload
     )
 
     const edited = rederivePostInterventionFromBaseline(priced, {
-      baseline: { watercourses: [ditch('Good')] },
-      previousBaseline: { watercourses: [ditch()] }
+      baseline: { watercourses: [ditch('Good')] }
     })
 
     expect(edited.watercourses[0].status).toBe('Incomplete')
@@ -903,8 +896,7 @@ describe('resyncPostInterventionBaselineSide — a BNG Service template upload, 
     const postIntervention = { template: TEMPLATE, habitats: [child()] }
 
     const changed = resyncPostInterventionBaselineSide(postIntervention, {
-      baseline: { habitats: [parent({ condition: 'Good' })] },
-      previousBaseline: { habitats: [parent()] }
+      baseline: { habitats: [parent({ condition: 'Good' })] }
     })
 
     expect(changed).toBe(1)
@@ -939,8 +931,7 @@ describe('resyncPostInterventionBaselineSide — a BNG Service template upload, 
     const postIntervention = { template: TEMPLATE, habitats: [child()] }
 
     resyncPostInterventionBaselineSide(postIntervention, {
-      baseline: { habitats: [parent({ ref: 'H018 renamed' })] },
-      previousBaseline: { habitats: [parent()] }
+      baseline: { habitats: [parent({ ref: 'H018 renamed' })] }
     })
 
     expect(postIntervention.habitats[0].ref).toBe('H018a')
@@ -1010,8 +1001,7 @@ describe('resyncPostInterventionBaselineSide — a BNG Service template upload, 
     const changed = resyncPostInterventionBaselineSide(
       postIntervention,
       {
-        baseline: { trees: [tree({ condition: 'Good' })] },
-        previousBaseline: { trees: [tree()] }
+        baseline: { trees: [tree({ condition: 'Good' })] }
       },
       logger
     )

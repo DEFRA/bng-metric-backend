@@ -13,9 +13,6 @@ import {
   deriveRetentionCategory
 } from '../../../utilities/enrichment/post-intervention/retention-category.js'
 
-/** GeoPackage literal when advance/delay columns do not apply (Lost features). */
-export const GPKG_NOT_APPLICABLE = 'N/A'
-
 /** Shared null score/multiplier placeholders on baseline and proposed sub-objects. */
 export function emptyHabitatScoreFields() {
   return {
@@ -30,9 +27,6 @@ export function emptyHabitatScoreFields() {
  * @returns {number | null}
  */
 function parseAdvanceDelayFromString(normalized) {
-  if (normalized.toUpperCase() === GPKG_NOT_APPLICABLE) {
-    return null
-  }
   if (normalized === MAX_YEARS_PLUS) {
     return MAX_YEARS
   }
@@ -59,10 +53,10 @@ export function isBlankTiming(rawValue) {
 
 /**
  * Parse "Habitat created in advance/years" / "Delay in starting habitat
- * creation/years" from the GeoPackage. NE template files use the literal
- * "N/A" for Lost linear features (and some Lost area rows) where advance/delay
- * do not apply; those map to null, as does any other text. A missing or blank
- * value gives `blankValue`: null unless the caller names another.
+ * creation/years" from the GeoPackage: a number of years, or "30+". Any other
+ * text maps to null; the text values gate refuses it before a file is read
+ * this far. A missing or blank value gives `blankValue`: null unless the
+ * caller names another.
  *
  * @param {unknown} rawValue
  * @param {number | null} [blankValue]

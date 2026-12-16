@@ -60,7 +60,7 @@ export function invalidEnhancementField(
 export function baselineCommonFields() {
   return {
     condition: listedFileText('condition').description(
-      'Baseline condition assessment stripped of list-index prefix.'
+      'Baseline condition assessment, as the file gives it, trimmed.'
     ),
     conditionScore: Joi.number()
       .allow(null)
@@ -80,7 +80,7 @@ export function proposedCommonFields() {
   return {
     ...baselineCommonFields(),
     condition: listedFileText('condition').description(
-      'Proposed condition assessment stripped of list-index prefix.'
+      'Proposed condition assessment, as the file gives it, trimmed.'
     ),
     advanceYears: Joi.number()
       .allow(null)

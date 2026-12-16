@@ -319,8 +319,7 @@ describe('BMD-1046 Enhanced hedgerow edits', () => {
     const rederived = rederivePostInterventionFromBaseline(
       { hedgerows: [renamed] },
       {
-        baseline: { hedgerows: [editedParent, decoy] },
-        previousBaseline: { hedgerows: [baselineHedgerow] }
+        baseline: { hedgerows: [editedParent, decoy] }
       }
     )
     const expected = calculateEnhancedHedgerowPostIntervention(

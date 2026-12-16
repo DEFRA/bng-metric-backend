@@ -339,8 +339,7 @@ describe('the watercourse enhancement unit loss error', () => {
 
       const editedParent = baselineWatercourse()
       const rederived = rederivePostInterventionFromBaseline(doc, {
-        baseline: { watercourses: [editedParent] },
-        previousBaseline
+        baseline: { watercourses: [editedParent] }
       })
 
       const [edited] = rederived.watercourses

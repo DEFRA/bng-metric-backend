@@ -182,13 +182,9 @@ describe('#cardValues', () => {
     ).toBe('10 years (0.7002822742)')
   })
 
-  test('strips the list prefix a GeoPackage puts on a retention category', () => {
-    // The backend normalises this when choosing which calculation to run but
-    // never writes it back, so the document keeps whatever the upload carried.
-    // The service normalises on display; the report has to do the same or the
-    // two disagree about the same parcel.
+  test('shows the retention category the document stores', () => {
     expect(
-      cardValues({ properties: { retentionCategory: '1. Retained' } })
+      cardValues({ properties: { retentionCategory: 'Retained' } })
         .retentionCategory
     ).toBe('Retained')
   })

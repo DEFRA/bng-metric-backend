@@ -431,7 +431,7 @@ function cardHabitat(properties, hectareDecimals) {
       properties.strategicSignificance,
       properties.strategicSignificanceScore
     ),
-    retentionCategory: normaliseRetentionCategory(properties.retentionCategory),
+    retentionCategory: properties.retentionCategory ?? null,
     area: Number.isFinite(sqm)
       ? `${(sqm / SQ_M_PER_HECTARE).toFixed(hectareDecimals)} ha`
       : null,
@@ -464,22 +464,6 @@ function cardSurvey(properties) {
     status: properties.status ?? null,
     comment: properties.comment ?? null
   }
-}
-
-/**
- * "1. Retained" -> "Retained".
- *
- * The backend normalises the raw GeoPackage value when it decides which engine
- * calculation to run, but never writes the normalised value back, so the
- * project document keeps whatever the upload carried. The service normalises
- * again on display; the report has to do the same, or the report and the screen
- * it was generated from describe the same parcel differently.
- */
-function normaliseRetentionCategory(value) {
-  if (typeof value !== 'string') {
-    return null
-  }
-  return value.trim().replace(/^\d+\.\s*/u, '') || null
 }
 
 /** "Low (2)" where a score is known, "Low" where it is not, null where neither. */

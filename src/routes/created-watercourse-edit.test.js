@@ -217,8 +217,7 @@ test.each([10, '30+'])(
     const restored = rederivePostInterventionFromBaseline(
       renamed.project.postIntervention,
       {
-        baseline: { watercourses: [{ ...templateParent, condition: 'Poor' }] },
-        previousBaseline: project.baseline
+        baseline: { watercourses: [{ ...templateParent, condition: 'Poor' }] }
       }
     ).watercourses[0]
     expect(restored.proposed.advanceYears).toBe(
@@ -242,8 +241,7 @@ test.each([10, '30+'])(
     const stillCleared = rederivePostInterventionFromBaseline(
       cleared.project.postIntervention,
       {
-        baseline: { watercourses: [{ ...templateParent, condition: 'Poor' }] },
-        previousBaseline: project.baseline
+        baseline: { watercourses: [{ ...templateParent, condition: 'Poor' }] }
       }
     ).watercourses[0]
     expect(stillCleared.editedAdvanceYears).toBeNull()
@@ -302,8 +300,7 @@ test.each([2, null, '30+'])(
       {
         baseline: {
           watercourses: [{ ...templateParent, ref: 'Renamed baseline' }]
-        },
-        previousBaseline: project.baseline
+        }
       }
     )
     expect(rederived.watercourses[0].proposed.advanceYears).toBe(expected)
@@ -346,8 +343,7 @@ test.each([10, '30+'])(
     const rederived = rederivePostInterventionFromBaseline(
       renamed.project.postIntervention,
       {
-        baseline: { watercourses: [{ ...templateParent, condition: 'Poor' }] },
-        previousBaseline: project.baseline
+        baseline: { watercourses: [{ ...templateParent, condition: 'Poor' }] }
       }
     )
     expect(rederived.watercourses[0].proposed.advanceYears).toBe(numericAdvance)
