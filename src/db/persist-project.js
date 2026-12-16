@@ -305,16 +305,16 @@ function hasConsistentTemplateFragments({
 const STORED_VALUE_RULES = new Set(['string.maxCharacters', 'string.inList'])
 
 /**
- * Whether a Joi failure is one a stored value can have only because it was
- * saved before the service checked text limits and lists (BMD-1175): a text
- * over its limit, or a listed field's value outside its list.
+ * Whether a Joi failure is one a stored value can have when it was saved
+ * before the service checked it against today's limits and lists (BMD-1175):
+ * a text over its limit, or a listed field's value outside its list.
  */
 const isStoredValueFailure = (detail) => STORED_VALUE_RULES.has(detail.type)
 
 /**
- * The schema failures of a fragment an edit writes, less any that come only
- * from a value saved before BMD-1175. A fragment with any other failure is
- * broken, and is answered with a 500 as assertFragmentValid answers it.
+ * The failures of a fragment an edit writes that a stored value can have
+ * (isStoredValueFailure). A fragment with any other failure is broken, and
+ * is answered with a 500 as assertFragmentValid answers it.
  *
  * @param {import('joi').Schema} schema
  * @param {unknown} value
@@ -335,28 +335,74 @@ function storedValueFailures(schema, value, label) {
 }
 
 /**
- * As assertFragmentValid, for the feature an edit writes. A feature that
- * fails only because a value saved before BMD-1175 is longer than its limit
- * or outside its list is refused with a 422, not a 500: the user can put it
- * right by uploading the file again. The payload names the fields in
- * `fields`, as paths within the feature.
+ * The value at a Joi failure's path within a feature.
  *
- * @param {import('joi').Schema} schema
- * @param {unknown} value
- * @param {string} label
+ * @param {object | null | undefined} feature
+ * @param {Array<string | number>} path
+ * @returns {unknown}
  */
-function assertEditFragmentValid(schema, value, label) {
-  const failures = storedValueFailures(schema, value, label)
+function valueAt(feature, path) {
+  return path.reduce((value, key) => value?.[key], feature)
+}
+
+/**
+ * The stored-value failures an edit brings in itself: those on a field whose
+ * value differs from the one already stored. A field the edit leaves as it
+ * was is not the edit's to refuse, so a value the lists no longer offer, or
+ * one longer than its limit, never blocks a change to another field.
+ *
+ * @param {import('joi').ValidationErrorItem[]} failures
+ * @param {object | null | undefined} stored the feature before the edit
+ * @param {object} edited the feature the edit writes
+ * @returns {import('joi').ValidationErrorItem[]}
+ */
+function changedValueFailures(failures, stored, edited) {
+  return failures.filter(
+    (detail) =>
+      !isDeepStrictEqual(
+        valueAt(stored, detail.path),
+        valueAt(edited, detail.path)
+      )
+  )
+}
+
+/**
+ * Refuse an edit that sets a field to a value longer than its limit or
+ * outside its list, with a 422, not a 500: the page offers no such value, so
+ * only a stale page or a crafted request sends one. The payload names the
+ * fields in `fields`, as paths within the feature.
+ *
+ * @param {import('joi').ValidationErrorItem[]} failures
+ */
+function refuseChangedValues(failures) {
   if (failures.length === 0) {
     return
   }
   const fields = [...new Set(failures.map((detail) => detail.path.join('.')))]
   const refused = Boom.badData(
-    `This habitat holds a value saved before the service checked text lengths and lists (${fields.join(', ')}). Upload the file again, with the value corrected, to update it.`
+    `This edit sets a value the service does not accept (${fields.join(', ')}).`
   )
   refused.output.payload.code = ERROR_CODES.STORED_VALUE_NOT_ALLOWED
   refused.output.payload.fields = fields
   throw refused
+}
+
+/**
+ * A feature as it is stored, before an edit writes over it.
+ *
+ * @param {object} exec drizzle handle or transaction
+ * @param {string} id project id
+ * @param {Array<string | number>} path the feature's path in the project
+ * @returns {Promise<object | null>}
+ */
+async function storedFeatureAt(exec, id, path) {
+  const [row] = await exec
+    .select({
+      feature: sql`${projects.project} #> ${`{${path.join(',')}}`}::text[]`
+    })
+    .from(projects)
+    .where(eq(projects.id, id))
+  return row?.feature ?? null
 }
 
 /**
@@ -418,9 +464,12 @@ function assertDerivedSummariesValid({
 /**
  * Refuse, before anything is written, a feature edit whose fragments do not
  * each pass their own schema, or that writes a subtree its document does not
- * carry.
+ * carry. The feature's own failures on a value longer than its limit or
+ * outside its list are returned, not thrown: whether they are the edit's
+ * depends on the feature as stored (changedValueFailures).
  *
  * @param {object} fragments setProjectFeature's params, less exec, id and actor
+ * @returns {import('joi').ValidationErrorItem[]}
  */
 function assertFeatureEditValid({
   documentKey,
@@ -452,7 +501,7 @@ function assertFeatureEditValid({
       'persist: a post-intervention feature edit must not also replace the post-intervention document without consistent template fragments'
     )
   }
-  assertEditFragmentValid(
+  const featureFailures = storedValueFailures(
     featureSchemaFor(documentKey, layer),
     feature,
     `${documentKey}.${layer}[${index}]`
@@ -477,15 +526,16 @@ function assertFeatureEditValid({
   })
   if (postIntervention) {
     // The document re-derived after a baseline edit carries every other
-    // feature as it was stored. A value saved there before BMD-1175 is not
-    // this edit's to refuse: the edited feature is checked above, and a value
-    // the edit brings into the document comes from that feature.
+    // feature as it was stored. A stored value outside today's limits and
+    // lists is not this edit's to refuse: the edited feature is checked
+    // above, and a value the edit brings into the document comes from it.
     storedValueFailures(
       habitatDataSchemaFor(POST_INTERVENTION_DOCUMENT_KEY),
       postIntervention,
       'project.postIntervention'
     )
   }
+  return featureFailures
 }
 
 /**
@@ -542,7 +592,7 @@ async function setProjectFeature(
     POST_INTERVENTION_DOCUMENT_KEY,
     storedPostIntervention
   )
-  assertFeatureEditValid({
+  const featureFailures = assertFeatureEditValid({
     documentKey,
     layer,
     index,
@@ -554,6 +604,10 @@ async function setProjectFeature(
     habitatSizes,
     postIntervention
   })
+  if (featureFailures.length > 0) {
+    const stored = await storedFeatureAt(exec, id, [documentKey, layer, index])
+    refuseChangedValues(changedValueFailures(featureFailures, stored, feature))
+  }
 
   const withFeature = jsonbSet(
     projects.project,

@@ -73,11 +73,11 @@ export const ERROR_CODES = Object.freeze({
   HABITAT_DEGRADE_NOT_VALID: 'HABITAT_DEGRADE_NOT_VALID',
 
   /**
-   * An edit to a habitat saved before the service checked text limits and
-   * lists (BMD-1175): the habitat, or its post-intervention document, holds a
-   * value longer than its limit or outside its list. The edit is refused, not
-   * saved with the old value cut or cleared; uploading the file again, with
-   * the value corrected, updates it.
+   * An edit that sets a field to a value longer than its limit or outside
+   * its list (BMD-1175). Only a field the edit changes is checked: a stored
+   * value it leaves as it was is kept, even one the lists no longer offer.
+   * The page offers no such value, so only a stale page or a crafted request
+   * meets this; `fields` names the fields, as paths within the feature.
    */
   STORED_VALUE_NOT_ALLOWED: 'STORED_VALUE_NOT_ALLOWED',
 

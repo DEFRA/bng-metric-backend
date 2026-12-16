@@ -1271,8 +1271,8 @@ describe('Created area imported timing preservation', () => {
 })
 
 describe('BMD-1050 Created watercourse saves', () => {
-  // BMD-1175: a value saved before the service checked lists.
-  it('refuses an edit with STORED_VALUE_NOT_ALLOWED, naming the field, and changes nothing', async () => {
+  // A stored value its list no longer offers is not the edit's to refuse.
+  it('saves a rename that leaves a stored value outside its list as it was', async () => {
     const feature = watercourse()
     Object.assign(feature.proposed, { condition: 'Imported condition' })
     const projectId = await seedProject({
@@ -1288,9 +1288,14 @@ describe('BMD-1050 Created watercourse saves', () => {
       headers,
       payload: { ref: 'Renamed' }
     })
-    expect(response.statusCode).toBe(HTTP_UNPROCESSABLE)
-    expect(response.result.code).toBe('STORED_VALUE_NOT_ALLOWED')
-    expect(response.result.message).toMatch(/proposed\.condition/)
+    expect(response.statusCode).toBe(HTTP_OK)
+    const { rows } = await dbClient.query(
+      'SELECT project FROM bng.projects WHERE id = $1',
+      [projectId]
+    )
+    const [saved] = rows[0].project.postIntervention.watercourses
+    expect(saved.ref).toBe('Renamed')
+    expect(saved.proposed.condition).toBe('Imported condition')
   })
 
   it('preserves unsupported imports on rename, then persists deliberate clears and replacements', async () => {
