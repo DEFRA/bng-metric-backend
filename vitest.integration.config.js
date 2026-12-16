@@ -1,5 +1,7 @@
 import { defineConfig } from 'vitest/config'
 
+import { integrationWorkerCount } from './integration-tests/helpers/workers.js'
+
 export default defineConfig({
   test: {
     environment: 'node',
@@ -7,13 +9,15 @@ export default defineConfig({
     testTimeout: 30_000,
     hookTimeout: 60_000,
     pool: 'forks',
-    forks: {
-      singleFork: true
-    },
-    // Tests share Postgres; afterEach TRUNCATE in one file would wipe rows created
-    // by another file mid-flight (and deadlock on overlapping table locks).
-    fileParallelism: false,
+    // Test files run in parallel, one per worker. Each worker has its own copy
+    // of the database (global-setup.js makes them, worker-database.js points a
+    // worker at its copy), so an afterEach TRUNCATE in one file cannot wipe
+    // rows another file is using. INTEGRATION_TEST_WORKERS=1 runs them one at
+    // a time.
+    fileParallelism: true,
+    maxWorkers: integrationWorkerCount(),
     globalSetup: ['./integration-tests/global-setup.js'],
+    setupFiles: ['./integration-tests/worker-database.js'],
     // Vitest sets NODE_ENV=test by default, which means the backend's convict
     // config does NOT default `s3.endpoint` to LocalStack (that branch only
     // fires when NODE_ENV=development). Without these, the validate route's

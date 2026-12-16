@@ -4,16 +4,14 @@ import fs from 'node:fs'
 import path from 'node:path'
 import pg from 'pg'
 import { getDbConfig } from './helpers/db.js'
+import { resetRouteHits } from './helpers/route-hits.js'
+import {
+  integrationWorkerCount,
+  workerDatabaseName
+} from './helpers/workers.js'
 
 const execFileAsync = promisify(execFile)
 const { Client } = pg
-
-const ROUTE_HITS_FILE = path.resolve('coverage/route-hits.json')
-
-function resetRouteHits() {
-  fs.mkdirSync(path.dirname(ROUTE_HITS_FILE), { recursive: true })
-  fs.writeFileSync(ROUTE_HITS_FILE, '[]\n')
-}
 
 async function probePostgres() {
   const cfg = getDbConfig()
@@ -86,8 +84,8 @@ async function applyMigrations() {
 export async function setup() {
   // Wipe any prior run's route hits before workers start collecting fresh ones.
   // Workers run with isolate:true so each test file gets a fresh module graph;
-  // the recorder merges with the on-disk file rather than holding state across
-  // files, which only works if we start from a known-empty file.
+  // the recorder merges with its worker's on-disk file rather than holding
+  // state across files, which only works if we start from an empty directory.
   resetRouteHits()
 
   const cfg = getDbConfig()
@@ -100,17 +98,47 @@ export async function setup() {
     )
   }
 
-  if (process.env.SKIP_MIGRATIONS === '1') {
-    return
+  if (process.env.SKIP_MIGRATIONS !== '1') {
+    try {
+      await applyMigrations()
+    } catch (error) {
+      throw new Error(
+        `Liquibase migrations failed: ${error.message}\n` +
+          'Ensure Docker is running and the cdp-tenant network exists (compose up).\n' +
+          'In CI, set SKIP_MIGRATIONS=1 and apply migrations as a separate workflow step.'
+      )
+    }
   }
 
+  await createWorkerDatabases(cfg)
+}
+
+/**
+ * Copy the migrated database once for each worker. Test files run in parallel,
+ * and each empties the tables after its tests, so each worker needs a database
+ * of its own (worker-database.js points it there). A copy made with TEMPLATE
+ * takes the schema, migrations and extensions with it, so it needs no
+ * migrating; a copy left by an earlier run is dropped first, so every run
+ * starts from the current schema. Needs a role that may create databases,
+ * which the local and CI Postgres `dev` user is.
+ */
+async function createWorkerDatabases(cfg) {
+  const workers = integrationWorkerCount()
+  const client = new Client({ ...cfg, database: 'postgres' })
+  await client.connect()
   try {
-    await applyMigrations()
-  } catch (error) {
-    throw new Error(
-      `Liquibase migrations failed: ${error.message}\n` +
-        'Ensure Docker is running and the cdp-tenant network exists (compose up).\n' +
-        'In CI, set SKIP_MIGRATIONS=1 and apply migrations as a separate workflow step.'
-    )
+    for (let worker = 1; worker <= workers; worker++) {
+      const name = client.escapeIdentifier(
+        workerDatabaseName(cfg.database, worker)
+      )
+      await client.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`)
+      await client.query(
+        `CREATE DATABASE ${name} TEMPLATE ${client.escapeIdentifier(cfg.database)}`
+      )
+    }
+  } finally {
+    await client.end().catch(() => {})
   }
+  const noun = workers === 1 ? 'database' : 'databases'
+  console.log(`Integration tests: ${workers} worker ${noun} ready`)
 }
