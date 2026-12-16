@@ -47,7 +47,7 @@ function parcel(n, overrides = {}) {
   return {
     properties: {
       fid: n,
-      'Parcel Ref': `H00${n}`,
+      'Habitat Ref': `H00${n}`,
       'Baseline Broad Habitat Type': 'Grassland',
       'Baseline Habitat Type': 'Other neutral grassland',
       'Baseline Condition': 'Moderate',
@@ -62,7 +62,7 @@ function hedge(n, metres, overrides = {}) {
   return {
     properties: {
       fid: n,
-      'Parcel Ref': `HG00${n}`,
+      'Habitat Ref': `HG00${n}`,
       'Baseline Hedge Type': 'Native hedgerow',
       'Baseline Condition': 'Good',
       feature_uuid: uuid(100 + n),
@@ -77,7 +77,7 @@ function wall(n, hectares, overrides = {}) {
   return {
     properties: {
       fid: n,
-      'Parcel Ref': `V00${n}`,
+      'Habitat Ref': `V00${n}`,
       'Baseline Broad Habitat Type': 'Urban',
       'Baseline Habitat Type': 'Facade-bound green wall',
       'Baseline Condition': 'Moderate',
@@ -93,7 +93,7 @@ function river(n, metres, overrides = {}) {
   return {
     properties: {
       fid: n,
-      'Parcel Ref': `R00${n}`,
+      'Habitat Ref': `R00${n}`,
       'Baseline River Type': 'Ditches',
       'Baseline Condition': 'Moderate',
       'Baseline Encroachment into Watercourse': 'No Encroachment',
@@ -113,7 +113,7 @@ function tree(n, overrides = {}) {
   return {
     properties: {
       fid: n,
-      'Tree Ref': `T00${n}`,
+      'Habitat Ref': `T00${n}`,
       'Baseline Tree Size': 'Medium',
       'Baseline Rural or Urban Tree': 'Urban tree',
       'Baseline Condition': 'Moderate',
@@ -129,7 +129,7 @@ function treeChild(parent, overrides = {}) {
   return {
     properties: {
       fid: parent.properties.fid,
-      'Tree Ref': parent.properties['Tree Ref'],
+      'Habitat Ref': parent.properties['Habitat Ref'],
       'Retention Category': 'Retained',
       'Proposed Tree Size': parent.properties['Baseline Tree Size'],
       'Proposed Rural or Urban Tree':
@@ -170,7 +170,7 @@ function child(parent, layer, { geometry, ...overrides } = {}) {
   return {
     properties: {
       fid: parent.properties.fid,
-      'Parcel Ref': parent.properties['Parcel Ref'],
+      'Habitat Ref': parent.properties['Habitat Ref'],
       'Retention Category': 'Retained',
       'Proposed Condition': parent.properties['Baseline Condition'],
       ...proposed,
@@ -255,9 +255,9 @@ describe('checkLineageRules', () => {
         { hedgerows: [parent] },
         {
           hedgerows: [
-            child(parent, 'hedgerows', { 'Parcel Ref': 'HG001a' }),
+            child(parent, 'hedgerows', { 'Habitat Ref': 'HG001a' }),
             child(parent, 'hedgerows', {
-              'Parcel Ref': 'HG001b',
+              'Habitat Ref': 'HG001b',
               'Retention Category': 'Created',
               'Proposed Hedge Type': 'Species-rich native hedgerow',
               geometry: line(20)
@@ -301,11 +301,11 @@ describe('checkLineageRules', () => {
           {
             verticalHabitats: [
               child(parent, 'verticalHabitats', {
-                'Parcel Ref': 'V001a',
+                'Habitat Ref': 'V001a',
                 Area: 0.0025
               }),
               child(parent, 'verticalHabitats', {
-                'Parcel Ref': 'V001b',
+                'Habitat Ref': 'V001b',
                 'Retention Category': 'Enhanced',
                 Area: 0.0015
               })
@@ -326,9 +326,9 @@ describe('checkLineageRules', () => {
         { verticalHabitats: [parent] },
         {
           verticalHabitats: [
-            child(parent, 'verticalHabitats', { 'Parcel Ref': 'V001a' }),
+            child(parent, 'verticalHabitats', { 'Habitat Ref': 'V001a' }),
             child(parent, 'verticalHabitats', {
-              'Parcel Ref': 'V001b',
+              'Habitat Ref': 'V001b',
               'Retention Category': 'Created',
               'Proposed Habitat Type': 'Ground based green wall',
               Area: 0.00101
@@ -367,7 +367,7 @@ describe('checkLineageRules', () => {
       // children would be far larger than their parent.
       const piece = (ref, squareMetres) =>
         child(parent, 'verticalHabitats', {
-          'Parcel Ref': ref,
+          'Habitat Ref': ref,
           Area: undefined,
           Shape_Area: squareMetres
         })
@@ -389,7 +389,7 @@ describe('checkLineageRules', () => {
           {
             verticalHabitats: [
               degraded(parent, 'verticalHabitats', {
-                'Parcel Ref': 'V001a',
+                'Habitat Ref': 'V001a',
                 'Proposed Condition': 'Poor'
               })
             ]
@@ -403,7 +403,7 @@ describe('checkLineageRules', () => {
     /** A Newly Planted tree linked to `parent`: planting in its place. */
     const plantedTree = (parent, ref) =>
       treeChild(parent, {
-        'Tree Ref': ref,
+        'Habitat Ref': ref,
         'Retention Category': 'Created',
         Category: 'Newly Planted'
       })
@@ -419,7 +419,7 @@ describe('checkLineageRules', () => {
             {
               trees: [
                 treeChild(parent, {
-                  'Tree Ref': 'T001a',
+                  'Habitat Ref': 'T001a',
                   'Retention Category': retentionCategory,
                   'Proposed Condition':
                     retentionCategory === 'Enhanced' ? 'Good' : 'Moderate'
@@ -444,9 +444,9 @@ describe('checkLineageRules', () => {
         { trees: [parent] },
         {
           trees: [
-            treeChild(parent, { 'Tree Ref': 'T001a' }),
+            treeChild(parent, { 'Habitat Ref': 'T001a' }),
             treeChild(parent, {
-              'Tree Ref': 'T001b',
+              'Habitat Ref': 'T001b',
               'Retention Category': 'Enhanced',
               'Proposed Condition': 'Good'
             }),
@@ -569,7 +569,7 @@ describe('checkLineageRules', () => {
           { trees: [parent] },
           {
             trees: [
-              existingCreated(parent, { 'Tree Ref': 'T001a', ...overrides })
+              existingCreated(parent, { 'Habitat Ref': 'T001a', ...overrides })
             ]
           }
         )
@@ -630,12 +630,12 @@ describe('checkLineageRules', () => {
           {
             trees: [
               treeChild(parent, {
-                'Tree Ref': 'T001a',
+                'Habitat Ref': 'T001a',
                 'Retention Category': retentionCategory,
                 'Proposed Condition':
                   retentionCategory === 'Enhanced' ? 'Good' : 'Moderate'
               }),
-              existingCreated(parent, { 'Tree Ref': 'T001b' }),
+              existingCreated(parent, { 'Habitat Ref': 'T001b' }),
               plantedTree(parent, 'T001c')
             ]
           }
@@ -671,9 +671,9 @@ describe('checkLineageRules', () => {
         { trees: [parent] },
         {
           trees: [
-            existingCreated(parent, { 'Tree Ref': 'T001a' }),
+            existingCreated(parent, { 'Habitat Ref': 'T001a' }),
             existingCreated(parent, {
-              'Tree Ref': 'T001b',
+              'Habitat Ref': 'T001b',
               'Proposed Rural or Urban Tree': 'Rural tree'
             })
           ]
@@ -692,7 +692,7 @@ describe('checkLineageRules', () => {
           { trees: [parent] },
           {
             trees: [
-              existingCreated(parent, { 'Tree Ref': 'T001a' }),
+              existingCreated(parent, { 'Habitat Ref': 'T001a' }),
               plantedTree(parent, 'T001b'),
               plantedTree(parent, 'T001c')
             ]
@@ -708,9 +708,9 @@ describe('checkLineageRules', () => {
         { trees: [parent] },
         {
           trees: [
-            treeChild(parent, { 'Tree Ref': 'T001a' }),
-            treeChild(parent, { 'Tree Ref': 'T001b' }),
-            existingCreated(parent, { 'Tree Ref': 'T001c' })
+            treeChild(parent, { 'Habitat Ref': 'T001a' }),
+            treeChild(parent, { 'Habitat Ref': 'T001b' }),
+            existingCreated(parent, { 'Habitat Ref': 'T001c' })
           ]
         }
       )
@@ -886,7 +886,7 @@ describe('checkLineageRules', () => {
             expect.objectContaining({
               layer,
               table: `${tableStem} Post-Intervention`,
-              parentRef: parent.properties['Parcel Ref']
+              parentRef: parent.properties['Habitat Ref']
             })
           ])
         }
@@ -968,7 +968,7 @@ describe('checkLineageRules', () => {
       const piece = (fid, ref, metres, from = 0) =>
         degraded(parent, 'watercourses', {
           fid,
-          'Parcel Ref': ref,
+          'Habitat Ref': ref,
           'Habitat created in advance/years': '0',
           geometry: line(metres, from)
         })

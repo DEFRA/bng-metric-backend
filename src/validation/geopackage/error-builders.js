@@ -7,8 +7,7 @@ import { shownValue } from './text-limits.js'
 
 /**
  * Render a single offending feature (from `details.sample`) as a short label.
- * Prefers Feature Ref (the layer's per-feature reference column — Parcel Ref
- * or Tree Ref, whichever is set), falls back to the fid,
+ * Prefers Feature Ref (the feature's Habitat Ref), falls back to the fid,
  * then to the layer-relative position.
  *
  * @param {{ idx?: number, fid?: string|null, feature_ref?: string|null }} sample

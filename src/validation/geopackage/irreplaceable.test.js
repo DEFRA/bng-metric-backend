@@ -21,7 +21,7 @@ describe('irreplaceableFromProps', () => {
   })
 
   it('is undefined for a file with no such column, as a legacy file has none', () => {
-    expect(irreplaceableFromProps({ 'Parcel Ref': 'H001' })).toBeUndefined()
+    expect(irreplaceableFromProps({ 'Habitat Ref': 'H001' })).toBeUndefined()
     expect(irreplaceableFromProps(undefined)).toBeUndefined()
   })
 })

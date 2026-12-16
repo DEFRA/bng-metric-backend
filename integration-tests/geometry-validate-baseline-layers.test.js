@@ -411,8 +411,8 @@ describe('baseline geometry validation — habitat parcel errors', () => {
       makeLayers({
         redline: [poly(SQUARE)],
         areas: [
-          poly(SQUARE_MINUS_CORNER, { fid: '1', 'Parcel Ref': 'PR-BIG' }),
-          poly(TOO_SMALL_PARCEL, { fid: '2', 'Parcel Ref': 'PR-SLIVER' })
+          poly(SQUARE_MINUS_CORNER, { fid: '1', 'Habitat Ref': 'PR-BIG' }),
+          poly(TOO_SMALL_PARCEL, { fid: '2', 'Habitat Ref': 'PR-SLIVER' })
         ]
       }),
       'AREA_PARCELS_TOO_SMALL'
@@ -458,7 +458,7 @@ describe('baseline geometry validation — habitat parcel errors', () => {
     const err = await runAndGetError(
       makeLayers({
         redline: [poly(SQUARE)],
-        areas: [poly(BIG, { fid: '1', 'Parcel Ref': 'PR-X' })]
+        areas: [poly(BIG, { fid: '1', 'Habitat Ref': 'PR-X' })]
       }),
       'SLIVERS_OUTSIDE_REDLINE'
     )
@@ -637,8 +637,8 @@ describe('baseline geometry validation — details payload (Path B)', () => {
       makeLayers({
         redline: [poly(SQUARE)],
         areas: [
-          poly(SQUARE_OFFSET, { fid: '1', 'Parcel Ref': 'PR-A' }),
-          poly(SQUARE_OFFSET, { fid: '2', 'Parcel Ref': 'PR-B' })
+          poly(SQUARE_OFFSET, { fid: '1', 'Habitat Ref': 'PR-A' }),
+          poly(SQUARE_OFFSET, { fid: '2', 'Habitat Ref': 'PR-B' })
         ]
       }),
       'AREA_PARCELS_OUTSIDE_REDLINE'
@@ -661,8 +661,8 @@ describe('baseline geometry validation — details payload (Path B)', () => {
       makeLayers({
         redline: [poly(BIG)],
         areas: [
-          poly(SQUARE, { fid: '1', 'Parcel Ref': 'PR-A' }),
-          poly(SQUARE_OFFSET, { fid: '2', 'Parcel Ref': 'PR-B' })
+          poly(SQUARE, { fid: '1', 'Habitat Ref': 'PR-A' }),
+          poly(SQUARE_OFFSET, { fid: '2', 'Habitat Ref': 'PR-B' })
         ]
       }),
       'PARCEL_OVERLAPS'
@@ -914,9 +914,13 @@ describe('baseline geometry validation — watercourse tolerance outside the red
       makeLayers({
         ...baseValidLayers,
         watercourses: [
-          line(alongsideAt(4), { fid: '1', 'Parcel Ref': 'R001', ...CANALS }),
-          line(alongsideAt(10), { fid: '2', 'Parcel Ref': 'R002', ...DITCHES }),
-          line(crossingTo(-10), { fid: '3', 'Parcel Ref': 'R003', ...CULVERT })
+          line(alongsideAt(4), { fid: '1', 'Habitat Ref': 'R001', ...CANALS }),
+          line(alongsideAt(10), {
+            fid: '2',
+            'Habitat Ref': 'R002',
+            ...DITCHES
+          }),
+          line(crossingTo(-10), { fid: '3', 'Habitat Ref': 'R003', ...CULVERT })
         ]
       }),
       'WATERCOURSES_OUTSIDE_REDLINE'

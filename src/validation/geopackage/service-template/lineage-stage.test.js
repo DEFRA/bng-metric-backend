@@ -22,7 +22,7 @@ const postInterventionLayers = {
     {
       properties: {
         fid: 1,
-        'Parcel Ref': 'H001',
+        'Habitat Ref': 'H001',
         'Retention Category': 'Retained',
         parent_uuid: UNKNOWN_UUID
       }

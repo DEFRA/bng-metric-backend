@@ -7,7 +7,7 @@ import { refuseInvalidInterventions } from './refuse-invalid-interventions.js'
 function row(ref, retention, extra = {}) {
   return {
     properties: {
-      'Parcel Ref': ref,
+      'Habitat Ref': ref,
       'Retention Category': retention,
       ...extra
     }
@@ -15,7 +15,7 @@ function row(ref, retention, extra = {}) {
 }
 
 function tree(ref, retention) {
-  return { properties: { 'Tree Ref': ref, 'Retention Category': retention } }
+  return { properties: { 'Habitat Ref': ref, 'Retention Category': retention } }
 }
 
 describe('refuseInvalidInterventions', () => {

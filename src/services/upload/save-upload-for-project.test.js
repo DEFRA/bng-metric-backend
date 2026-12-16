@@ -346,7 +346,7 @@ describe('saveUploadForProject', () => {
     function row(ref, retention, baselineType) {
       return {
         properties: {
-          'Parcel Ref': ref,
+          'Habitat Ref': ref,
           'Retention Category': retention,
           'Baseline Habitat Type': baselineType
         }
@@ -532,7 +532,7 @@ describe('saveUploadForProject', () => {
   describe('a BNG Service template file at the combined endpoint', () => {
     const TEMPLATE = { name: 'bng-service', version: '1.0' }
     const area = (ref, properties = {}) => ({
-      properties: { 'Parcel Ref': ref, ...properties }
+      properties: { 'Habitat Ref': ref, ...properties }
     })
     const POST_INTERVENTION_LAYERS = {
       ...STUB_LAYERS,
@@ -577,7 +577,7 @@ describe('saveUploadForProject', () => {
       expect(result).toBeNull()
       const [baselineLayers] = extractHabitatData.mock.calls[0]
       expect(
-        baselineLayers.areas.map((f) => f.properties['Parcel Ref'])
+        baselineLayers.areas.map((f) => f.properties['Habitat Ref'])
       ).toEqual(['H1', 'H2'])
       expect(extractPostIntervention).toHaveBeenCalledWith(
         POST_INTERVENTION_LAYERS,

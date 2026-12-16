@@ -93,7 +93,7 @@ describe('extractPostIntervention — top-level shape', () => {
 
   it('extracts the first redline feature into document and geometries', () => {
     const out = extractPostIntervention({
-      redline: [feature({ 'Parcel Ref': 'RL1', fid: 1 })],
+      redline: [feature({ 'Habitat Ref': 'RL1', fid: 1 })],
       areas: [],
       hedgerows: [],
       watercourses: []
@@ -804,7 +804,7 @@ describe('extractPostIntervention — individual tree nested structure', () => {
       watercourses: [],
       trees: [
         treeFeature({
-          'Tree Ref': 'T1',
+          'Habitat Ref': 'T1',
           'Baseline Tree Size': 'Small',
           'Baseline Tree Type': 'Native',
           'Baseline Rural or Urban Tree': 'Urban tree',
@@ -858,7 +858,7 @@ describe('extractPostIntervention — individual tree nested structure', () => {
       watercourses: [],
       trees: [
         treeFeature({
-          'Tree Ref': 'T1',
+          'Habitat Ref': 'T1',
           'Retention Category': 'Retained',
           'Baseline Tree Size': 'Small',
           'Baseline Rural or Urban Tree': 'Urban tree',
@@ -896,7 +896,7 @@ describe('extractPostIntervention — individual tree nested structure', () => {
       watercourses: [],
       trees: [
         treeFeature({
-          'Tree Ref': 'T1',
+          'Habitat Ref': 'T1',
           'Proposed Tree Size': 'Medium',
           'Proposed Rural or Urban Tree': 'Rural tree',
           'Proposed Condition': 'Moderate'
@@ -915,7 +915,7 @@ describe('extractPostIntervention — individual tree nested structure', () => {
       watercourses: [],
       trees: [
         treeFeature({
-          'Tree Ref': 'T1',
+          'Habitat Ref': 'T1',
           'Proposed Tree Size': 'Medium',
           'Proposed Condition': 'Moderate'
         })
@@ -933,7 +933,7 @@ describe('extractPostIntervention — individual tree nested structure', () => {
       watercourses: [],
       trees: [
         treeFeature({
-          'Tree Ref': 'T1',
+          'Habitat Ref': 'T1',
           'Retention Category': 'Created',
           'Habitat Created/Enhanced in advance/years': 2
         })
@@ -956,7 +956,7 @@ describe('extractPostIntervention — individual tree nested structure', () => {
       watercourses: [],
       trees: [
         treeFeature({
-          'Tree Ref': 'T005',
+          'Habitat Ref': 'T005',
           'Retention Category': 'Created',
           'Proposed Tree Size': 'Large',
           'Proposed Condition': 'Fairly Poor',
@@ -986,7 +986,7 @@ describe('extractPostIntervention — individual tree nested structure', () => {
       watercourses: [],
       trees: [
         treeFeature({
-          'Tree Ref': 'T1',
+          'Habitat Ref': 'T1',
           'Retention Category': 'Enhanced',
           'Delay in starting habitat creation/enhancement in years': 3
         })
@@ -1016,13 +1016,13 @@ describe('extractPostIntervention — individual tree nested structure', () => {
         watercourses: [],
         trees: [
           treeFeature({
-            'Tree Ref': 'T-urban',
+            'Habitat Ref': 'T-urban',
             'Proposed Tree Size': 'Medium',
             'Proposed Rural or Urban Tree': 'Urban tree',
             'Proposed Condition': 'Moderate'
           }),
           treeFeature({
-            'Tree Ref': 'T-rural',
+            'Habitat Ref': 'T-rural',
             'Proposed Tree Size': 'Small',
             'Proposed Rural or Urban Tree': 'Rural tree',
             'Proposed Condition': 'Moderate'
@@ -1054,7 +1054,7 @@ describe('extractPostIntervention — individual tree nested structure', () => {
         watercourses: [],
         trees: [
           treeFeature({
-            'Tree Ref': 'T1',
+            'Habitat Ref': 'T1',
             'Retention Category': 'Retained',
             'Baseline Tree Size': 'Large',
             'Baseline Rural or Urban Tree': 'Rural tree',
@@ -1087,8 +1087,8 @@ describe('extractPostIntervention — individual tree nested structure', () => {
   })
 })
 
-describe('extractPostIntervention — Parcel Ref clean-up (BMD-1058)', () => {
-  it('trims the Parcel Ref on habitats, hedgerows and watercourses', () => {
+describe('extractPostIntervention — Habitat Ref clean-up (BMD-1058)', () => {
+  it('trims the Habitat Ref on habitats, hedgerows and watercourses', () => {
     // A ref over 99 characters is refused by the format gate (BMD-1175).
     const long = `${'P'.repeat(99)}  `
     const out = extractPostIntervention({
@@ -1121,7 +1121,7 @@ describe('extractPostIntervention — baseline strategic significance (BMD-1086)
       watercourses: [
         feature({ [PARCEL_REF]: 'W1', ...significance }, SAMPLE_LINESTRING)
       ],
-      trees: [treeFeature({ 'Tree Ref': 'T1', ...significance })],
+      trees: [treeFeature({ 'Habitat Ref': 'T1', ...significance })],
       verticalHabitats: [
         feature({ [PARCEL_REF]: 'V1', ...significance }, SAMPLE_LINESTRING)
       ]

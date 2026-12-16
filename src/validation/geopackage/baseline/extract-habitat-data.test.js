@@ -7,7 +7,7 @@ const UUID_REGEX =
 
 const BNG_SRID = 27700
 const WGS84_SRID = 4326
-const PARCEL_REF = 'Parcel Ref'
+const PARCEL_REF = 'Habitat Ref'
 const HABITAT_TYPE = 'Baseline Habitat Type'
 const HEDGEROW_TYPE = 'Baseline Hedge Type'
 const RIVER_TYPE = 'Baseline River Type'
@@ -150,7 +150,7 @@ describe('extractHabitatData — individual trees', () => {
       watercourses: [],
       trees: [
         treeFeature({
-          'Tree Ref': 'T001',
+          'Habitat Ref': 'T001',
           'Baseline Tree Size': 'Medium',
           'Baseline Tree Type': 'Street tree',
           'Baseline Condition': 'Good',
@@ -183,7 +183,7 @@ describe('extractHabitatData — individual trees', () => {
       watercourses: [],
       trees: [
         treeFeature({
-          'Tree Ref': 'T002',
+          'Habitat Ref': 'T002',
           'Baseline Tree Size': 'Enormous',
           'Baseline Rural or Urban Tree': 'Rural',
           'Baseline Condition': 'Moderate'
@@ -204,7 +204,7 @@ describe('extractHabitatData — individual trees', () => {
       hedgerows: [],
       watercourses: [],
       trees: [
-        treeFeature({ 'Tree Ref': 'T003', 'Baseline Tree Size': 'Small' })
+        treeFeature({ 'Habitat Ref': 'T003', 'Baseline Tree Size': 'Small' })
       ]
     })
 
@@ -1125,8 +1125,8 @@ describe('extractHabitatData — post-intervention reads Proposed columns (varia
   })
 })
 
-describe('extractHabitatData — Parcel Ref clean-up (BMD-1058)', () => {
-  it('trims the Parcel Ref on area, hedgerow and watercourse habitats, but not on trees', () => {
+describe('extractHabitatData — Habitat Ref clean-up (BMD-1058)', () => {
+  it('trims the Habitat Ref on area, hedgerow and watercourse habitats, but not on trees', () => {
     // A ref over 99 characters is refused by the format gate (BMD-1175), so
     // the longest one that reaches here is kept whole.
     const long = 'L'.repeat(99)
@@ -1137,7 +1137,7 @@ describe('extractHabitatData — Parcel Ref clean-up (BMD-1058)', () => {
       watercourses: [feature({ [PARCEL_REF]: '\tR001' }, SAMPLE_LINESTRING)],
       trees: [
         feature(
-          { 'Tree Ref': '  T001  ' },
+          { 'Habitat Ref': '  T001  ' },
           { type: 'Point', coordinates: [0, 0] }
         )
       ]
@@ -1264,7 +1264,9 @@ describe('extractHabitatData — baseline strategic significance (BMD-1086)', ()
         watercourses: [
           feature({ [PARCEL_REF]: 'W1', ...significance }, SAMPLE_LINESTRING)
         ],
-        trees: [feature({ 'Tree Ref': 'T1', ...significance }, SAMPLE_POINT)],
+        trees: [
+          feature({ 'Habitat Ref': 'T1', ...significance }, SAMPLE_POINT)
+        ],
         verticalHabitats: [
           feature({ [PARCEL_REF]: 'V1', ...significance }, SAMPLE_LINESTRING)
         ]

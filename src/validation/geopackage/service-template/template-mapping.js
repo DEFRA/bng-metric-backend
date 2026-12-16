@@ -16,10 +16,8 @@ import {
  * How the service reads version 1.0 of the BNG Service template: which table
  * holds each of the pipeline's logical layers, and what each column becomes.
  *
- * The pipeline after the reader was written for the legacy template, and reads
- * features by the legacy column names. Most of the template's columns already
- * have those names; Habitat Ref is the one renamed. A column the service does
- * not use is dropped, so it never reaches the stored document: distinctiveness
+ * The pipeline reads each column the service uses under the template's own
+ * name. A column the service does not use is dropped, so it never reaches the stored document: distinctiveness
  * is derived from the habitat type, and sizes are measured from the geometry,
  * bar a vertical area habitat's: its Area is the area the surveyor
  * estimated on site, in hectares, which a line cannot give.
@@ -27,9 +25,7 @@ import {
  * status (irreplaceable.js).
  * The Red Line Boundary is read for its geometry alone.
  *
- * Individual trees are read under the legacy Urban Trees layer's names, which
- * the template keeps for every tree column but Habitat Ref. Each point is one
- * tree: the template has no Count, and one in a file is not read, so a tree's
+ * Each Individual Trees point is one tree: the template has no Count, and one in a file is not read, so a tree's
  * size is the tree helper's area for its size class.
  */
 
@@ -46,14 +42,8 @@ export const PRIMARY_KEY = 'fid'
  */
 export const READ_AS_GEOMETRY = 'geometry'
 
-/** The legacy pipeline's name for a habitat's reference. */
-const PARCEL_REF = 'Parcel Ref'
-
 /** A habitat's or tree's irreplaceable status, read as `irreplaceable`. */
 const IRREPLACEABLE_HABITAT = 'Irreplaceable Habitat'
-
-/** The legacy pipeline's name for a tree's reference. */
-const TREE_REF = 'Tree Ref'
 
 /** A column the service does not read. */
 const DROPPED = null
@@ -69,7 +59,7 @@ const LINEAGE_COLUMNS = kept(PARENT_REF, FEATURE_UUID, PARENT_UUID, PARENT_GEOM)
 
 /** Every habitat layer: identity, lineage and the columns the story ignores. */
 const COMMON_COLUMNS = [
-  [HABITAT_REF, PARCEL_REF],
+  ...kept(HABITAT_REF),
   ...LINEAGE_COLUMNS,
   ...kept(
     'Baseline Condition',
@@ -134,7 +124,7 @@ const LAYER_COLUMNS = {
     ...dropped('Length', 'Baseline Length')
   ],
   trees: [
-    [HABITAT_REF, TREE_REF],
+    ...kept(HABITAT_REF),
     ...LINEAGE_COLUMNS,
     ...kept(
       'Baseline Tree Size',

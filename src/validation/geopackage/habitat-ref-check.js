@@ -24,8 +24,8 @@ export function isHabitatRefTooLong(ref) {
 }
 
 /**
- * The layers whose references these rules cover: every layer that uses the
- * Parcel Ref column. Trees use Tree Ref and are not covered (BMD-1058).
+ * The layers whose Habitat Refs these rules cover: every habitat layer but
+ * trees, which are not covered (BMD-1058).
  */
 export const HABITAT_REF_LAYERS = Object.freeze([
   'areas',
@@ -80,7 +80,7 @@ function hasInvalidCharacters(ref) {
 }
 
 /**
- * Check every habitat's Parcel Ref on the area, vertical area, hedgerow and
+ * Check every habitat's Habitat Ref on the area, vertical area, hedgerow and
  * watercourse layers (BMD-1058):
  *
  * - every habitat must have one: a missing or blank reference is

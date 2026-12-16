@@ -129,7 +129,7 @@ describe('validateGeoPackageLayersGeos — habitat parcel errors', () => {
     const error = await errorFor(
       layers({
         redline: [polygon(square())],
-        areas: [polygon(SELF_INTERSECTING, { fid: 1, 'Parcel Ref': 'H001' })]
+        areas: [polygon(SELF_INTERSECTING, { fid: 1, 'Habitat Ref': 'H001' })]
       }),
       ERROR_CODES.AREA_PARCELS_INVALID_GEOMETRY
     )
@@ -147,8 +147,8 @@ describe('validateGeoPackageLayersGeos — habitat parcel errors', () => {
       layers({
         redline: [polygon(square())],
         areas: [
-          polygon(square(), { fid: 1, 'Parcel Ref': 'A' }),
-          polygon(square(X0 + HALF, Y0 + HALF), { fid: 2, 'Parcel Ref': 'B' })
+          polygon(square(), { fid: 1, 'Habitat Ref': 'A' }),
+          polygon(square(X0 + HALF, Y0 + HALF), { fid: 2, 'Habitat Ref': 'B' })
         ]
       }),
       ERROR_CODES.PARCEL_OVERLAPS
@@ -217,10 +217,10 @@ describe('validateGeoPackageLayersGeos — habitat parcel errors', () => {
       layers({
         redline: [polygon(square())],
         areas: [
-          polygon(square(X0, Y0, EDGE), { fid: 1, 'Parcel Ref': 'OUTER' }),
+          polygon(square(X0, Y0, EDGE), { fid: 1, 'Habitat Ref': 'OUTER' }),
           polygon(square(X0 + 10, Y0 + 10, 20), {
             fid: 2,
-            'Parcel Ref': 'INNER'
+            'Habitat Ref': 'INNER'
           })
         ]
       }),
@@ -254,7 +254,7 @@ describe('validateGeoPackageLayersGeos — habitat parcel errors', () => {
           polygon(square(), { fid: 1 }),
           polygon(square(X0 + 10, Y0 + 10, 0.9), {
             fid: 2,
-            'Parcel Ref': 'H002'
+            'Habitat Ref': 'H002'
           })
         ]
       }),
@@ -284,7 +284,7 @@ describe('validateGeoPackageLayersGeos — habitat parcel errors', () => {
       layers({
         redline: [polygon(square(X0, Y0, EDGE))],
         areas: [
-          polygon(square(X0, Y0, EDGE * 2), { fid: 1, 'Parcel Ref': 'H001' })
+          polygon(square(X0, Y0, EDGE * 2), { fid: 1, 'Habitat Ref': 'H001' })
         ]
       }),
       ERROR_CODES.AREA_PARCELS_OUTSIDE_REDLINE
@@ -448,7 +448,7 @@ describe('validateGeoPackageLayersGeos — non-area layers outside the redline',
               [X0 + 200, Y0],
               [X0 + 230, Y0]
             ],
-            { fid: 1, 'Parcel Ref': 'V002' }
+            { fid: 1, 'Habitat Ref': 'V002' }
           )
         ]
       },
@@ -477,16 +477,16 @@ describe('validateGeoPackageLayersGeos — non-area layers outside the redline',
     expect(
       await codesFor({
         ...inside,
-        trees: [point([X0 + 200, Y0 + 200], { fid: 1, 'Tree Ref': 'T002' })]
+        trees: [point([X0 + 200, Y0 + 200], { fid: 1, 'Habitat Ref': 'T002' })]
       })
     ).toContain(ERROR_CODES.TREES_OUTSIDE_REDLINE)
   })
 
-  it('names the offending tree by its Tree Ref', async () => {
+  it('names the offending tree by its Habitat Ref', async () => {
     const error = await errorFor(
       {
         ...inside,
-        trees: [point([X0 + 200, Y0 + 200], { 'Tree Ref': 'T002' })]
+        trees: [point([X0 + 200, Y0 + 200], { 'Habitat Ref': 'T002' })]
       },
       ERROR_CODES.TREES_OUTSIDE_REDLINE
     )
@@ -1097,17 +1097,17 @@ describe('validateGeoPackageLayersGeos — watercourse tolerance outside the red
         watercourses: [
           line(alongsideAt(DITCH_M), {
             fid: 1,
-            'Parcel Ref': 'R001',
+            'Habitat Ref': 'R001',
             ...CANALS
           }),
           line(alongsideAt(CANAL_M), {
             fid: 2,
-            'Parcel Ref': 'R002',
+            'Habitat Ref': 'R002',
             ...DITCHES
           }),
           line(crossingTo(DITCH_M), {
             fid: 3,
-            'Parcel Ref': 'R003',
+            'Habitat Ref': 'R003',
             ...DITCHES
           })
         ]

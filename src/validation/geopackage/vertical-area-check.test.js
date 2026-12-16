@@ -67,7 +67,7 @@ describe('checkVerticalHabitatAreas', () => {
   it('reads the Area only, never Shape_Area, which is in square metres', () => {
     const error = checkVerticalHabitatAreas({
       verticalHabitats: [
-        vertical(undefined, { 'Parcel Ref': 'V001', Shape_Area: 400 })
+        vertical(undefined, { 'Habitat Ref': 'V001', Shape_Area: 400 })
       ]
     })
 
@@ -78,8 +78,8 @@ describe('checkVerticalHabitatAreas', () => {
   it('returns null when every vertical area habitat has an area above 0', () => {
     const layers = {
       verticalHabitats: [
-        vertical(0.004, { 'Parcel Ref': 'V001' }),
-        vertical('0.00125', { 'Parcel Ref': 'V002' })
+        vertical(0.004, { 'Habitat Ref': 'V001' }),
+        vertical('0.00125', { 'Habitat Ref': 'V002' })
       ]
     }
     expect(checkVerticalHabitatAreas(layers)).toBeNull()
@@ -94,10 +94,10 @@ describe('checkVerticalHabitatAreas', () => {
     const layers = {
       layerTables: { verticalHabitats: TABLE },
       verticalHabitats: [
-        vertical(0.004, { 'Parcel Ref': 'V001' }),
-        vertical(null, { 'Parcel Ref': 'V002' }),
-        vertical(0, { 'Parcel Ref': 'V003' }),
-        vertical(-12, { 'Parcel Ref': 'V004' }),
+        vertical(0.004, { 'Habitat Ref': 'V001' }),
+        vertical(null, { 'Habitat Ref': 'V002' }),
+        vertical(0, { 'Habitat Ref': 'V003' }),
+        vertical(-12, { 'Habitat Ref': 'V004' }),
         vertical('lots', { fid: 9 })
       ]
     }
@@ -123,7 +123,7 @@ describe('checkVerticalHabitatAreas', () => {
   it('caps the sample and says how many more there are', () => {
     const layers = {
       verticalHabitats: Array.from({ length: 52 }, (_, index) =>
-        vertical(-1, { 'Parcel Ref': `V${index}` })
+        vertical(-1, { 'Habitat Ref': `V${index}` })
       )
     }
 

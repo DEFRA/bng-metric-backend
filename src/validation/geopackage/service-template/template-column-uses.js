@@ -214,7 +214,7 @@ const HABITAT_USES = {
   'Habitat Ref': used([VALIDATION, DISPLAY], {
     baseline: ['ref'],
     postIntervention: ['ref'],
-    note: `Read as the pipeline’s Parcel Ref. ${HABITAT_REF_NOTE}`
+    note: HABITAT_REF_NOTE
   }),
   ...LINEAGE_USES,
   ...CONDITION_AND_SIGNIFICANCE,
@@ -348,7 +348,7 @@ export const TEMPLATE_COLUMN_USES_1_0 = Object.freeze({
     'Habitat Ref': used([VALIDATION, DISPLAY], {
       baseline: ['ref'],
       postIntervention: ['ref'],
-      note: `Read as the pipeline’s Tree Ref. ${HABITAT_REF_NOTE}`
+      note: HABITAT_REF_NOTE
     }),
     ...LINEAGE_USES,
     ...CONDITION_AND_SIGNIFICANCE,

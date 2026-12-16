@@ -23,9 +23,8 @@ export const TREE_ADVANCE_DELAY_KEYS = {
 }
 
 export const PROP_KEYS = {
-  // A habitat's reference: the template's Habitat Ref, read by this name
-  // (template-mapping.js).
-  parcelRef: ['Parcel Ref'],
+  // A habitat's reference.
+  parcelRef: ['Habitat Ref'],
   habitatType: ['Baseline Habitat Type'],
   broadHabitat: ['Baseline Broad Habitat Type'],
   hedgerowType: ['Baseline Hedge Type'],
@@ -42,10 +41,9 @@ export const PROP_KEYS = {
   comment: ['Comment'],
   // Watercourses only.
   enhancementType: ['Enhancement Type'],
-  // Individual trees. `ref` is the template's Habitat Ref, read by this
-  // name; condition, strategic significance and retention reuse the shared
-  // keys above.
-  treeRef: ['Tree Ref'],
+  // Individual trees. A tree's reference is its Habitat Ref too; condition,
+  // strategic significance and retention reuse the shared keys above.
+  treeRef: ['Habitat Ref'],
   treeSize: ['Baseline Tree Size'],
   treeType: ['Baseline Tree Type'],
   ruralOrUrbanTree: ['Baseline Rural or Urban Tree'],

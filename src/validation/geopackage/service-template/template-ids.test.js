@@ -17,7 +17,7 @@ describe.each([
   })
 
   it('gives nothing to spread for a file with no such column, as a legacy file has none', () => {
-    expect(field({ 'Parcel Ref': 'H001' })).toEqual({})
+    expect(field({ 'Habitat Ref': 'H001' })).toEqual({})
     expect(field(undefined)).toEqual({})
   })
 })

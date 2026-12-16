@@ -12,7 +12,7 @@ describe('pickProp', () => {
   })
 
   it('returns the value for an exact-case match', () => {
-    expect(pickProp({ 'Parcel Ref': 'H1' }, PROP_KEYS.parcelRef)).toBe('H1')
+    expect(pickProp({ 'Habitat Ref': 'H1' }, PROP_KEYS.parcelRef)).toBe('H1')
   })
 
   it('returns null when no candidate key is present', () => {
@@ -20,8 +20,8 @@ describe('pickProp', () => {
   })
 
   it('returns the value via case-insensitive fallback', () => {
-    // 'PARCEL REF' does not match any exact candidate but normalises to 'parcel ref'
-    expect(pickProp({ 'PARCEL REF': 'P9' }, PROP_KEYS.parcelRef)).toBe('P9')
+    // 'HABITAT REF' does not match any exact candidate but normalises to 'habitat ref'
+    expect(pickProp({ 'HABITAT REF': 'P9' }, PROP_KEYS.parcelRef)).toBe('P9')
   })
 
   it('skips null values and continues to the next candidate', () => {

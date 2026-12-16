@@ -90,7 +90,7 @@ function stageFields({ layer, stage, column, readAs, columnUse, sources }) {
     columnUse[stage === STAGE_BASELINE ? 'baseline' : 'postIntervention']
   const fields = named.map((field) => `${feature}.${field}`)
   // A column the reader reads is kept, under the template's own name, in the
-  // feature's `properties` (stored-properties.js).
+  // feature's `properties`.
   if (readAs !== null) {
     fields.push(`${feature}.${PROPERTIES}["${column}"]`)
   }

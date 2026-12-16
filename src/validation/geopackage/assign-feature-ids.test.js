@@ -16,7 +16,7 @@ const STORED_RED_LINE_ID = '33333333-3333-4333-8333-333333333333'
 
 const areaFeature = (parcelRef) => ({
   nativeGeometry: { type: 'Polygon' },
-  properties: { 'Parcel Ref': parcelRef }
+  properties: { 'Habitat Ref': parcelRef }
 })
 
 describe('assignFeatureIds', () => {
@@ -154,7 +154,7 @@ describe('assignFeatureIds', () => {
       const featureIdByRef = new Map([
         [refLookupKey('hedgerows', 'DUP'), STORED_ID]
       ])
-      const hedge = (ref) => ({ properties: { 'Parcel Ref': ref } })
+      const hedge = (ref) => ({ properties: { 'Habitat Ref': ref } })
 
       const result = assignFeatureIds(
         { hedgerows: [hedge('DUP'), hedge('DUP')] },
@@ -168,13 +168,13 @@ describe('assignFeatureIds', () => {
       )
     })
 
-    it('reads the tree ref from the Tree Ref column', () => {
+    it('reads the tree ref from the Habitat Ref column', () => {
       const featureIdByRef = new Map([
         [refLookupKey('trees', 'TR-1'), STORED_ID]
       ])
 
       const result = assignFeatureIds(
-        { trees: [{ properties: { 'Tree Ref': 'TR-1' } }] },
+        { trees: [{ properties: { 'Habitat Ref': 'TR-1' } }] },
         featureIdByRef
       )
 
@@ -244,7 +244,7 @@ describe('assignFeatureIds — a BNG Service template feature’s own uuid', () 
   const STORED_ID_2 = '22222222-2222-4222-8222-222222222222'
 
   const templateFeature = (parcelRef, featureUuid) => ({
-    properties: { 'Parcel Ref': parcelRef, feature_uuid: featureUuid }
+    properties: { 'Habitat Ref': parcelRef, feature_uuid: featureUuid }
   })
   const storedFor = (...entries) =>
     new Map(entries.map(([uuid, id]) => [featureUuidLookupKey(uuid), id]))
@@ -322,7 +322,7 @@ describe('assignFeatureIds — a BNG Service template feature’s own uuid', () 
       {
         areas: [
           templateFeature('H1', FILE_UUID),
-          { properties: { 'Parcel Ref': 'H2' } }
+          { properties: { 'Habitat Ref': 'H2' } }
         ]
       },
       stored

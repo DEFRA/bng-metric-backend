@@ -9,7 +9,6 @@
 import { PROP_KEYS, pickProp } from './properties.js'
 import { summarizeTreeSizes } from './tree-sizes.js'
 import { verticalAreaSquareMetres } from './vertical-area-check.js'
-import { storeTemplateColumnNames } from './service-template/stored-properties.js'
 
 /**
  * Map parsed GeoPackage features into parallel document and geometry arrays.
@@ -250,9 +249,7 @@ export function buildExtractResult(meta, parts, habitatSizesSummary) {
     habitatSizes: habitatSizesSummary
   }
   return {
-    // A template file's rows were read by the legacy names; the document
-    // stores them under the template's.
-    document: storeTemplateColumnNames(document),
+    document,
     geometries: {
       redLine: redLine.geometryRow,
       habitats: habitats.geometries,

@@ -82,7 +82,7 @@ function dropDownChoice() {
  * through a single endpoint and the backend dispatches by feature type.
  */
 export const featureEditPayload = Joi.object({
-  // The habitat's Parcel Ref (BMD-1061). Optional: a save that leaves it out
+  // The habitat's Habitat Ref (BMD-1061). Optional: a save that leaves it out
   // keeps the stored ref. When sent it follows the import rules (BMD-1058,
   // BMD-1175): blank or whitespace-only is refused, so is text that is not
   // valid UTF-8, and so is a ref over 99 characters.

@@ -42,8 +42,8 @@ import { irreplaceableField } from '../irreplaceable.js'
 import { parentUuidField } from '../service-template/template-ids.js'
 
 /**
- * The ref is the Parcel Ref as stored: trimmed and truncated
- * (cleanHabitatRef). Trees read their own Tree Ref instead.
+ * The ref is the Habitat Ref as stored: trimmed and truncated
+ * (cleanHabitatRef), trees' included.
  *
  * @param {object} feature
  * @returns {{ featureId: string, props: object, ref: string | null }}

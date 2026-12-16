@@ -212,7 +212,7 @@ describe('BNG Service template, every column of every habitat table — with the
             )
           } else {
             // Kept under the template's own name, even when the pipeline
-            // reads it under another, as Habitat Ref is read as Parcel Ref.
+            // reads it under another, as Habitat Ref is read as Habitat Ref.
             expect(
               properties[column],
               `${table(stage)} fid ${row.fid}: ${column}`
