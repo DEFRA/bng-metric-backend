@@ -7,11 +7,15 @@ import { getDbConfig } from './helpers/db.js'
 import { resetRouteHits } from './helpers/route-hits.js'
 import {
   integrationWorkerCount,
+  templateDatabaseName,
   workerDatabaseName
 } from './helpers/workers.js'
 
 const execFileAsync = promisify(execFile)
 const { Client } = pg
+
+// Postgres refuses to copy a database while another session is connected to it.
+const SOURCE_DATABASE_IN_USE = '55006'
 
 async function probePostgres() {
   const cfg = getDbConfig()
@@ -24,8 +28,9 @@ async function probePostgres() {
   }
 }
 
-async function applyMigrations() {
+async function applyMigrations(database) {
   let cmd, args
+  let env = process.env
 
   if (process.platform === 'win32') {
     // On Windows, run the Docker Liquibase container directly rather than
@@ -65,14 +70,16 @@ async function applyMigrations() {
       `${driverJarMount}:/liquibase/lib/postgresql-${postgresJdbcVersion}.jar:ro`,
       'liquibase/liquibase',
       '-c',
-      'liquibase --changelog-file=changelog/db.changelog.xml --url=jdbc:postgresql://postgres:5432/bng_metric_backend --username=dev --password=dev update'
+      `liquibase --changelog-file=changelog/db.changelog.xml --url=jdbc:postgresql://postgres:5432/${database} --username=dev --password=dev update`
     ]
   } else {
     cmd = 'npm'
     args = ['run', 'db:update']
+    env = { ...process.env, LIQUIBASE_DATABASE: database }
   }
 
   const { stdout, stderr } = await execFileAsync(cmd, args, {
+    env,
     maxBuffer: 32 * 1024 * 1024
   })
   if (process.env.DEBUG_INTEGRATION) {
@@ -98,23 +105,70 @@ export async function setup() {
     )
   }
 
-  if (process.env.SKIP_MIGRATIONS !== '1') {
-    try {
-      await applyMigrations()
-    } catch (error) {
-      throw new Error(
-        `Liquibase migrations failed: ${error.message}\n` +
-          'Ensure Docker is running and the cdp-tenant network exists (compose up).\n' +
-          'In CI, set SKIP_MIGRATIONS=1 and apply migrations as a separate workflow step.'
-      )
-    }
-  }
-
-  await createWorkerDatabases(cfg)
+  const source = await prepareSourceDatabase(cfg)
+  await createWorkerDatabases(cfg, source)
 }
 
 /**
- * Copy the migrated database once for each worker. Test files run in parallel,
+ * The migrated database the worker databases are copied from. Postgres copies
+ * a database only while no other session is connected to it, so locally the
+ * tests migrate a template database of their own, which nothing else opens:
+ * a running `npm run dev` or a psql session on DB_DATABASE does not stop them.
+ * It is kept between runs, so Liquibase applies only new changesets.
+ *
+ * With SKIP_MIGRATIONS=1 (CI), the caller has migrated DB_DATABASE itself and
+ * nothing else is connected to it, so the copies are made from it.
+ * @returns {Promise<string>}
+ */
+async function prepareSourceDatabase(cfg) {
+  if (process.env.SKIP_MIGRATIONS === '1') {
+    return cfg.database
+  }
+  const template = templateDatabaseName(cfg.database)
+  await ensureDatabase(cfg, template)
+  try {
+    await applyMigrations(template)
+  } catch (error) {
+    throw new Error(
+      `Liquibase migrations failed: ${error.message}\n` +
+        'Ensure Docker is running and the cdp-tenant network exists (compose up).\n' +
+        'In CI, set SKIP_MIGRATIONS=1 and apply migrations as a separate workflow step.'
+    )
+  }
+  return template
+}
+
+/**
+ * Create the database if it is missing, with PostGIS, which the schema needs
+ * and the changelog does not create (the Postgres image adds it only to the
+ * database it was started with).
+ */
+async function ensureDatabase(cfg, name) {
+  const admin = new Client({ ...cfg, database: 'postgres' })
+  await admin.connect()
+  try {
+    const { rowCount } = await admin.query(
+      'SELECT 1 FROM pg_database WHERE datname = $1',
+      [name]
+    )
+    if (rowCount === 0) {
+      await admin.query(`CREATE DATABASE ${admin.escapeIdentifier(name)}`)
+    }
+  } finally {
+    await admin.end().catch(() => {})
+  }
+
+  const client = new Client({ ...cfg, database: name })
+  await client.connect()
+  try {
+    await client.query('CREATE EXTENSION IF NOT EXISTS postgis')
+  } finally {
+    await client.end().catch(() => {})
+  }
+}
+
+/**
+ * Copy the source database once for each worker. Test files run in parallel,
  * and each empties the tables after its tests, so each worker needs a database
  * of its own (worker-database.js points it there). A copy made with TEMPLATE
  * takes the schema, migrations and extensions with it, so it needs no
@@ -122,23 +176,43 @@ export async function setup() {
  * starts from the current schema. Needs a role that may create databases,
  * which the local and CI Postgres `dev` user is.
  */
-async function createWorkerDatabases(cfg) {
+async function createWorkerDatabases(cfg, source) {
   const workers = integrationWorkerCount()
   const client = new Client({ ...cfg, database: 'postgres' })
   await client.connect()
   try {
     for (let worker = 1; worker <= workers; worker++) {
-      const name = client.escapeIdentifier(
-        workerDatabaseName(cfg.database, worker)
-      )
-      await client.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`)
-      await client.query(
-        `CREATE DATABASE ${name} TEMPLATE ${client.escapeIdentifier(cfg.database)}`
+      await copyDatabase(
+        client,
+        workerDatabaseName(cfg.database, worker),
+        source
       )
     }
   } finally {
     await client.end().catch(() => {})
   }
   const noun = workers === 1 ? 'database' : 'databases'
-  console.log(`Integration tests: ${workers} worker ${noun} ready`)
+  console.log(
+    `Integration tests: ${workers} worker ${noun} ready, copied from ${source}`
+  )
+}
+
+async function copyDatabase(client, name, source) {
+  const target = client.escapeIdentifier(name)
+  await client.query(`DROP DATABASE IF EXISTS ${target} WITH (FORCE)`)
+  try {
+    await client.query(
+      `CREATE DATABASE ${target} TEMPLATE ${client.escapeIdentifier(source)}`
+    )
+  } catch (error) {
+    if (error.code !== SOURCE_DATABASE_IN_USE) {
+      throw error
+    }
+    throw new Error(
+      `Could not copy ${source} for the integration test workers: another ` +
+        'session is connected to it, and Postgres copies a database only ' +
+        `while nothing else is. Close any connection to ${source} (a psql, ` +
+        'pgAdmin or DBeaver session, or a running server) and run again.'
+    )
+  }
 }

@@ -24,7 +24,7 @@ This brings up the full stack on the `cdp-tenant` Docker network:
 | `caddy`             | 4001 | not used by tests directly        |
 | `cdp-defra-id-stub` | 3200 | not used by tests directly        |
 
-The integration suite's global setup applies Liquibase migrations automatically (`npm run db:update`) — you don't have to run them by hand.
+The integration suite's global setup applies Liquibase migrations automatically (`npm run db:update`) to a database of its own, `bng_metric_backend_it_template` — you don't have to run them by hand. The tests never write to `bng_metric_backend`, the database `npm run dev` uses, so a run leaves your local data alone, and it doesn't migrate it either: run `npm run db:update` for that.
 
 You don't need `npm run dev` to be running. The tests boot Hapi in-process via `server.inject` and don't bind a port.
 
@@ -131,7 +131,8 @@ GeoPackage fixtures live in `integration-tests/fixtures/`. They are committed co
   globalSetup (integration-tests/global-setup.js)
        │  1. empty coverage/route-hits/ (Layer 2 reset)
        │  2. probe Postgres on DB_HOST:DB_PORT
-       │  3. npm run db:update  (Liquibase via Docker, idempotent)
+       │  3. npm run db:update against <DB_DATABASE>_it_template
+       │     (Liquibase via Docker, idempotent; skipped in CI)
        │  4. copy the migrated database once per worker
        │     (<DB_DATABASE>_it_1 … _it_N, CREATE DATABASE … TEMPLATE)
        ▼
@@ -238,7 +239,10 @@ Test files run in parallel: as many at once as the machine has CPUs, up to 12. O
 
 Files used to run one at a time, because they shared one database and each empties its tables after its tests (`truncateTestData`): two files at once would wipe each other's rows and deadlock on table locks. Now each worker has a database of its own:
 
-1. After migrations, `global-setup.js` copies the migrated database once per worker, as `<DB_DATABASE>_it_1` to `_it_<N>`, with `CREATE DATABASE … TEMPLATE`. A copy brings the schema and extensions with it and takes well under a second. Copies left by an earlier run are dropped and made again, so each run starts from the current schema. The copies stay after the run, so you can look at what a failed test left behind.
+1. `global-setup.js` migrates a template database, `<DB_DATABASE>_it_template`, creating it with PostGIS if it is missing, and then copies it once per worker, as `<DB_DATABASE>_it_1` to `_it_<N>`, with `CREATE DATABASE … TEMPLATE`. A copy brings the schema and extensions with it and takes well under a second. Copies left by an earlier run are dropped and made again, so each run starts from the current schema. The copies stay after the run, so you can look at what a failed test left behind. The template is kept, so the next run's Liquibase applies only new changesets; drop it to start from nothing.
+
+   Postgres copies a database only while no other session is connected to it. That is why the copies come from a template of the tests' own rather than from `DB_DATABASE`: a running `npm run dev`, or a psql session on `bng_metric_backend`, would otherwise stop the run. In CI (`SKIP_MIGRATIONS=1`) the workflow has already migrated `DB_DATABASE` and nothing else connects to it, so the copies are made from it.
+
 2. `worker-database.js`, a setup file, runs in each worker before its test file loads and sets `DB_DATABASE` to that worker's copy (Vitest numbers workers in `VITEST_POOL_ID`). `src/config.js` and `helpers/db.js` both read `DB_DATABASE`, so the server under test and the assertion client use the same copy.
 
 Making the copies needs a role that may create databases. The `dev` user in the local and CI Postgres is a superuser, so it can.
@@ -248,6 +252,8 @@ To run the files one at a time, as before (to rule out an interaction between fi
 ```sh
 INTEGRATION_TEST_WORKERS=1 npm run test:integration
 ```
+
+Set the number of workers with `INTEGRATION_TEST_WORKERS`, not Vitest's `--maxWorkers` flag: global setup makes a database for each of `INTEGRATION_TEST_WORKERS` workers, and a worker beyond that would have none. `worker-database.js` stops such a worker with a message saying so.
 
 Things in the stack that are still shared between workers (the S3 buckets, Redis, cdp-uploader) are safe to share: every upload has its own id, and no test lists a whole bucket.
 
@@ -273,7 +279,7 @@ The integration suite runs on every PR via the `backend-integration-tests` job i
 6. Runs `npm run test:integration:full` — coverage plus the route gate.
 7. Uploads `coverage/` as a build artifact.
 
-`SKIP_MIGRATIONS=1` tells `global-setup.js` to skip its own `npm run db:update` step (which would otherwise try to start a Liquibase Docker container on the `cdp-tenant` network — fine locally, doesn't apply in CI). When `SKIP_MIGRATIONS` is set, the suite still runs the Postgres readiness probe.
+`SKIP_MIGRATIONS=1` tells `global-setup.js` to skip its own `npm run db:update` step and to copy the worker databases from `DB_DATABASE`, which the workflow has migrated, instead of from its own template (which would otherwise try to start a Liquibase Docker container on the `cdp-tenant` network — fine locally, doesn't apply in CI). When `SKIP_MIGRATIONS` is set, the suite still runs the Postgres readiness probe.
 
 ### Branch protection
 
@@ -289,6 +295,8 @@ The harness-level `scripts/test.mjs` (in `bng-metric-harness`) invokes `npm test
 
 - **"Postgres not reachable"** — `docker compose up -d` first. Check `docker compose ps` for the postgres service status.
 - **"Liquibase migrations failed"** — confirm the `cdp-tenant` Docker network exists (`docker network ls | grep cdp-tenant`); compose creates it. Re-run `npm run db:update` standalone to see Liquibase's output.
+- **"Could not copy … for the integration test workers: another session is connected to it"** — Postgres copies a database only while nothing else is connected to it. Locally the source is `bng_metric_backend_it_template`, which only the tests open, so look for a psql, pgAdmin or DBeaver session on it. With `SKIP_MIGRATIONS=1` the source is `DB_DATABASE`: stop anything connected to it, such as a running `npm run dev`.
+- **"Integration test worker … has no database"** — the run was started with more workers than global setup made databases for, usually through `--maxWorkers`. Use `INTEGRATION_TEST_WORKERS` instead.
 - **"cdp-uploader not reachable at http://localhost:7337"** — `docker compose up -d cdp-uploader` (it may not have started if you ran an older `docker compose up` that predates its addition to `compose.yml`).
 - **"LocalStack is missing the cdp-uploader buckets"** — run `bash compose/start-localstack.sh`. The init script creates buckets, SQS queues, and bucket-notification wiring; LocalStack only runs it once on fresh state, so a stale `./localstack/` directory can leave the wiring missing.
 - **Upload tests stuck at status `initiated`** — symptom of the bucket-notification wiring being missing; same fix as above.
@@ -296,4 +304,4 @@ The harness-level `scripts/test.mjs` (in `bng-metric-harness`) invokes `npm test
 - **"Route hits file not found"** — only happens if you run `test:integration:routes` without first running `test:integration:coverage`. Use `test:integration:full` to run both in order.
 - **Adding a route fails the push** — you also need to add `"METHOD /path"` to `integration-tests/route-manifest.json` and write at least one test that hits it. See [Adding a new endpoint](#adding-a-new-endpoint).
 - **Test hangs** — the postgres plugin verifies connectivity at register time and will hang if credentials are wrong. Check the env vars above against what `compose.yml` sets.
-- **Stale data** — most tests now use `truncateTestData` in `afterEach`. If a previous run failed before that ran and left rows behind, the next run's first `afterEach` will clean it. To clean manually, note that `bng.audit_log` is append-only — its guard triggers reject `TRUNCATE` — so suspend the guard for the session first: `psql -h localhost -U dev bng_metric_backend -c "SET session_replication_role='replica'; TRUNCATE bng.audit_log, bng.projects RESTART IDENTITY CASCADE;"` (needs the superuser the local Postgres runs as). See [Audit Log Immutability](DATABASE.md#audit-log-immutability).
+- **Stale data** — most tests now use `truncateTestData` in `afterEach`. If a previous run failed before that ran and left rows behind, the next run's first `afterEach` will clean it. Each worker has its own database (`bng_metric_backend_it_<n>`), and the next run drops and remakes them all, so there is rarely a reason to clean one by hand. To clean one manually, note that `bng.audit_log` is append-only — its guard triggers reject `TRUNCATE` — so suspend the guard for the session first: `psql -h localhost -U dev bng_metric_backend_it_1 -c "SET session_replication_role='replica'; TRUNCATE bng.audit_log, bng.projects RESTART IDENTITY CASCADE;"` (needs the superuser the local Postgres runs as). See [Audit Log Immutability](DATABASE.md#audit-log-immutability).

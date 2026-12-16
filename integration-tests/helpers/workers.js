@@ -29,4 +29,15 @@ function workerDatabaseName(baseDatabase, poolId) {
   return `${baseDatabase}_it_${poolId}`
 }
 
-export { integrationWorkerCount, workerDatabaseName }
+/**
+ * The database the tests migrate and copy the worker databases from. It is not
+ * DB_DATABASE itself: Postgres copies a database only while nothing else is
+ * connected to it, and a developer's running server or psql session would be.
+ * @param {string} baseDatabase
+ * @returns {string}
+ */
+function templateDatabaseName(baseDatabase) {
+  return `${baseDatabase}_it_template`
+}
+
+export { integrationWorkerCount, templateDatabaseName, workerDatabaseName }
