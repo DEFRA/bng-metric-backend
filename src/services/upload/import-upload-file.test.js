@@ -649,33 +649,51 @@ describe('importUploadFile, a BNG Service template file’s individual trees', (
     IMPORT_TIMEOUT_MS
   )
 
-  it(
-    'prices an Enhanced tree at its baseline size, in the setting its file gives it (BMD-1243)',
-    async () => {
-      // The file proposes T006, a Small Rural tree, as a Very large Urban
-      // tree: a kept tree's growth is not recorded, but the Metric lets an
-      // enhanced tree switch between Rural tree and Urban tree.
+  /**
+   * SQL that puts T006, a Small Rural baseline tree in Moderate condition, in
+   * `baselineSetting` (in the baseline table and in its post-intervention
+   * row's Baseline columns), and proposes it in `proposedSetting`.
+   */
+  const settingsSql = (baselineSetting, proposedSetting) =>
+    `UPDATE "${BASELINE_TREES}" SET "Baseline Rural or Urban Tree" = '${baselineSetting}' WHERE "Habitat Ref" = 'T006';
+     UPDATE "${PI_TREES}" SET "Baseline Rural or Urban Tree" = '${baselineSetting}',
+       "Proposed Rural or Urban Tree" = '${proposedSetting}' WHERE "Habitat Ref" = 'T006';`
+
+  const SWITCHES = [
+    ['Rural tree', 'Urban tree'],
+    ['Urban tree', 'Rural tree']
+  ]
+
+  it.each(SWITCHES)(
+    'prices an Enhanced tree at its baseline size, in the setting its file gives it: baseline %s, Enhanced %s (BMD-1243 AC4)',
+    async (baselineSetting, proposedSetting) => {
+      // The file proposes T006, a Small tree, as a Very large tree in the
+      // other setting: a kept tree's growth is not recorded, but the Metric
+      // lets an enhanced tree switch between Rural tree and Urban tree.
       const { baseline, postIntervention } = await importSite(
-        'enhanced',
-        `UPDATE "${PI_TREES}" SET "Proposed Tree Size" = 'Very large', "Proposed Rural or Urban Tree" = 'Urban tree' WHERE "Habitat Ref" = 'T006';`
+        `enhanced-${proposedSetting.replaceAll(' ', '-')}`,
+        `${settingsSql(baselineSetting, proposedSetting)}
+         UPDATE "${PI_TREES}" SET "Proposed Tree Size" = 'Very large' WHERE "Habitat Ref" = 'T006';`
       )
 
       const t006 = byRef(postIntervention.trees, 'T006')
       expect(t006).toMatchObject({
         status: 'Complete',
         sizeSquareMetres: 41,
-        baseline: { treeSize: 'Small', type: 'Rural tree' },
+        baseline: { treeSize: 'Small', type: baselineSetting },
         proposed: {
           treeSize: 'Small',
-          type: 'Urban tree',
-          ruralOrUrban: 'Urban tree',
+          type: proposedSetting,
+          ruralOrUrban: proposedSetting,
           condition: 'Good'
         }
       })
+      // An enhancement from Moderate to Good of one Small tree, alike in
+      // either setting (the Metric's figures for urban and rural trees match).
       expect(t006.units).toBeGreaterThan(0)
       // The baseline tree keeps its own setting.
       expect(byRef(baseline.trees, 'T006')).toMatchObject({
-        type: 'Rural tree',
+        type: baselineSetting,
         treeSize: 'Small'
       })
       // The document's tree sizes count it as it is kept, not as proposed.
@@ -714,6 +732,28 @@ describe('importUploadFile, a BNG Service template file’s individual trees', (
         invalidEnhancement: 'tree-better-condition',
         units: null,
         proposed: { condition: null, treeSize: 'Small' }
+      })
+    },
+    IMPORT_TIMEOUT_MS
+  )
+
+  it.each(SWITCHES)(
+    'still nulls the condition of an Enhanced tree switched from %s to %s whose condition is not better, keeping its setting (BMD-1243 AC4)',
+    async (baselineSetting, proposedSetting) => {
+      // T006 is in Moderate condition at baseline.
+      const { postIntervention } = await importSite(
+        `enhanced-not-better-${proposedSetting.replaceAll(' ', '-')}`,
+        `${settingsSql(baselineSetting, proposedSetting)}
+         UPDATE "${PI_TREES}" SET "Proposed Condition" = 'Moderate' WHERE "Habitat Ref" = 'T006';`
+      )
+
+      const t006 = byRef(postIntervention.trees, 'T006')
+      expect(t006).toMatchObject({
+        status: 'Incomplete',
+        invalidEnhancement: 'tree-better-condition',
+        units: null,
+        baseline: { type: baselineSetting },
+        proposed: { condition: null, treeSize: 'Small', type: proposedSetting }
       })
     },
     IMPORT_TIMEOUT_MS
