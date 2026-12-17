@@ -1,9 +1,10 @@
 // Shared aggregation for post-intervention trading-rules enrichers.
 //
-// Both modules sum already-computed units by the habitat type a feature
+// The three modules sum already-computed units by the habitat type a feature
 // delivers into, then hand the totals to a bng-library calculator. A type the
-// reference data does not know is warned and left out, so the two modules
-// cannot drift on what an unknown habitat does to a total.
+// reference data does not know is warned and left out, and an Incomplete
+// feature counts where it has a habitat type (BMD-1263), so the modules cannot
+// drift on what such a feature does to a total.
 
 import {
   RETENTION_RETAINED,
@@ -11,6 +12,8 @@ import {
 } from './retention-category.js'
 import { HABITAT_STATUS } from '../../../services/upload/habitat-status.js'
 import { shownValue } from '../../../validation/geopackage/text-limits.js'
+
+const NO_UNITS = 0
 
 /**
  * The side of a post-intervention feature whose habitat its units are
@@ -62,11 +65,41 @@ function describeType(rawType) {
 }
 
 /**
- * Add a feature's units to the running total for its type. Incomplete rows and
- * non-finite units are skipped with no warning: an Incomplete Created area
- * edit stores zero units (BMD-1048 AC11), but it delivers no habitat. A type
- * the reference data rejects is warned and skipped, so an Incomplete or
- * unrecognised row never enters the totals.
+ * @param {unknown} rawType
+ * @returns {boolean} whether the feature has no habitat type selected
+ */
+function hasNoTypeSelected(rawType) {
+  return rawType == null || (typeof rawType === 'string' && !rawType.trim())
+}
+
+/**
+ * The units a feature adds to its type's total, or null when it adds none.
+ *
+ * An Incomplete feature counts with the units saved against it, and with 0
+ * when none were saved (BMD-1263): its habitat type is still listed, so the
+ * trading summary shows its distinctiveness group. Until BMD-1263 an
+ * Incomplete feature was left out. A Complete feature whose units are not a
+ * finite number has nothing to add.
+ *
+ * @param {object} feature
+ * @returns {number | null}
+ */
+function unitsToAdd(feature) {
+  const units = feature?.units
+  if (typeof units === 'number' && Number.isFinite(units)) {
+    return units
+  }
+  return feature?.status === HABITAT_STATUS.INCOMPLETE ? NO_UNITS : null
+}
+
+/**
+ * Add a feature's units to the running total for its type. Complete and
+ * Incomplete features both count, as `unitsToAdd` describes.
+ *
+ * A feature with no habitat type selected is skipped with no warning: it
+ * cannot be put in a distinctiveness group, so the trading summary ignores it
+ * (BMD-1263 AC4). A type the reference data rejects is warned and skipped, so
+ * an unrecognised row never enters the totals.
  *
  * @param {Record<string, number>} unitsByType mutated
  * @param {object} feature
@@ -83,16 +116,18 @@ function addFeatureUnits(
   logger,
   logPrefix
 ) {
-  const units = feature?.units
-  if (
-    feature?.status === HABITAT_STATUS.INCOMPLETE ||
-    typeof units !== 'number' ||
-    !Number.isFinite(units)
-  ) {
+  const units = unitsToAdd(feature)
+  if (units === null) {
     return
   }
   const type = resolved?.type
   if (!isKnownType(type)) {
+    if (
+      feature?.status === HABITAT_STATUS.INCOMPLETE &&
+      hasNoTypeSelected(resolved?.raw)
+    ) {
+      return
+    }
     const featureId = feature?.featureId ?? 'unknown'
     const described = describeType(resolved?.raw)
     logger.warn(

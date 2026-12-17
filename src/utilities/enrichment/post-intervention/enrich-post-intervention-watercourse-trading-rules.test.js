@@ -188,3 +188,194 @@ describe('enrichPostInterventionWatercourseTradingRules', () => {
     expect(doc.tradingRules.watercourses).toBeDefined()
   })
 })
+
+// BMD-1263. The watercourses trading summary shows a distinctiveness group
+// only where these figures list a watercourse type of it, so what is listed
+// here decides what a customer sees. An Incomplete watercourse with a habitat
+// type is listed like a Complete one, with the units saved against it; one
+// with no habitat type cannot be put in a group, and is ignored.
+describe('enrichPostInterventionWatercourseTradingRules — Incomplete watercourses (BMD-1263)', () => {
+  const INCOMPLETE = 'Incomplete'
+
+  it('lists a type whose only watercourse is Incomplete, with its saved units (AC1)', () => {
+    const doc = {
+      watercourses: [
+        {
+          ...piWatercourse({
+            retentionCategory: 'Created',
+            proposedType: 'Ditches',
+            units: 0.52
+          }),
+          status: INCOMPLETE
+        }
+      ]
+    }
+
+    enrichPostInterventionWatercourseTradingRules(doc, [])
+
+    expect(doc.tradingRules.watercourses.habitats).toEqual([
+      expect.objectContaining({
+        habitatType: 'Ditches',
+        distinctiveness: 'Medium',
+        netUnitChange: 0.52
+      })
+    ])
+  })
+
+  it('lists an Incomplete watercourse with no saved units at 0 (AC1)', () => {
+    const doc = {
+      watercourses: [
+        {
+          ...piWatercourse({
+            retentionCategory: 'Created',
+            proposedType: 'Culvert',
+            units: null
+          }),
+          status: INCOMPLETE
+        }
+      ]
+    }
+
+    enrichPostInterventionWatercourseTradingRules(doc, [])
+
+    expect(doc.tradingRules.watercourses.habitats).toEqual([
+      expect.objectContaining({
+        habitatType: 'Culvert',
+        distinctiveness: 'Low',
+        netUnitChange: 0
+      })
+    ])
+  })
+
+  it('adds Complete and Incomplete watercourses of one type together, on both sides (AC2)', () => {
+    const doc = {
+      watercourses: [
+        piWatercourse({
+          retentionCategory: 'Retained',
+          baselineType: 'Ditches',
+          units: 4
+        }),
+        {
+          ...piWatercourse({
+            retentionCategory: 'Created',
+            proposedType: 'Ditches',
+            units: 1.5
+          }),
+          status: INCOMPLETE
+        }
+      ]
+    }
+    const baseline = [
+      baselineWatercourse('Ditches', 4),
+      { ...baselineWatercourse('Ditches', 2), status: INCOMPLETE }
+    ]
+
+    enrichPostInterventionWatercourseTradingRules(doc, baseline)
+
+    const { habitats, medium } = doc.tradingRules.watercourses
+    expect(habitats).toEqual([
+      expect.objectContaining({
+        habitatType: 'Ditches',
+        // Delivered 4 + 1.5, against a baseline of 4 + 2.
+        netUnitChange: -0.5
+      })
+    ])
+    expect(medium.deficit).toBe(-0.5)
+  })
+
+  it.each([
+    ['null', null],
+    ['an empty string', ''],
+    ['spaces', '  ']
+  ])(
+    'ignores an Incomplete watercourse whose habitat type is %s, with no warning (AC4)',
+    (_, proposedType) => {
+      const logger = { warn: vi.fn() }
+      const doc = {
+        watercourses: [
+          {
+            ...piWatercourse({
+              retentionCategory: 'Created',
+              proposedType,
+              units: 3
+            }),
+            status: INCOMPLETE
+          }
+        ]
+      }
+
+      enrichPostInterventionWatercourseTradingRules(doc, [], logger)
+
+      expect(doc.tradingRules.watercourses.habitats).toEqual([])
+      expect(logger.warn).not.toHaveBeenCalled()
+    }
+  )
+
+  it('lists a group on its Complete watercourse alone when another type has none selected (AC4)', () => {
+    const doc = {
+      watercourses: [
+        piWatercourse({
+          retentionCategory: 'Created',
+          proposedType: 'Culvert',
+          units: 1
+        }),
+        {
+          ...piWatercourse({ retentionCategory: 'Created', units: null }),
+          status: INCOMPLETE
+        }
+      ]
+    }
+
+    enrichPostInterventionWatercourseTradingRules(doc, [])
+
+    expect(
+      doc.tradingRules.watercourses.habitats.map(
+        ({ habitatType }) => habitatType
+      )
+    ).toEqual(['Culvert'])
+  })
+
+  it('still leaves out a Complete watercourse whose units are not a number', () => {
+    const doc = {
+      watercourses: [
+        piWatercourse({
+          retentionCategory: 'Created',
+          proposedType: 'Ditches',
+          units: null
+        })
+      ]
+    }
+
+    enrichPostInterventionWatercourseTradingRules(doc, [])
+
+    expect(doc.tradingRules.watercourses.habitats).toEqual([])
+  })
+
+  // A type that is selected but not in the reference data is a data fault,
+  // not an unfinished row, so it is warned about whatever the row's status.
+  it('leaves out an Incomplete watercourse whose type is not in the reference data, with a warning', () => {
+    const logger = { warn: vi.fn() }
+    const doc = {
+      watercourses: [
+        {
+          ...piWatercourse({
+            retentionCategory: 'Created',
+            proposedType: 'Moat',
+            units: 0
+          }),
+          status: INCOMPLETE
+        }
+      ]
+    }
+
+    enrichPostInterventionWatercourseTradingRules(doc, [], logger)
+
+    expect(doc.tradingRules.watercourses.habitats).toEqual([])
+    expect(logger.warn).toHaveBeenCalledTimes(1)
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "habitat type 'Moat' is not in the reference data"
+      )
+    )
+  })
+})

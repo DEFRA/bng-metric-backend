@@ -182,37 +182,60 @@ describe('BMD-1048 Created area edits', () => {
     expect(result.unitsTotals.habitatsTotal).toBe(4)
   })
 
+  function updateBesideAnother(cleared) {
+    const other = {
+      ...feature,
+      featureId: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+      units: 4,
+      proposed: { ...feature.proposed, type: 'Other neutral grassland' }
+    }
+    const logger = { warn: vi.fn() }
+    const result = applyFeatureUpdate(
+      { postIntervention: { habitats: [feature, other] } },
+      {
+        featureId,
+        edits: { ...edits, ...cleared },
+        documentKey: 'postIntervention',
+        expectedType: 'habitat',
+        logger
+      }
+    )
+    return { result, other, logger }
+  }
+
   test.each([
     { broadType: null, habitatType: null, condition: null },
-    { habitatType: null, condition: null },
-    { condition: null },
-    { strategicSignificance: null }
+    { habitatType: null, condition: null }
   ])(
-    'an Incomplete edit (%o) stores zero units without entering trading rules or logging',
+    'an Incomplete edit with no habitat type (%o) stores zero units without entering trading rules or logging (BMD-1263 AC4)',
     (cleared) => {
-      const other = {
-        ...feature,
-        featureId: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
-        units: 4,
-        proposed: { ...feature.proposed, type: 'Other neutral grassland' }
-      }
-      const logger = { warn: vi.fn() }
-      const result = applyFeatureUpdate(
-        { postIntervention: { habitats: [feature, other] } },
-        {
-          featureId,
-          edits: { ...edits, ...cleared },
-          documentKey: 'postIntervention',
-          expectedType: 'habitat',
-          logger
-        }
-      )
+      const { result, other, logger } = updateBesideAnother(cleared)
       expect(result.feature).toMatchObject({ units: 0, status: 'Incomplete' })
       const withoutEdited = enrichPostInterventionAreaTradingRules({
         habitats: [other]
       })
       expect(result.tradingRules.areaHabitats).toEqual(
         withoutEdited.tradingRules.areaHabitats
+      )
+      expect(logger.warn).not.toHaveBeenCalled()
+    }
+  )
+
+  test.each([{ condition: null }, { strategicSignificance: null }])(
+    'an Incomplete edit that keeps its habitat type (%o) enters trading rules with its zero units (BMD-1263 AC1)',
+    (cleared) => {
+      const { result, other, logger } = updateBesideAnother(cleared)
+      expect(result.feature).toMatchObject({ units: 0, status: 'Incomplete' })
+      const types = result.tradingRules.areaHabitats.habitatTypes
+      expect(types).toHaveLength(2)
+      expect(types).toContainEqual(
+        expect.objectContaining({
+          habitatType: `${result.feature.proposed.broadType} - ${result.feature.proposed.type}`,
+          netUnitChange: 0
+        })
+      )
+      expect(types).toContainEqual(
+        expect.objectContaining({ netUnitChange: other.units })
       )
       expect(logger.warn).not.toHaveBeenCalled()
     }
