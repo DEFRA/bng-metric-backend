@@ -357,7 +357,7 @@ const watercourseHabitatSchema = linearFeatureSchema({
   propertiesDescription:
     'Raw attribute columns copied verbatim from the GeoPackage Watercourses layer.',
   orangeFlagsApplies:
-    'A baseline watercourse can raise FLAG7 when it is a ditch in a "Fairly Good" or "Fairly Poor" condition.',
+    'A baseline watercourse can raise FLAG7 when it is a ditch in a "Fairly Good" or "Fairly Poor" condition, and FLAG11 (check lengths) when none of it is retained and its enhanced post-intervention watercourses are, in total, longer than it is. FLAG11 is worked out when a post-intervention file is imported, as it rests on the lengths in that file.',
   rootDescription: 'A watercourse (linear) feature.'
 })
 

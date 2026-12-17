@@ -35,6 +35,7 @@ import { markReferenceEdited } from '../enrichment/post-intervention/resync-post
 import { NO_OP_LOGGER } from '../enrichment/shared/enrich-units-shared.js'
 import { baselineFeatureOrangeFlags } from '../enrichment/baseline/baseline-orange-flags.js'
 import { postInterventionFeatureOrangeFlags } from '../enrichment/post-intervention/post-intervention-orange-flags.js'
+import { baselineWatercourseFlagsWithCheckLengths } from '../enrichment/post-intervention/baseline-check-lengths-flag.js'
 import { refreshFiguresDownstreamOfEdit } from './refresh-edit-figures.js'
 import { findFeature } from './find-feature.js'
 import {
@@ -189,18 +190,37 @@ function withOwnComment(found, updated, edits) {
  *
  * @param {object} feature the recomputed feature
  * @param {string} layerKey
- * @param {string} documentKey
+ * @param {{ documentKey: string, project?: object }} context
  * @returns {object}
  */
-function withOrangeFlags(feature, layerKey, documentKey) {
-  const deriveFlags =
-    documentKey === 'postIntervention'
-      ? postInterventionFeatureOrangeFlags
-      : baselineFeatureOrangeFlags
-  return { ...feature, orangeFlags: deriveFlags(feature, layerKey) }
+function withOrangeFlags(feature, layerKey, { documentKey, project }) {
+  if (documentKey === 'postIntervention') {
+    return {
+      ...feature,
+      orangeFlags: postInterventionFeatureOrangeFlags(feature, layerKey)
+    }
+  }
+  const flagged = {
+    ...feature,
+    orangeFlags: baselineFeatureOrangeFlags(feature, layerKey)
+  }
+  // FLAG11 rests on the post-intervention lengths, not the edited fields
+  // (BMD-1244), so it is worked out from those again rather than dropped.
+  if (layerKey === 'watercourses') {
+    flagged.orangeFlags = baselineWatercourseFlagsWithCheckLengths(
+      flagged,
+      project?.postIntervention
+    )
+  }
+  return flagged
 }
 
-function resolveUpdatedFeature(found, edits, derived, { documentKey }) {
+function resolveUpdatedFeature(
+  found,
+  edits,
+  derived,
+  { documentKey, project }
+) {
   const recomputedWholeFeature =
     documentKey === 'postIntervention' &&
     CREATED_EDIT_TYPES.has(found.type) &&
@@ -221,7 +241,7 @@ function resolveUpdatedFeature(found, edits, derived, { documentKey }) {
   return withOrangeFlags(
     withoutImportedRejection(updated, documentKey),
     found.key,
-    documentKey
+    { documentKey, project }
   )
 }
 
@@ -486,7 +506,7 @@ function applyFeatureUpdate(
     found,
     normalizedEdits,
     derived,
-    { documentKey }
+    { documentKey, project }
   )
   const { index, updatedFeatureSet, habitatSizes } = withUpdatedFeature(
     featureSet,

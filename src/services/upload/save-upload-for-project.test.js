@@ -586,6 +586,48 @@ describe('saveUploadForProject', () => {
       expect(persistCombinedUpload).toHaveBeenCalled()
     })
 
+    it('BMD-1244 saves FLAG11 on a baseline watercourse wholly enhanced to a longer length', async () => {
+      const WATERCOURSE_ID = 'cc0e8400-e29b-41d4-a716-446655440003'
+      extractHabitatData.mockReturnValue({
+        document: {
+          habitats: [completeArea({ ref: 'H1' }), completeArea({ ref: 'H2' })],
+          watercourses: [
+            {
+              featureId: WATERCOURSE_ID,
+              ref: 'W1',
+              type: 'Other rivers and streams',
+              condition: 'Moderate',
+              watercourseEncroachment: 'No Encroachment',
+              riparianEncroachment: 'No Encroachment/No Encroachment',
+              status: 'Complete',
+              sizeMetres: 128.6,
+              orangeFlags: []
+            }
+          ]
+        },
+        geometries: { habitats: [], watercourses: [] }
+      })
+      extractPostIntervention.mockReturnValueOnce({
+        document: {
+          watercourses: [
+            {
+              ref: 'W1',
+              parentFeatureId: WATERCOURSE_ID,
+              retentionCategory: 'Enhanced',
+              sizeMetres: 143.9,
+              properties: {}
+            }
+          ]
+        },
+        geometries: {}
+      })
+
+      expect(await saveTemplate()).toBeNull()
+
+      const [, , { baseline }] = persistCombinedUpload.mock.calls[0]
+      expect(baseline.document.watercourses[0].orangeFlags).toEqual(['FLAG11'])
+    })
+
     it('records the template and version on both documents', async () => {
       await saveTemplate()
 

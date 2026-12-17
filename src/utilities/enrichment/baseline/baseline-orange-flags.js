@@ -1,5 +1,7 @@
 // Reads a baseline feature's own fields into the shared orange-flag rules
-// (BMD-822). A baseline habitat raises FLAG7 and FLAG10 only.
+// (BMD-822). A baseline habitat raises FLAG7 and FLAG10 from its own fields;
+// a watercourse's FLAG11 (BMD-1244) is added once the post-intervention file
+// is read (post-intervention/baseline-check-lengths-flag.js).
 
 import {
   ORANGE_FLAG_UNIT_KIND_BY_LAYER,

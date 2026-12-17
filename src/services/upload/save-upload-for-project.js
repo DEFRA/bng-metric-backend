@@ -4,6 +4,7 @@ import { assignFeatureIds } from '../../validation/geopackage/assign-feature-ids
 import { buildFeatureIdByRef } from '../../validation/geopackage/carry-forward-feature-ids.js'
 import { linkToParents } from '../../validation/geopackage/service-template/lineage/link-parents.js'
 import { applyLineageOutcomes } from '../../utilities/enrichment/post-intervention/lineage-outcomes.js'
+import { applyBaselineCheckLengthsFlags } from '../../utilities/enrichment/post-intervention/baseline-check-lengths-flag.js'
 import { enrichBaselineDocumentWithUnits } from '../../utilities/enrichment/baseline/enrich-baseline-units.js'
 import { postInterventionEnrichOptions } from '../../utilities/enrichment/post-intervention/post-intervention-enrich-options.js'
 import { enrichPostInterventionDocumentWithUnits } from '../../utilities/enrichment/post-intervention/enrich-post-intervention-units.js'
@@ -363,6 +364,9 @@ function extractUploadDocuments(sized, context, logger, config) {
   if (postIntervention.validationError) {
     return { validationError: postIntervention.validationError }
   }
+  // FLAG11 is saved against the baseline but rests on the post-intervention
+  // lengths linked to it, so it waits for both documents (BMD-1244).
+  applyBaselineCheckLengthsFlags(baseline.document, postIntervention.document)
   return {
     schemaError: postIntervention.schemaError,
     baseline,

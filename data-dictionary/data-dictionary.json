@@ -1662,7 +1662,7 @@
       "enumValues": [],
       "constraints": ["unique"],
       "openMap": false,
-      "description": "Advisory orange flags the statutory metric would show against this habitat, as codes in order (FLAG1-FLAG10, defined in BMD-822); empty when none apply. A baseline area habitat can raise FLAG7 (a \"Fairly Good\" or \"Fairly Poor\" condition) and FLAG10 (a watercourse footprint). Derived from the stored fields whenever the habitat is priced, at import and on edit; they never change units or refuse a file. On a project saved before BMD-822 the field is absent until it is next written: re-uploading a file writes it on every habitat of that document, editing a habitat writes it on that habitat, and editing a baseline habitat writes it on every post-intervention habitat. Such a project can therefore hold the field on some habitats and not others. Absent means the flags have not been worked out yet, not that none apply."
+      "description": "Advisory orange flags the statutory metric would show against this habitat, as codes in order (FLAG1-FLAG10, defined in BMD-822, and FLAG11, defined in BMD-1244); empty when none apply. A baseline area habitat can raise FLAG7 (a \"Fairly Good\" or \"Fairly Poor\" condition) and FLAG10 (a watercourse footprint). Derived from the stored fields whenever the habitat is priced, at import and on edit; they never change units or refuse a file. On a project saved before BMD-822 the field is absent until it is next written: re-uploading a file writes it on every habitat of that document, editing a habitat writes it on that habitat, and editing a baseline habitat writes it on every post-intervention habitat. Such a project can therefore hold the field on some habitats and not others. Absent means the flags have not been worked out yet, not that none apply."
     },
     {
       "path": "baseline.habitats[].orangeFlags[]",
@@ -1680,7 +1680,8 @@
         "FLAG7",
         "FLAG8",
         "FLAG9",
-        "FLAG10"
+        "FLAG10",
+        "FLAG11"
       ],
       "constraints": [],
       "openMap": false,
@@ -1820,7 +1821,7 @@
       "enumValues": [],
       "constraints": ["unique"],
       "openMap": false,
-      "description": "Advisory orange flags the statutory metric would show against this habitat, as codes in order (FLAG1-FLAG10, defined in BMD-822); empty when none apply. A baseline area habitat can raise FLAG7 (a \"Fairly Good\" or \"Fairly Poor\" condition) and FLAG10 (a watercourse footprint). Derived from the stored fields whenever the habitat is priced, at import and on edit; they never change units or refuse a file. On a project saved before BMD-822 the field is absent until it is next written: re-uploading a file writes it on every habitat of that document, editing a habitat writes it on that habitat, and editing a baseline habitat writes it on every post-intervention habitat. Such a project can therefore hold the field on some habitats and not others. Absent means the flags have not been worked out yet, not that none apply."
+      "description": "Advisory orange flags the statutory metric would show against this habitat, as codes in order (FLAG1-FLAG10, defined in BMD-822, and FLAG11, defined in BMD-1244); empty when none apply. A baseline area habitat can raise FLAG7 (a \"Fairly Good\" or \"Fairly Poor\" condition) and FLAG10 (a watercourse footprint). Derived from the stored fields whenever the habitat is priced, at import and on edit; they never change units or refuse a file. On a project saved before BMD-822 the field is absent until it is next written: re-uploading a file writes it on every habitat of that document, editing a habitat writes it on that habitat, and editing a baseline habitat writes it on every post-intervention habitat. Such a project can therefore hold the field on some habitats and not others. Absent means the flags have not been worked out yet, not that none apply."
     },
     {
       "path": "baseline.trees[].orangeFlags[]",
@@ -1838,7 +1839,8 @@
         "FLAG7",
         "FLAG8",
         "FLAG9",
-        "FLAG10"
+        "FLAG10",
+        "FLAG11"
       ],
       "constraints": [],
       "openMap": false,
@@ -2160,7 +2162,7 @@
       "enumValues": [],
       "constraints": ["unique"],
       "openMap": false,
-      "description": "Advisory orange flags the statutory metric would show against this habitat, as codes in order (FLAG1-FLAG10, defined in BMD-822); empty when none apply. A baseline area habitat can raise FLAG7 (a \"Fairly Good\" or \"Fairly Poor\" condition) and FLAG10 (a watercourse footprint). Derived from the stored fields whenever the habitat is priced, at import and on edit; they never change units or refuse a file. On a project saved before BMD-822 the field is absent until it is next written: re-uploading a file writes it on every habitat of that document, editing a habitat writes it on that habitat, and editing a baseline habitat writes it on every post-intervention habitat. Such a project can therefore hold the field on some habitats and not others. Absent means the flags have not been worked out yet, not that none apply."
+      "description": "Advisory orange flags the statutory metric would show against this habitat, as codes in order (FLAG1-FLAG10, defined in BMD-822, and FLAG11, defined in BMD-1244); empty when none apply. A baseline area habitat can raise FLAG7 (a \"Fairly Good\" or \"Fairly Poor\" condition) and FLAG10 (a watercourse footprint). Derived from the stored fields whenever the habitat is priced, at import and on edit; they never change units or refuse a file. On a project saved before BMD-822 the field is absent until it is next written: re-uploading a file writes it on every habitat of that document, editing a habitat writes it on that habitat, and editing a baseline habitat writes it on every post-intervention habitat. Such a project can therefore hold the field on some habitats and not others. Absent means the flags have not been worked out yet, not that none apply."
     },
     {
       "path": "baseline.verticalHabitats[].orangeFlags[]",
@@ -2178,7 +2180,8 @@
         "FLAG7",
         "FLAG8",
         "FLAG9",
-        "FLAG10"
+        "FLAG10",
+        "FLAG11"
       ],
       "constraints": [],
       "openMap": false,
@@ -2477,7 +2480,7 @@
       "enumValues": [],
       "constraints": ["unique"],
       "openMap": false,
-      "description": "Advisory orange flags the statutory metric would show against this habitat, as codes in order (FLAG1-FLAG10, defined in BMD-822); empty when none apply. A baseline hedgerow raises none. Derived from the stored fields whenever the habitat is priced, at import and on edit; they never change units or refuse a file. On a project saved before BMD-822 the field is absent until it is next written: re-uploading a file writes it on every habitat of that document, editing a habitat writes it on that habitat, and editing a baseline habitat writes it on every post-intervention habitat. Such a project can therefore hold the field on some habitats and not others. Absent means the flags have not been worked out yet, not that none apply."
+      "description": "Advisory orange flags the statutory metric would show against this habitat, as codes in order (FLAG1-FLAG10, defined in BMD-822, and FLAG11, defined in BMD-1244); empty when none apply. A baseline hedgerow raises none. Derived from the stored fields whenever the habitat is priced, at import and on edit; they never change units or refuse a file. On a project saved before BMD-822 the field is absent until it is next written: re-uploading a file writes it on every habitat of that document, editing a habitat writes it on that habitat, and editing a baseline habitat writes it on every post-intervention habitat. Such a project can therefore hold the field on some habitats and not others. Absent means the flags have not been worked out yet, not that none apply."
     },
     {
       "path": "baseline.hedgerows[].orangeFlags[]",
@@ -2495,7 +2498,8 @@
         "FLAG7",
         "FLAG8",
         "FLAG9",
-        "FLAG10"
+        "FLAG10",
+        "FLAG11"
       ],
       "constraints": [],
       "openMap": false,
@@ -2765,7 +2769,7 @@
       "enumValues": [],
       "constraints": ["unique"],
       "openMap": false,
-      "description": "Advisory orange flags the statutory metric would show against this habitat, as codes in order (FLAG1-FLAG10, defined in BMD-822); empty when none apply. A baseline watercourse can raise FLAG7 when it is a ditch in a \"Fairly Good\" or \"Fairly Poor\" condition. Derived from the stored fields whenever the habitat is priced, at import and on edit; they never change units or refuse a file. On a project saved before BMD-822 the field is absent until it is next written: re-uploading a file writes it on every habitat of that document, editing a habitat writes it on that habitat, and editing a baseline habitat writes it on every post-intervention habitat. Such a project can therefore hold the field on some habitats and not others. Absent means the flags have not been worked out yet, not that none apply."
+      "description": "Advisory orange flags the statutory metric would show against this habitat, as codes in order (FLAG1-FLAG10, defined in BMD-822, and FLAG11, defined in BMD-1244); empty when none apply. A baseline watercourse can raise FLAG7 when it is a ditch in a \"Fairly Good\" or \"Fairly Poor\" condition, and FLAG11 (check lengths) when none of it is retained and its enhanced post-intervention watercourses are, in total, longer than it is. FLAG11 is worked out when a post-intervention file is imported, as it rests on the lengths in that file. Derived from the stored fields whenever the habitat is priced, at import and on edit; they never change units or refuse a file. On a project saved before BMD-822 the field is absent until it is next written: re-uploading a file writes it on every habitat of that document, editing a habitat writes it on that habitat, and editing a baseline habitat writes it on every post-intervention habitat. Such a project can therefore hold the field on some habitats and not others. Absent means the flags have not been worked out yet, not that none apply."
     },
     {
       "path": "baseline.watercourses[].orangeFlags[]",
@@ -2783,7 +2787,8 @@
         "FLAG7",
         "FLAG8",
         "FLAG9",
-        "FLAG10"
+        "FLAG10",
+        "FLAG11"
       ],
       "constraints": [],
       "openMap": false,
@@ -3412,7 +3417,7 @@
       "enumValues": [],
       "constraints": ["unique"],
       "openMap": false,
-      "description": "Advisory orange flags the statutory metric would show against this habitat, as codes in order (FLAG1-FLAG10, defined in BMD-822); empty when none apply. Only a Created or Enhanced habitat raises any: FLAG1-FLAG6 and FLAG9 from its timing against the standard time to target and time to Poor condition, FLAG7 for a \"Fairly\" condition, FLAG8 on an Enhanced habitat whose broad habitat differs from its baseline's, and FLAG10 on a Created watercourse footprint. Derived from the stored fields whenever the habitat is priced, at import and on edit; they never change units or refuse a file. On a project saved before BMD-822 the field is absent until it is next written: re-uploading a file writes it on every habitat of that document, editing a habitat writes it on that habitat, and editing a baseline habitat writes it on every post-intervention habitat. Such a project can therefore hold the field on some habitats and not others. Absent means the flags have not been worked out yet, not that none apply."
+      "description": "Advisory orange flags the statutory metric would show against this habitat, as codes in order (FLAG1-FLAG10, defined in BMD-822, and FLAG11, defined in BMD-1244); empty when none apply. Only a Created or Enhanced habitat raises any: FLAG1-FLAG6 and FLAG9 from its timing against the standard time to target and time to Poor condition, FLAG7 for a \"Fairly\" condition, FLAG8 on an Enhanced habitat whose broad habitat differs from its baseline's, and FLAG10 on a Created watercourse footprint. Derived from the stored fields whenever the habitat is priced, at import and on edit; they never change units or refuse a file. On a project saved before BMD-822 the field is absent until it is next written: re-uploading a file writes it on every habitat of that document, editing a habitat writes it on that habitat, and editing a baseline habitat writes it on every post-intervention habitat. Such a project can therefore hold the field on some habitats and not others. Absent means the flags have not been worked out yet, not that none apply."
     },
     {
       "path": "postIntervention.habitats[].orangeFlags[]",
@@ -3430,7 +3435,8 @@
         "FLAG7",
         "FLAG8",
         "FLAG9",
-        "FLAG10"
+        "FLAG10",
+        "FLAG11"
       ],
       "constraints": [],
       "openMap": false,
@@ -4015,7 +4021,7 @@
       "enumValues": [],
       "constraints": ["unique"],
       "openMap": false,
-      "description": "Advisory orange flags the statutory metric would show against this habitat, as codes in order (FLAG1-FLAG10, defined in BMD-822); empty when none apply. Only a Created or Enhanced habitat raises any: FLAG1-FLAG6 and FLAG9 from its timing against the standard time to target and time to Poor condition, FLAG7 for a \"Fairly\" condition, FLAG8 on an Enhanced habitat whose broad habitat differs from its baseline's, and FLAG10 on a Created watercourse footprint. Derived from the stored fields whenever the habitat is priced, at import and on edit; they never change units or refuse a file. On a project saved before BMD-822 the field is absent until it is next written: re-uploading a file writes it on every habitat of that document, editing a habitat writes it on that habitat, and editing a baseline habitat writes it on every post-intervention habitat. Such a project can therefore hold the field on some habitats and not others. Absent means the flags have not been worked out yet, not that none apply."
+      "description": "Advisory orange flags the statutory metric would show against this habitat, as codes in order (FLAG1-FLAG10, defined in BMD-822, and FLAG11, defined in BMD-1244); empty when none apply. Only a Created or Enhanced habitat raises any: FLAG1-FLAG6 and FLAG9 from its timing against the standard time to target and time to Poor condition, FLAG7 for a \"Fairly\" condition, FLAG8 on an Enhanced habitat whose broad habitat differs from its baseline's, and FLAG10 on a Created watercourse footprint. Derived from the stored fields whenever the habitat is priced, at import and on edit; they never change units or refuse a file. On a project saved before BMD-822 the field is absent until it is next written: re-uploading a file writes it on every habitat of that document, editing a habitat writes it on that habitat, and editing a baseline habitat writes it on every post-intervention habitat. Such a project can therefore hold the field on some habitats and not others. Absent means the flags have not been worked out yet, not that none apply."
     },
     {
       "path": "postIntervention.trees[].orangeFlags[]",
@@ -4033,7 +4039,8 @@
         "FLAG7",
         "FLAG8",
         "FLAG9",
-        "FLAG10"
+        "FLAG10",
+        "FLAG11"
       ],
       "constraints": [],
       "openMap": false,
@@ -4739,7 +4746,7 @@
       "enumValues": [],
       "constraints": ["unique"],
       "openMap": false,
-      "description": "Advisory orange flags the statutory metric would show against this habitat, as codes in order (FLAG1-FLAG10, defined in BMD-822); empty when none apply. Only a Created or Enhanced habitat raises any: FLAG1-FLAG6 and FLAG9 from its timing against the standard time to target and time to Poor condition, FLAG7 for a \"Fairly\" condition, FLAG8 on an Enhanced habitat whose broad habitat differs from its baseline's, and FLAG10 on a Created watercourse footprint. Derived from the stored fields whenever the habitat is priced, at import and on edit; they never change units or refuse a file. On a project saved before BMD-822 the field is absent until it is next written: re-uploading a file writes it on every habitat of that document, editing a habitat writes it on that habitat, and editing a baseline habitat writes it on every post-intervention habitat. Such a project can therefore hold the field on some habitats and not others. Absent means the flags have not been worked out yet, not that none apply."
+      "description": "Advisory orange flags the statutory metric would show against this habitat, as codes in order (FLAG1-FLAG10, defined in BMD-822, and FLAG11, defined in BMD-1244); empty when none apply. Only a Created or Enhanced habitat raises any: FLAG1-FLAG6 and FLAG9 from its timing against the standard time to target and time to Poor condition, FLAG7 for a \"Fairly\" condition, FLAG8 on an Enhanced habitat whose broad habitat differs from its baseline's, and FLAG10 on a Created watercourse footprint. Derived from the stored fields whenever the habitat is priced, at import and on edit; they never change units or refuse a file. On a project saved before BMD-822 the field is absent until it is next written: re-uploading a file writes it on every habitat of that document, editing a habitat writes it on that habitat, and editing a baseline habitat writes it on every post-intervention habitat. Such a project can therefore hold the field on some habitats and not others. Absent means the flags have not been worked out yet, not that none apply."
     },
     {
       "path": "postIntervention.verticalHabitats[].orangeFlags[]",
@@ -4757,7 +4764,8 @@
         "FLAG7",
         "FLAG8",
         "FLAG9",
-        "FLAG10"
+        "FLAG10",
+        "FLAG11"
       ],
       "constraints": [],
       "openMap": false,
@@ -5375,7 +5383,7 @@
       "enumValues": [],
       "constraints": ["unique"],
       "openMap": false,
-      "description": "Advisory orange flags the statutory metric would show against this habitat, as codes in order (FLAG1-FLAG10, defined in BMD-822); empty when none apply. Only a Created or Enhanced feature raises any: FLAG1, FLAG4, FLAG5, FLAG6 and FLAG9 from its timing against the standard time to target, and, on a ditch, FLAG7 for a \"Fairly\" condition. Derived from the stored fields whenever the habitat is priced, at import and on edit; they never change units or refuse a file. On a project saved before BMD-822 the field is absent until it is next written: re-uploading a file writes it on every habitat of that document, editing a habitat writes it on that habitat, and editing a baseline habitat writes it on every post-intervention habitat. Such a project can therefore hold the field on some habitats and not others. Absent means the flags have not been worked out yet, not that none apply."
+      "description": "Advisory orange flags the statutory metric would show against this habitat, as codes in order (FLAG1-FLAG10, defined in BMD-822, and FLAG11, defined in BMD-1244); empty when none apply. Only a Created or Enhanced feature raises any: FLAG1, FLAG4, FLAG5, FLAG6 and FLAG9 from its timing against the standard time to target, and, on a ditch, FLAG7 for a \"Fairly\" condition. Derived from the stored fields whenever the habitat is priced, at import and on edit; they never change units or refuse a file. On a project saved before BMD-822 the field is absent until it is next written: re-uploading a file writes it on every habitat of that document, editing a habitat writes it on that habitat, and editing a baseline habitat writes it on every post-intervention habitat. Such a project can therefore hold the field on some habitats and not others. Absent means the flags have not been worked out yet, not that none apply."
     },
     {
       "path": "postIntervention.hedgerows[].orangeFlags[]",
@@ -5393,7 +5401,8 @@
         "FLAG7",
         "FLAG8",
         "FLAG9",
-        "FLAG10"
+        "FLAG10",
+        "FLAG11"
       ],
       "constraints": [],
       "openMap": false,
@@ -5911,7 +5920,7 @@
       "enumValues": [],
       "constraints": ["unique"],
       "openMap": false,
-      "description": "Advisory orange flags the statutory metric would show against this habitat, as codes in order (FLAG1-FLAG10, defined in BMD-822); empty when none apply. Only a Created or Enhanced feature raises any: FLAG1, FLAG4, FLAG5, FLAG6 and FLAG9 from its timing against the standard time to target, and, on a ditch, FLAG7 for a \"Fairly\" condition. Derived from the stored fields whenever the habitat is priced, at import and on edit; they never change units or refuse a file. On a project saved before BMD-822 the field is absent until it is next written: re-uploading a file writes it on every habitat of that document, editing a habitat writes it on that habitat, and editing a baseline habitat writes it on every post-intervention habitat. Such a project can therefore hold the field on some habitats and not others. Absent means the flags have not been worked out yet, not that none apply."
+      "description": "Advisory orange flags the statutory metric would show against this habitat, as codes in order (FLAG1-FLAG10, defined in BMD-822, and FLAG11, defined in BMD-1244); empty when none apply. Only a Created or Enhanced feature raises any: FLAG1, FLAG4, FLAG5, FLAG6 and FLAG9 from its timing against the standard time to target, and, on a ditch, FLAG7 for a \"Fairly\" condition. Derived from the stored fields whenever the habitat is priced, at import and on edit; they never change units or refuse a file. On a project saved before BMD-822 the field is absent until it is next written: re-uploading a file writes it on every habitat of that document, editing a habitat writes it on that habitat, and editing a baseline habitat writes it on every post-intervention habitat. Such a project can therefore hold the field on some habitats and not others. Absent means the flags have not been worked out yet, not that none apply."
     },
     {
       "path": "postIntervention.watercourses[].orangeFlags[]",
@@ -5929,7 +5938,8 @@
         "FLAG7",
         "FLAG8",
         "FLAG9",
-        "FLAG10"
+        "FLAG10",
+        "FLAG11"
       ],
       "constraints": [],
       "openMap": false,

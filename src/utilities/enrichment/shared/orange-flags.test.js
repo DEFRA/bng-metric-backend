@@ -6,6 +6,8 @@ import {
   UNIT_KIND,
   deriveBaselineOrangeFlags,
   derivePostInterventionOrangeFlags,
+  raisesCheckLengthsFlag,
+  withCheckLengthsFlag,
   timeToPoorCondition,
   yearsReach
 } from './orange-flags.js'
@@ -593,5 +595,44 @@ describe('deriveBaselineOrangeFlags', () => {
         condition: 'Fairly Good'
       })
     ).toEqual([])
+  })
+})
+
+describe('the Check lengths flag (BMD-1244)', () => {
+  it('is FLAG11, stored last', () => {
+    expect(ORANGE_FLAG.CHECK_LENGTHS).toBe('FLAG11')
+    expect(ORANGE_FLAG_CODES.at(-1)).toBe('FLAG11')
+  })
+
+  it.each([
+    [{ baselineMetres: 128.6, retainedMetres: 0, enhancedMetres: 143.9 }, true],
+    [
+      { baselineMetres: 128.6, retainedMetres: 0, enhancedMetres: 128.6 },
+      false
+    ],
+    [{ baselineMetres: 128.6, retainedMetres: 0, enhancedMetres: 100 }, false],
+    [
+      { baselineMetres: 128.6, retainedMetres: 1, enhancedMetres: 143.9 },
+      false
+    ],
+    [{ baselineMetres: null, retainedMetres: 0, enhancedMetres: 143.9 }, false]
+  ])('raisesCheckLengthsFlag(%o) is %s', (lengths, expected) => {
+    expect(raisesCheckLengthsFlag(lengths)).toBe(expected)
+  })
+
+  it('sets FLAG11 among the stored flags in code order', () => {
+    expect(withCheckLengthsFlag(['FLAG10', 'FLAG7'], true)).toEqual([
+      'FLAG7',
+      'FLAG10',
+      'FLAG11'
+    ])
+  })
+
+  it('clears FLAG11 and keeps the rest', () => {
+    expect(withCheckLengthsFlag(['FLAG7', 'FLAG11'], false)).toEqual(['FLAG7'])
+  })
+
+  it('starts from no flags when none are stored', () => {
+    expect(withCheckLengthsFlag(undefined, true)).toEqual(['FLAG11'])
   })
 })
