@@ -2982,30 +2982,69 @@ describe('applyFeatureUpdate — a baseline save re-evaluates its habitat’s or
     }
   )
 
-  test('keeps FLAG11 on a ditch whose enhanced length is longer, beside the flag its edit raises (BMD-1244)', () => {
-    const project = baselineOnlyProject()
-    project.baseline.watercourses[0].orangeFlags = ['FLAG11']
-    project.postIntervention = {
-      habitats: [],
-      trees: [],
-      hedgerows: [],
-      watercourses: [
-        {
-          featureId: 'dd0e8400-e29b-41d4-a716-446655440099',
-          ref: 'W1',
-          parentFeatureId: WATERCOURSE_ID,
-          retentionCategory: 'Enhanced',
-          sizeMetres: 600
-        }
-      ]
+  describe('FLAG11 on a baseline watercourse edit (BMD-1244)', () => {
+    function withEnhancedWatercourse(project, sizeMetres) {
+      project.postIntervention = {
+        habitats: [],
+        trees: [],
+        hedgerows: [],
+        watercourses: [
+          {
+            featureId: 'dd0e8400-e29b-41d4-a716-446655440099',
+            ref: 'W1',
+            parentFeatureId: WATERCOURSE_ID,
+            retentionCategory: 'Enhanced',
+            sizeMetres
+          }
+        ]
+      }
+      return project
     }
 
-    const result = save(project, WATERCOURSE_ID, {
-      habitatType: 'Ditches',
-      condition: 'Fairly Good'
+    test('derives FLAG11 the stored watercourse lacks when its enhanced length is longer, beside the flag the edit raises', () => {
+      const project = withEnhancedWatercourse(baselineOnlyProject(), 600)
+      expect(project.baseline.watercourses[0].orangeFlags).toEqual([])
+
+      const result = save(project, WATERCOURSE_ID, {
+        habitatType: 'Ditches',
+        condition: 'Fairly Good'
+      })
+
+      expect(result.feature.orangeFlags).toEqual(['FLAG7', 'FLAG11'])
     })
 
-    expect(result.feature.orangeFlags).toEqual(['FLAG7', 'FLAG11'])
+    test.each([
+      ['equal to', 500],
+      ['shorter than', 400]
+    ])(
+      'clears a stored FLAG11 when its enhanced length is %s the watercourse',
+      (_label, sizeMetres) => {
+        const project = withEnhancedWatercourse(
+          baselineOnlyProject(),
+          sizeMetres
+        )
+        project.baseline.watercourses[0].orangeFlags = ['FLAG11']
+
+        const result = save(project, WATERCOURSE_ID, {
+          habitatType: 'Ditches',
+          condition: 'Poor'
+        })
+
+        expect(result.feature.orangeFlags).toEqual([])
+      }
+    )
+
+    test('clears a stored FLAG11 on a project with no post-intervention document', () => {
+      const project = baselineOnlyProject()
+      project.baseline.watercourses[0].orangeFlags = ['FLAG11']
+
+      const result = save(project, WATERCOURSE_ID, {
+        habitatType: 'Ditches',
+        condition: 'Poor'
+      })
+
+      expect(result.feature.orangeFlags).toEqual([])
+    })
   })
 
   test('saves FLAG10 on an area habitat saved as a watercourse footprint (AC3)', () => {

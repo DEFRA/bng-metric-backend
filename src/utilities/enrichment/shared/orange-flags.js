@@ -19,6 +19,7 @@ import {
   TIME_TO_TARGET_CREATION
 } from 'bng-library/metric'
 
+import { LENGTH_TOLERANCE_METRES } from '../../../validation/geopackage/service-template/lineage/habitat-change.js'
 import { engineHabitatTypeCandidates } from './engine-helpers.js'
 
 export const ORANGE_FLAG = Object.freeze({
@@ -393,8 +394,12 @@ export function derivePostInterventionOrangeFlags(habitat) {
 
 /**
  * BMD-1244: a baseline watercourse with no length retained whose enhanced
- * post-intervention watercourses are, in total, longer than it is. Lengths
- * are compared exactly; an equal length raises nothing. A partly retained
+ * post-intervention watercourses are, in total, longer than it is. Both
+ * lengths are measured from geometry, so they are compared as the lineage
+ * rules compare them (LENGTH_TOLERANCE_METRES): pieces split from their
+ * parent in QGIS sum to its length only to within floating-point error, and
+ * an equal length raises nothing. Nothing is rounded to the metric's display
+ * precision. A partly retained
  * watercourse that grows is the metric's red "split retained and enhanced"
  * flag, not this one.
  *
@@ -410,7 +415,7 @@ export function raisesCheckLengthsFlag({
     typeof baselineMetres === 'number' &&
     Number.isFinite(baselineMetres) &&
     retainedMetres === 0 &&
-    enhancedMetres > baselineMetres
+    enhancedMetres > baselineMetres + LENGTH_TOLERANCE_METRES
   )
 }
 

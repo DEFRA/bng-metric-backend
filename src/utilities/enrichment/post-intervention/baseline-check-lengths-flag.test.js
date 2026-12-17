@@ -68,10 +68,28 @@ describe('applyBaselineCheckLengthsFlags (BMD-1244)', () => {
     }
   )
 
-  it('compares lengths exactly, with no rounding tolerance', () => {
+  it('saves no FLAG11 for pieces split from their parent that sum to its length but for floating-point error', () => {
+    // 64.3 + 64.30000000000001 is longer than 128.6 in binary floating point.
+    const sum = 64.3 + 64.30000000000001
+    expect(sum).toBeGreaterThan(BASELINE_METRES)
+
     expect(
       flagsAfterImport(baselineWatercourse(), [
-        linked('Enhanced', BASELINE_METRES + 0.001)
+        linked('Enhanced', 64.3),
+        linked('Enhanced', 64.30000000000001)
+      ])
+    ).toEqual([])
+  })
+
+  it('saves no FLAG11 within the 0.01 m length tolerance the lineage rules use, and does beyond it', () => {
+    expect(
+      flagsAfterImport(baselineWatercourse(), [
+        linked('Enhanced', BASELINE_METRES + 0.01)
+      ])
+    ).toEqual([])
+    expect(
+      flagsAfterImport(baselineWatercourse(), [
+        linked('Enhanced', BASELINE_METRES + 0.011)
       ])
     ).toEqual(['FLAG11'])
   })
@@ -119,6 +137,66 @@ describe('applyBaselineCheckLengthsFlags (BMD-1244)', () => {
         [linked('Enhanced', 100)]
       )
     ).toEqual(['FLAG7'])
+  })
+
+  it('works FLAG11 out for each baseline watercourse independently', () => {
+    const ids = {
+      grown: 'cc0e8400-e29b-41d4-a716-446655440011',
+      partlyRetained: 'cc0e8400-e29b-41d4-a716-446655440012',
+      shortened: 'cc0e8400-e29b-41d4-a716-446655440013',
+      stale: 'cc0e8400-e29b-41d4-a716-446655440014',
+      unlinked: 'cc0e8400-e29b-41d4-a716-446655440015',
+      lastGrown: 'cc0e8400-e29b-41d4-a716-446655440016'
+    }
+    const baselineDocument = {
+      watercourses: [
+        baselineWatercourse({ featureId: ids.grown, ref: 'W1' }),
+        baselineWatercourse({ featureId: ids.partlyRetained, ref: 'W2' }),
+        baselineWatercourse({ featureId: ids.shortened, ref: 'W3' }),
+        baselineWatercourse({
+          featureId: ids.stale,
+          ref: 'W4',
+          orangeFlags: ['FLAG11']
+        }),
+        baselineWatercourse({ featureId: ids.unlinked, ref: 'W5' }),
+        baselineWatercourse({
+          featureId: ids.lastGrown,
+          ref: 'W6',
+          type: 'Ditches',
+          condition: 'Fairly Poor',
+          orangeFlags: ['FLAG7']
+        })
+      ]
+    }
+
+    applyBaselineCheckLengthsFlags(baselineDocument, {
+      watercourses: [
+        linked('Enhanced', ENHANCED_METRES, ids.grown),
+        // Retained length on one parent suppresses its own flag only.
+        linked('Retained', 10, ids.partlyRetained),
+        linked('Enhanced', ENHANCED_METRES, ids.partlyRetained),
+        linked('Enhanced', 100, ids.shortened),
+        linked('Enhanced', BASELINE_METRES, ids.stale),
+        linked('Enhanced', 100, ids.lastGrown),
+        linked('Enhanced', 100, ids.lastGrown)
+      ]
+    })
+
+    expect(
+      Object.fromEntries(
+        baselineDocument.watercourses.map(({ ref, orangeFlags }) => [
+          ref,
+          orangeFlags
+        ])
+      )
+    ).toEqual({
+      W1: ['FLAG11'],
+      W2: [],
+      W3: [],
+      W4: [],
+      W5: [],
+      W6: ['FLAG7', 'FLAG11']
+    })
   })
 
   it('leaves a baseline with no watercourses alone', () => {
