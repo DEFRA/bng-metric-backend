@@ -101,9 +101,11 @@ function enhancementsByBaselineCondition(key) {
 }
 
 /**
- * The enhancement choices for an Enhanced individual tree. Its size, type and
- * setting are its baseline tree's, so only its condition is enhanced: each
- * habitat type gives, by baseline condition, the target conditions that are
+ * The enhancement choices for an Enhanced individual tree. Its size and
+ * Native or Non-native type are its baseline tree's. It may switch between
+ * Urban tree and Rural tree (BMD-1243), whose enhancement figures the Metric
+ * holds alike. Each habitat type gives, by baseline condition, the target
+ * conditions that are
  * a valid enhancement (enhancement-rules.js, checkTreeEnhancement), with the
  * enhancement difficulty and times to target the Metric prices them with.
  */

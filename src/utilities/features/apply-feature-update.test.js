@@ -2524,6 +2524,80 @@ describe('applyFeatureUpdate — Enhanced post-intervention trees', () => {
     expect(result.feature.units).toBeCloseTo(0.0309, 4)
   })
 
+  describe('switched between Urban tree and Rural tree (BMD-1243)', () => {
+    function projectInSetting(setting) {
+      const project = projectWithEnhancedTree()
+      const tree = project.postIntervention.trees[0]
+      tree.baseline.type = setting
+      tree.proposed.type = setting
+      return project
+    }
+
+    test.each([
+      ['Urban tree', 'Rural tree'],
+      ['Rural tree', 'Urban tree']
+    ])(
+      'saves an Enhanced %s switched to a %s, priced as the Metric prices an enhancement at its baseline size',
+      (from, to) => {
+        const project = projectInSetting(from)
+        const baselineSide = structuredClone(
+          project.postIntervention.trees[0].baseline
+        )
+        const unswitched = editEnhancedTree(
+          { habitatType: from },
+          projectInSetting(from)
+        )
+
+        const result = editEnhancedTree({ habitatType: to }, project)
+
+        expect(result.status).toBe(APPLY_RESULT.OK)
+        expect(result.feature).toMatchObject({
+          sizeSquareMetres: 41,
+          status: 'Complete',
+          proposed: {
+            broadType: 'Individual trees',
+            type: to,
+            treeSize: 'Small',
+            condition: 'Good'
+          }
+        })
+        // The Metric's enhancement figures are the same for both settings.
+        expect(result.feature.units).toBeCloseTo(unswitched.feature.units, 10)
+        expect(result.feature.units).toBeCloseTo(0.0309, 4)
+        // The baseline side is the baseline tree's, unchanged.
+        expect(result.feature.baseline).toEqual(baselineSide)
+      }
+    )
+
+    test('counts the tree towards its new setting’s size, not its old one', () => {
+      const result = editEnhancedTree({ habitatType: 'Rural tree' })
+
+      expect(result.habitatSizes.trees).toEqual({
+        totalSquareMetres: 41,
+        urbanSquareMetres: 0,
+        ruralSquareMetres: 41
+      })
+    })
+
+    test('leaves the baseline document alone', () => {
+      const project = projectWithEnhancedTree()
+      const baselineBefore = structuredClone(project.baseline)
+
+      const result = editEnhancedTree({ habitatType: 'Rural tree' }, project)
+
+      expect(result.project.baseline).toEqual(baselineBefore)
+    })
+
+    test('still refuses a target condition no better than its baseline tree’s', () => {
+      const result = editEnhancedTree({
+        habitatType: 'Rural tree',
+        condition: 'Poor'
+      })
+
+      expect(result.status).toBe(APPLY_RESULT.INVALID_ENHANCEMENT)
+    })
+  })
+
   test('re-prices a nearer target condition and the edited timing', () => {
     const atGood = editEnhancedTree({ strategicSignificance: 'Low' })
     const atModerate = editEnhancedTree({
@@ -3479,7 +3553,7 @@ describe('applyFeatureUpdate — a tree’s size class (BMD-1172)', () => {
   // A size decrease and a change of setting in one save: the area, the units,
   // the area habitats total and both the urban and rural sizes move at once.
   test.each(['Retained', 'Enhanced'])(
-    'moves a baseline tree from Medium Urban to Small Rural, and its %s tree with it',
+    'moves a baseline tree from Medium Urban to Small Rural, and its unswitched %s tree with it',
     (retentionCategory) => {
       const project = templateProject()
       const kept = project.postIntervention.trees[0]
@@ -3517,6 +3591,8 @@ describe('applyFeatureUpdate — a tree’s size class (BMD-1172)', () => {
       const child = result.postIntervention.trees.find(
         (tree) => tree.featureId === KEPT_ID
       )
+      // Neither has switched setting, so both follow their parent (BMD-1243).
+      const childType = 'Rural tree'
       expect(child).toMatchObject({
         retentionCategory,
         sizeSquareMetres: 41,
@@ -3527,7 +3603,7 @@ describe('applyFeatureUpdate — a tree’s size class (BMD-1172)', () => {
           sizeSquareMetres: 41
         },
         proposed: {
-          type: 'Rural tree',
+          type: childType,
           treeSize: 'Small',
           sizeSquareMetres: 41
         }
@@ -3544,6 +3620,37 @@ describe('applyFeatureUpdate — a tree’s size class (BMD-1172)', () => {
       })
     }
   )
+
+  test('leaves an Enhanced tree switched to another setting in it when its baseline tree is edited (BMD-1243)', () => {
+    const project = templateProject()
+    const kept = project.postIntervention.trees[0]
+    kept.retentionCategory = 'Enhanced'
+    Object.assign(kept.proposed, {
+      type: 'Rural tree',
+      condition: 'Good',
+      advanceYears: 0,
+      delayYears: 0
+    })
+
+    // The Urban baseline tree is made Small, staying Urban.
+    const result = editBaselineTree({ treeSize: 'Small' }, project)
+
+    expect(result.status).toBe(APPLY_RESULT.OK)
+    const child = result.postIntervention.trees.find(
+      (tree) => tree.featureId === KEPT_ID
+    )
+    expect(child).toMatchObject({
+      sizeSquareMetres: 41,
+      baseline: { type: 'Urban tree', treeSize: 'Small' },
+      proposed: { type: 'Rural tree', treeSize: 'Small' }
+    })
+    // The switched tree (41 m², rural) beside T026 (41 m², urban).
+    expect(result.postIntervention.habitatSizes.trees).toEqual({
+      totalSquareMetres: 82,
+      urbanSquareMetres: 41,
+      ruralSquareMetres: 41
+    })
+  })
 
   test('moves a Created tree from Medium Urban to Small Rural', () => {
     const project = templateProject()

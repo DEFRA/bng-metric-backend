@@ -86,9 +86,9 @@ export const ERROR_CODES = Object.freeze({
    * it will not accept: the feature is of a kind it does not edit, such as a
    * Retained post-intervention tree, or the edit would make the feature
    * something its kind cannot become — a tree that is no longer a tree
-   * (keepsTreeATree, post-intervention-tree-edit.js), an Enhanced tree in
-   * another setting from its baseline tree, or a vertical area habitat that is
-   * no longer vertical.
+   * (keepsTreeATree, post-intervention-tree-edit.js), an Enhanced tree given
+   * another size class from its baseline tree's, or a vertical area habitat
+   * that is no longer vertical.
    *
    * No one field the page can edit is to blame, and the refusal is not the
    * reference the edit routes answer a bare 400 for, so the edit pages show

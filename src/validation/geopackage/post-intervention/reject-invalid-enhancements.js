@@ -37,8 +37,9 @@ function applyInvalidEnhancement(feature, rule) {
 }
 
 /**
- * An Enhanced tree enhances its condition alone, so only its Proposed
- * Condition is nulled: its size, type and setting are its baseline tree's.
+ * Only an Enhanced tree's Proposed Condition is nulled: its condition is the
+ * only rule it can break. Its size and Native or Non-native type are its
+ * baseline tree's, and its Urban or Rural setting is its own (BMD-1243).
  *
  * @param {object} tree
  * @param {string} rule
@@ -51,8 +52,7 @@ function applyInvalidTreeEnhancement(tree, rule) {
 
 /** How each layer's enhancements are checked, and what an invalid one loses. */
 /**
- * Trees are checked too: their size, type and setting are their parent's
- * (tree-lineage.js), so a tree enhances its condition alone.
+ * Trees are checked too, on their condition alone (checkTreeEnhancement).
  */
 const ENHANCEMENT_CHECKS = Object.freeze([
   ...ENHANCEMENT_RULE_LAYERS.map((layer) => ({

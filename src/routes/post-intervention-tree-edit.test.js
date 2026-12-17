@@ -225,35 +225,41 @@ describe('validatePostInterventionTreeEdit', () => {
     ).toMatchObject(enhancedEdits)
   })
 
-  test('reads an Enhanced tree whose file left its proposed setting blank as in its baseline one', () => {
+  test.each([
+    ['an Urban tree to a Rural tree', 'Urban tree', 'Rural tree'],
+    ['a Rural tree to an Urban tree', 'Rural tree', 'Urban tree']
+  ])(
+    'passes an Enhanced tree switched from %s (BMD-1243)',
+    (_label, from, to) => {
+      const stored = {
+        ...enhancedTree,
+        baseline: { ...enhancedTree.baseline, type: from },
+        proposed: { ...enhancedTree.proposed, type: from }
+      }
+
+      expect(
+        validatePostInterventionTreeEdit(stored, {
+          ...enhancedEdits,
+          habitatType: to
+        })
+      ).toMatchObject({ habitatType: to })
+    }
+  )
+
+  test('passes an Enhanced tree whose file left its proposed setting blank, in either setting', () => {
     const blankSetting = {
       ...enhancedTree,
       proposed: { ...enhancedTree.proposed, type: null }
     }
 
-    expect(
-      validatePostInterventionTreeEdit(blankSetting, enhancedEdits)
-    ).toMatchObject(enhancedEdits)
-    expect(() =>
-      validatePostInterventionTreeEdit(blankSetting, {
-        ...enhancedEdits,
-        habitatType: 'Rural tree'
-      })
-    ).toThrow(/keeps its baseline tree/)
-  })
-
-  test('refuses an Enhanced tree moved to another setting as FEATURE_NOT_EDITABLE', () => {
-    let thrown
-    try {
-      validatePostInterventionTreeEdit(enhancedTree, {
-        ...enhancedEdits,
-        habitatType: 'Rural tree'
-      })
-    } catch (err) {
-      thrown = err
+    for (const habitatType of ['Urban tree', 'Rural tree']) {
+      expect(
+        validatePostInterventionTreeEdit(blankSetting, {
+          ...enhancedEdits,
+          habitatType
+        })
+      ).toMatchObject({ habitatType })
     }
-    expect(thrown?.message).toMatch(/keeps its baseline tree/)
-    expect(thrown?.output.payload.code).toBe(ERROR_CODES.FEATURE_NOT_EDITABLE)
   })
 
   test('passes a Created tree edit that changes its planted size class', () => {

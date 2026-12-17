@@ -483,8 +483,8 @@ export const updatePostInterventionHedgerow = createUpdateFeatureRoute({
  *       Takes the Created area habitat payload, for a Created or an Enhanced
  *       tree. The tree stays a tree: broadType must be Individual
  *       trees, and habitatType Urban tree or Rural tree. An Enhanced tree
- *       keeps its baseline tree's setting, so its habitatType must be the one
- *       stored, and its target condition must be better than its baseline
+ *       may switch between Urban tree and Rural tree, as the Metric allows
+ *       (BMD-1243), and its target condition must be better than its baseline
  *       condition (the options /reference/tree-enhancement gives). A blank condition
  *       saves the tree Incomplete with zero units. Each tree point is one
  *       tree, and its size is its size class's area. A Created tree can be
@@ -517,7 +517,7 @@ export const updatePostInterventionHedgerow = createUpdateFeatureRoute({
  *       200:
  *         description: Updated tree, with recalculated units, status and project totals
  *       400:
- *         description: Invalid reference, choices or timing (code FEATURE_NOT_EDITABLE for a non-tree habitat, a Retained tree, or an Enhanced tree given another setting or size class)
+ *         description: Invalid reference, choices or timing (code FEATURE_NOT_EDITABLE for a non-tree habitat, a Retained tree, or an Enhanced tree given another size class)
  *       401:
  *         description: Authentication required
  *       404:

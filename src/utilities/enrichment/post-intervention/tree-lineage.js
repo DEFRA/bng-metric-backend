@@ -3,6 +3,10 @@ import {
   treeAreaFields
 } from '../../../validation/geopackage/tree-sizes.js'
 import {
+  RURAL_TREE_TYPE,
+  URBAN_TREE_TYPE
+} from '../../../validation/geopackage/tree-constants.js'
+import {
   RETENTION_ENHANCED,
   RETENTION_RETAINED,
   resolveRetentionCategory
@@ -16,11 +20,17 @@ import {
  *
  * The Metric does not record the growth of a kept tree (guide, "Recording
  * planted individual trees at post-development"), so a Retained or Enhanced
- * tree keeps its parent's size class, Native or Non-native type and Urban or
- * Rural setting, whatever its Proposed columns say. A Retained tree keeps its
- * parent's condition and strategic significance too; an Enhanced one keeps
- * the condition and strategic significance it proposes. Each point is one
- * tree, so either is priced as one tree of its parent's size class.
+ * tree keeps its parent's size class and Native or Non-native type, whatever
+ * its Proposed columns say. A Retained tree keeps its parent's Urban or Rural
+ * setting, condition and strategic significance too. An Enhanced one keeps
+ * the condition and strategic significance it proposes. The Metric lets an
+ * enhanced tree switch between Urban tree and Rural tree (BMD-1243), so one
+ * switched to the other setting from its baseline side keeps it. One in the
+ * same setting as its baseline side has not switched, so it follows its
+ * parent, as does one whose file gives no setting, or one the import could
+ * not read. A baseline edit to the parent's setting therefore moves an
+ * unswitched child with it, and leaves a switched one alone. Each point is
+ * one tree, so either is priced as one tree of its parent's size class.
  *
  * The row's own Baseline columns are a copy of its parent's that may have
  * been edited since, so its baseline side is set from the parent as well: the
@@ -30,19 +40,66 @@ import {
  * and is left as it is.
  */
 
-/** What a tree is, on either side: the fields a kept tree takes from its parent. */
+/** What a kept tree, Retained or Enhanced, always takes from its parent. */
 const TREE_IDENTITY_FIELDS = Object.freeze([
-  'type',
   'broadType',
   'treeSize',
-  'treeSpecies',
-  'ruralOrUrban'
+  'treeSpecies'
 ])
+
+/**
+ * A tree's Urban or Rural setting: its habitat type, and the file's value it
+ * was read from. A Retained tree takes its parent's; an Enhanced tree keeps
+ * its own (BMD-1243).
+ */
+const TREE_SETTING_FIELDS = Object.freeze(['type', 'ruralOrUrban'])
 
 /** What a Retained tree takes from its parent besides. */
 const RETAINED_TREE_FIELDS = Object.freeze(['condition'])
 
+/** Everything a tree's baseline side takes from its parent. */
+const BASELINE_SIDE_FIELDS = Object.freeze([
+  ...TREE_IDENTITY_FIELDS,
+  ...TREE_SETTING_FIELDS,
+  ...RETAINED_TREE_FIELDS
+])
+
+/**
+ * Whether an Enhanced tree has switched setting: its proposed setting is an
+ * Urban tree or a Rural tree, and not the one on its baseline side. Read
+ * before the baseline side is set from the parent again, so the baseline side
+ * is the setting the tree was last aligned with (or, on import, its row's
+ * copy of its parent's).
+ *
+ * @param {object} tree
+ * @returns {boolean}
+ */
+function hasSwitchedSetting(tree) {
+  const own = tree.proposed?.type
+  return TREE_HABITAT_TYPES.has(own) && own !== tree.baseline?.type
+}
+
+/**
+ * The fields a kept tree's proposed side takes from its parent: a Retained
+ * tree everything its baseline side does, and an Enhanced tree all but a
+ * setting it has switched to.
+ *
+ * @param {string} retention
+ * @param {object} tree the tree, before it is aligned
+ * @returns {readonly string[]}
+ */
+function proposedFieldsFromParent(retention, tree) {
+  if (retention === RETENTION_RETAINED) {
+    return BASELINE_SIDE_FIELDS
+  }
+  return hasSwitchedSetting(tree)
+    ? TREE_IDENTITY_FIELDS
+    : [...TREE_IDENTITY_FIELDS, ...TREE_SETTING_FIELDS]
+}
+
 const CONTINUING = new Set([RETENTION_RETAINED, RETENTION_ENHANCED])
+
+const TREE_HABITAT_TYPES = new Set([URBAN_TREE_TYPE, RURAL_TREE_TYPE])
 
 /**
  * @param {object} side a tree's baseline or proposed side, mutated
@@ -79,8 +136,10 @@ function parentTreeArea(parent) {
 }
 
 /**
- * Give each linked Retained and Enhanced tree its parent's identity,
- * priced as one tree. Mutates `postIntervention`.
+ * Give each linked Retained and Enhanced tree its parent's size class and
+ * Native or Non-native type, and its parent's setting unless it is an
+ * Enhanced tree that has switched it (BMD-1243), priced as one tree. Mutates
+ * `postIntervention`.
  *
  * @param {object} postIntervention the post-intervention document, linked
  * @param {object} baseline the baseline document saved with it
@@ -98,18 +157,10 @@ export function alignTreesWithParents(postIntervention, baseline) {
       continue
     }
     const size = parentTreeArea(parent)
-    const fields =
-      retention === RETENTION_RETAINED
-        ? [...TREE_IDENTITY_FIELDS, ...RETAINED_TREE_FIELDS]
-        : TREE_IDENTITY_FIELDS
     tree.baseline ??= {}
     tree.proposed ??= {}
-    takeFromParent(
-      tree.baseline,
-      parent,
-      [...TREE_IDENTITY_FIELDS, ...RETAINED_TREE_FIELDS],
-      size
-    )
+    const fields = proposedFieldsFromParent(retention, tree)
+    takeFromParent(tree.baseline, parent, BASELINE_SIDE_FIELDS, size)
     takeFromParent(tree.proposed, parent, fields, size)
     if (retention === RETENTION_RETAINED) {
       tree.proposed.strategicSignificance = tree.baseline.strategicSignificance
@@ -125,8 +176,9 @@ const finiteOrZero = (value) => (Number.isFinite(value) ? value : 0)
 
 /**
  * Work the document's tree sizes out again, after alignTreesWithParents has
- * given its kept trees their parents' size class and setting: the extract
- * summed them as the file proposed them. The area habitats' total includes
+ * given its kept trees their parents' size class, and their parents' setting
+ * unless an Enhanced tree has switched it: the extract summed them as the
+ * file proposed them. The area habitats' total includes
  * the trees, so it is worked out again from its parts, the site, the trees
  * and the vertical area habitats, as the extract builds it. A document with
  * no habitatSizes is left without one. Mutates `postIntervention`.

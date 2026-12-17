@@ -5,7 +5,8 @@
 //
 // A BNG Service template tree's size class can be edited too (BMD-1172): a
 // baseline tree's, and a Created tree's planted size. A Retained or Enhanced
-// tree keeps its baseline tree's size, which it takes again when a baseline
+// tree keeps its baseline tree's size (an Enhanced tree may switch between
+// Urban and Rural, BMD-1243), which it takes again when a baseline
 // edit re-derives the post-intervention document (tree-lineage.js).
 
 import {

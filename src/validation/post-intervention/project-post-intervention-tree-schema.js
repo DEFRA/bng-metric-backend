@@ -88,7 +88,7 @@ export const postInterventionTreeSchema = Joi.object({
   }),
   ...invalidEnhancementField(
     'trees',
-    "The enhancement rule an Enhanced tree from a BNG Service template upload broke on import, when its proposed condition was not better than its baseline one: a record of why its proposed condition was nulled and the tree saved Incomplete. Its size, type and setting are its baseline tree's, so they are kept. Absent when the imported enhancement was valid or could not be checked."
+    "The enhancement rule an Enhanced tree from a BNG Service template upload broke on import, when its proposed condition was not better than its baseline one: a record of why its proposed condition was nulled and the tree saved Incomplete. Its size and Native or Non-native type are its baseline tree's, and its Urban or Rural setting its own, so they are kept. Absent when the imported enhancement was valid or could not be checked."
   ),
   ...parentFeatureIdField({ editableCreated: true }),
   ...parentUuidField(),

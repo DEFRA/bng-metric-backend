@@ -41,7 +41,8 @@ function piTree(retentionCategory, overrides = {}) {
     retentionCategory,
     sizeSquareMetres: 1530,
     area: 1530,
-    baseline: { ...grown, strategicSignificance: 'Low' },
+    // The row's Baseline columns: its copy of its parent's.
+    baseline: { ...parent(), strategicSignificance: 'Low' },
     proposed: grown,
     ...overrides
   }
@@ -74,22 +75,59 @@ describe('alignTreesWithParents', () => {
     expect(tree).toMatchObject({ sizeSquareMetres: 163, area: 163 })
   })
 
-  it('keeps an Enhanced tree’s size, type and setting, but the condition and significance it proposes', () => {
+  it('keeps an Enhanced tree’s size and Native or Non-native type, but its own setting and the condition and significance it proposes (BMD-1243)', () => {
     const tree = piTree('Enhanced')
 
     align(tree)
 
     expect(tree.proposed).toMatchObject({
-      type: 'Rural tree',
+      type: 'Urban tree',
+      broadType: 'Individual trees',
       treeSize: 'Medium',
       treeSpecies: 'Native',
-      ruralOrUrban: 'Rural tree',
+      ruralOrUrban: 'Urban tree',
       condition: 'Good',
       strategicSignificance: 'High',
       sizeSquareMetres: 163
     })
-    expect(tree.baseline.condition).toBe('Moderate')
+    expect(tree.baseline).toMatchObject({
+      type: 'Rural tree',
+      ruralOrUrban: 'Rural tree',
+      condition: 'Moderate'
+    })
   })
+
+  it('gives an Enhanced tree that has not switched from its baseline side’s setting its parent’s', () => {
+    // Its row's copy of its parent says Urban tree, as does its own setting:
+    // it has not switched, so it follows its parent, a Rural tree.
+    const tree = piTree('Enhanced')
+    Object.assign(tree.baseline, {
+      type: 'Urban tree',
+      ruralOrUrban: 'Urban tree'
+    })
+
+    align(tree)
+
+    expect(tree.proposed).toMatchObject({
+      type: 'Rural tree',
+      ruralOrUrban: 'Rural tree'
+    })
+  })
+
+  it.each([[null], ['Garden tree']])(
+    'gives an Enhanced tree whose own setting is %j its parent’s',
+    (type) => {
+      const tree = piTree('Enhanced')
+      Object.assign(tree.proposed, { type, ruralOrUrban: type })
+
+      align(tree)
+
+      expect(tree.proposed).toMatchObject({
+        type: 'Rural tree',
+        ruralOrUrban: 'Rural tree'
+      })
+    }
+  )
 
   it('leaves a Newly Planted tree, linked or not, at its planted size', () => {
     const planted = { properties: { Category: 'Newly Planted' } }
