@@ -2982,6 +2982,32 @@ describe('applyFeatureUpdate — a baseline save re-evaluates its habitat’s or
     }
   )
 
+  test('keeps FLAG11 on a ditch whose enhanced length is longer, beside the flag its edit raises (BMD-1244)', () => {
+    const project = baselineOnlyProject()
+    project.baseline.watercourses[0].orangeFlags = ['FLAG11']
+    project.postIntervention = {
+      habitats: [],
+      trees: [],
+      hedgerows: [],
+      watercourses: [
+        {
+          featureId: 'dd0e8400-e29b-41d4-a716-446655440099',
+          ref: 'W1',
+          parentFeatureId: WATERCOURSE_ID,
+          retentionCategory: 'Enhanced',
+          sizeMetres: 600
+        }
+      ]
+    }
+
+    const result = save(project, WATERCOURSE_ID, {
+      habitatType: 'Ditches',
+      condition: 'Fairly Good'
+    })
+
+    expect(result.feature.orangeFlags).toEqual(['FLAG7', 'FLAG11'])
+  })
+
   test('saves FLAG10 on an area habitat saved as a watercourse footprint (AC3)', () => {
     const result = save(baselineOnlyProject(), HABITAT_ID, {
       ...FOOTPRINT_EDIT,

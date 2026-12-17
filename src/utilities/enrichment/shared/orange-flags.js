@@ -41,7 +41,12 @@ export const ORANGE_FLAG = Object.freeze({
   /** Time to target condition of more than 30 years. */
   OVER_THIRTY_YEARS: 'FLAG9',
   /** A watercourse footprint recorded in the area data. */
-  WATERCOURSE_FOOTPRINT: 'FLAG10'
+  WATERCOURSE_FOOTPRINT: 'FLAG10',
+  /**
+   * Check lengths (BMD-1244): a baseline watercourse wholly enhanced to a
+   * longer length than it has.
+   */
+  CHECK_LENGTHS: 'FLAG11'
 })
 
 /** Every flag code, in the order flags are stored. */
@@ -195,7 +200,9 @@ function raisesFootprintFlag(habitat) {
 }
 
 /**
- * The flags a baseline habitat raises: FLAG7 and FLAG10.
+ * The flags a baseline habitat raises from its own fields: FLAG7 and FLAG10.
+ * FLAG11 rests on the post-intervention lengths linked to a watercourse, so
+ * it is added once those are known (baseline-check-lengths-flag.js).
  *
  * @param {{
  *   unitKind: 'area' | 'hedgerow' | 'watercourse',
@@ -382,6 +389,47 @@ export function derivePostInterventionOrangeFlags(habitat) {
     flags.add(ORANGE_FLAG.WATERCOURSE_FOOTPRINT)
   }
   return inCodeOrder(flags)
+}
+
+/**
+ * BMD-1244: a baseline watercourse with no length retained whose enhanced
+ * post-intervention watercourses are, in total, longer than it is. Lengths
+ * are compared exactly; an equal length raises nothing. A partly retained
+ * watercourse that grows is the metric's red "split retained and enhanced"
+ * flag, not this one.
+ *
+ * @param {{ baselineMetres: unknown, retainedMetres: number, enhancedMetres: number }} lengths
+ * @returns {boolean}
+ */
+export function raisesCheckLengthsFlag({
+  baselineMetres,
+  retainedMetres,
+  enhancedMetres
+}) {
+  return (
+    typeof baselineMetres === 'number' &&
+    Number.isFinite(baselineMetres) &&
+    retainedMetres === 0 &&
+    enhancedMetres > baselineMetres
+  )
+}
+
+/**
+ * A baseline watercourse's flags with FLAG11 set or cleared, in code order.
+ * The flags it raises from its own fields are kept as they are.
+ *
+ * @param {unknown} flags the stored flags
+ * @param {boolean} raised
+ * @returns {string[]}
+ */
+export function withCheckLengthsFlag(flags, raised) {
+  const codes = new Set(Array.isArray(flags) ? flags : [])
+  if (raised) {
+    codes.add(ORANGE_FLAG.CHECK_LENGTHS)
+  } else {
+    codes.delete(ORANGE_FLAG.CHECK_LENGTHS)
+  }
+  return inCodeOrder(codes)
 }
 
 /**
