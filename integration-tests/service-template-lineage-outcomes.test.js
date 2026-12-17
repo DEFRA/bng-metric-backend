@@ -48,7 +48,7 @@ async function uploadCombined(projectId, fixture, filePath) {
 
 const byRef = (features, ref) => features.find((f) => f.ref === ref)
 
-describe('What a BNG Service template upload does to its baseline habitats — with the service-template flag on', () => {
+describe('What a BNG Service template upload does to its baseline habitats', () => {
   it('records each baseline habitat it loses, and how', async () => {
     const project = await createProject('Lineage outcomes')
 

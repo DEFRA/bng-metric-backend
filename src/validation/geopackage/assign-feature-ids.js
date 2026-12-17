@@ -33,7 +33,7 @@ const noCarryForward = () => null
  * is its stable identity: a split feature keeps its parent's Habitat Ref, so
  * the ref cannot be. The uuids that appear exactly once in the file, across
  * every layer. One shared by two features cannot say which it belongs to, so
- * neither uses it. A legacy file has none.
+ * neither uses it.
  *
  * @param {object} layers
  * @returns {Set<string>}

@@ -182,7 +182,7 @@ function withDroppedColumnsChanged() {
   return filePath
 }
 
-describe('BNG Service template, every column of every habitat table — with the service-template flag on', () => {
+describe('BNG Service template, every column of every habitat table', () => {
   let stored
   beforeAll(async () => {
     stored = await uploadCombined('Service template every column')

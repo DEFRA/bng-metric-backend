@@ -7,16 +7,11 @@ import { pickProp, PROP_KEYS } from './properties.js'
  * irreplaceable, or for any tree: the upload check refuses one
  * (irreplaceable-habitat-check.js), so no habitat uploaded since is stored as
  * irreplaceable; one stored before that check can still be.
- * Undefined for a file with no such column, as a legacy file has none.
  *
  * @param {object} props a feature's attributes, as the pipeline reads them
- * @returns {boolean | undefined}
+ * @returns {boolean}
  */
 export function irreplaceableFromProps(props) {
-  const column = PROP_KEYS.irreplaceable.find((key) => key in (props ?? {}))
-  if (column === undefined) {
-    return undefined
-  }
   const value = pickProp(props, PROP_KEYS.irreplaceable)
   return typeof value === 'string' && value.trim().toLowerCase() === 'yes'
 }
@@ -24,23 +19,21 @@ export function irreplaceableFromProps(props) {
 /**
  * Whether a habitat's "Irreplaceable Habitat" column says "No", the only value
  * that asserts it is not irreplaceable. False for "Yes", a blank cell or any
- * other value. Undefined for a file with no such column, as a legacy file has
- * none.
+ * other value.
  *
  * @param {object} props a feature's attributes, as the pipeline reads them
- * @returns {boolean | undefined}
+ * @returns {boolean}
  */
 export function markedNotIrreplaceable(props) {
-  const column = PROP_KEYS.irreplaceable.find((key) => key in (props ?? {}))
-  if (column === undefined) {
-    return undefined
-  }
   const value = pickProp(props, PROP_KEYS.irreplaceable)
   return typeof value === 'string' && value.trim().toLowerCase() === 'no'
 }
 
-/** `{ irreplaceable }` when the file records it, else nothing to spread. */
+/**
+ * `{ irreplaceable }`, for a feature from a table with an Irreplaceable
+ * Habitat column: area habitats, vertical area habitats and trees. The format
+ * gate refuses a file whose table lacks the column.
+ */
 export function irreplaceableField(props) {
-  const irreplaceable = irreplaceableFromProps(props)
-  return irreplaceable === undefined ? {} : { irreplaceable }
+  return { irreplaceable: irreplaceableFromProps(props) }
 }

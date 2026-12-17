@@ -25,7 +25,8 @@ import { createSystemTables, quoteIdent } from './gpkg-db-ddl.js'
  * and {@link populatedPostInterventionRows} one per Post-Intervention table
  * the service reads.
  *
- * The legacy helpers (gpkg-build.js) stay for the flag-off tests.
+ * gpkg-build.js builds the legacy template the service refuses, for the
+ * refusal tests.
  */
 
 const BNG_SRS_ID = 27700

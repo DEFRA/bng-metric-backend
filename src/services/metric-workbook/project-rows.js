@@ -35,8 +35,7 @@ import { isPresentEngineString } from '../../utilities/enrichment/shared/is-pres
  *   entries") and as bng-library's BNG Service reader writes it (BMD-1212):
  *   see sectionedWatercourse.
  * - What nothing carries forward is lost.
- * - Every Created feature is a creation row, an area habitat's Lost
- *   included, as the service stores it Created.
+ * - Every Created feature is a creation row.
  *
  * Each row carries its habitat's comment, as the user saw and edited it, in
  * the metric's User comments column: a baseline row its baseline habitat's,

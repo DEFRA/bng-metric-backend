@@ -3,8 +3,7 @@
 // touches no other habitat's (a BNG Service template watercourse save derives
 // every post-intervention habitat's again, and can change a sibling's), and
 // recalculates the trading rules of its unit type. Projects are seeded
-// straight into the JSONB column, so nothing here uploads a file and the
-// suite runs with the service-template flag on or off.
+// straight into the JSONB column, so nothing here uploads a file.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { randomUUID } from 'node:crypto'
 

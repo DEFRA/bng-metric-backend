@@ -21,7 +21,7 @@ import { checkParentLinks } from './lineage/parent-links.js'
  * @param {object} postInterventionLayers the Post-Intervention tables, read
  * @param {import('./template-tables.js').TemplateReadSource} [lineageSource]
  *   how to read the Baseline tables; absent when there is no baseline stage
- *   to link to (a legacy file, or the baseline endpoint)
+ *   to link to (the baseline endpoint)
  * @param {import('../geos/geos-runtime.js').GeosRuntime} [runtime] GEOS, which
  *   the worker has loaded; needed with a lineageSource
  * @returns {Array<object>} the lineage errors; none without a lineageSource

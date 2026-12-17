@@ -8,8 +8,7 @@ import { templateForVersion } from './supported-versions.js'
 import { PRIMARY_KEY as FID } from './template-mapping.js'
 
 /**
- * Where a read finds the BNG Service template's layers, in place of the legacy
- * template's table aliases.
+ * Where a read finds the BNG Service template's layers.
  *
  * The format gate has already identified the file and checked it against its
  * version, so the tables are named, not searched for: each logical layer the

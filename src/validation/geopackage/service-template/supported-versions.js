@@ -6,9 +6,9 @@ import { PRIMARY_KEY, TEMPLATE_MAPPING_1_0 } from './template-mapping.js'
 /**
  * The BNG Service template versions the service reads, and how to read each.
  *
- * Choosing by version, rather than by the flag, is what lets a later template
- * version be supported by adding an entry here — with its own schema and
- * column mapping — without changing the flag or the endpoints.
+ * Choosing by version is what lets a later template version be supported by
+ * adding an entry here — with its own schema and column mapping — without
+ * changing the endpoints.
  * A version not listed is refused, naming the version found.
  */
 

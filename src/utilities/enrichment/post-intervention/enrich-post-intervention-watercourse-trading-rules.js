@@ -6,9 +6,9 @@
 // under `postInterventionDocument.tradingRules.watercourses`.
 //
 // Baseline units per type come from the project's stored baseline document, not
-// the post-intervention document: Lost baseline stretches still count towards a
-// habitat's baseline total but are excluded from the post-intervention feature
-// set, so they cannot be reconstructed from it.
+// the post-intervention document: a lost baseline stretch still counts towards
+// a habitat's baseline total but has no Retained or Enhanced row in the
+// post-intervention document, so it cannot be reconstructed from it.
 //
 // This module derives no Met / Not-met statuses (that is BMD-1002); it persists
 // the unit figures only. Hedgerows will add a sibling key under `tradingRules`

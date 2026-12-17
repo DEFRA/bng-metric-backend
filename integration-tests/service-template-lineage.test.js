@@ -68,7 +68,7 @@ function withRenamedRef(table, fid, ref) {
   return filePath
 }
 
-describe('BNG Service template parent links at the baseline + post-intervention endpoint — with the service-template flag on', () => {
+describe('BNG Service template parent links at the baseline + post-intervention endpoint', () => {
   it('refuses a Retained or Enhanced row that names no parent, naming the row, and stores nothing', async () => {
     const project = await createProject('Lineage no parent link')
 

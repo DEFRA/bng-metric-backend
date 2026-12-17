@@ -11,9 +11,9 @@
 //    but the reference data keys them as "Individual trees - Urban tree" /
 //    "- Rural tree", so they aggregate alongside habitat parcels.
 //  - Baseline units per habitat come from the project's stored baseline
-//    document, not the post-intervention one. An area parcel recorded as Lost
-//    in the GeoPackage is persisted as Created, so its baseline units cannot be
-//    reconstructed from the post-intervention feature set.
+//    document, not the post-intervention one. A baseline habitat that is lost
+//    has no Retained or Enhanced row in the post-intervention document, so its
+//    baseline units cannot be reconstructed from it.
 //
 // This module persists the unit figures only. The Met / Not-met statuses are a
 // pure function of them and are derived on read — see

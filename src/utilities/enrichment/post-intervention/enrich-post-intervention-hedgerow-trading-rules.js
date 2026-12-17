@@ -6,9 +6,9 @@
 // under `postInterventionDocument.tradingRules.hedgerows`.
 //
 // Baseline units per type come from the project's stored baseline document, not
-// the post-intervention one: a hedgerow recorded as Lost is excluded from the
-// post-intervention feature set at extract time, so its baseline units can only
-// be found in the baseline.
+// the post-intervention one: a baseline hedgerow that is lost has no Retained
+// or Enhanced row in the post-intervention document, so its baseline units can
+// only be found in the baseline.
 //
 // This module persists the unit figures only. Met / Not-met statuses are a pure
 // function of them and belong with the status work, derived on read.

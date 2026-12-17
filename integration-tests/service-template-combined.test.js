@@ -87,7 +87,7 @@ async function uploadCombined(projectId, fixture, filePath) {
   return callPostInterventionValidate(uploadId, { projectId })
 }
 
-describe('BNG Service template at the baseline + post-intervention endpoint — with the service-template flag on', () => {
+describe('BNG Service template at the baseline + post-intervention endpoint', () => {
   it('reads the baseline from the Baseline tables and the post-intervention from the Post-Intervention tables, and stores both', async () => {
     const project = await createProject('Service template combined')
 

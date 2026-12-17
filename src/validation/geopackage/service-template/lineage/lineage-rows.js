@@ -53,10 +53,9 @@ export const text = (value) => (isBlank(value) ? null : String(value).trim())
 export const refOf = (properties) => text(properties?.[REF])
 
 /**
- * A row's Retention Category as the saved document records it: a "3. " list
- * prefix stripped, and an area habitat's Lost read as Created. A Lost
- * hedgerow or watercourse is not saved at all, so lineage-stage.js leaves it
- * out before any rule reads it.
+ * A row's Retention Category as the saved document records it: Retained,
+ * Created or Enhanced, case and surrounding spaces aside, or null for any
+ * other value, which refuse-invalid-interventions.js refuses.
  */
 const retentionOf = (properties) => retentionCategoryFromProps(properties)
 

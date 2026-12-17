@@ -15,9 +15,4 @@ describe.each([
   it.each([null, '', '   '])('gives null for a blank cell (%j)', (value) => {
     expect(field({ [column]: value })).toEqual({ [key]: null })
   })
-
-  it('gives nothing to spread for a file with no such column, as a legacy file has none', () => {
-    expect(field({ 'Habitat Ref': 'H001' })).toEqual({})
-    expect(field(undefined)).toEqual({})
-  })
 })

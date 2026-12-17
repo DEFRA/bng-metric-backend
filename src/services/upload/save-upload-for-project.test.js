@@ -198,7 +198,7 @@ describe('saveUploadForProject', () => {
           condition: 'Poor'
         }
       }
-      // The derived baseline is complete, so the post-intervention rows are
+      // The baseline read from the file is complete, so the post-intervention rows are
       // checked; an incomplete one is refused first (BMD-1195).
       extractHabitatData.mockReturnValue({
         document: {
@@ -499,7 +499,7 @@ describe('saveUploadForProject', () => {
       expect(persistUpload).not.toHaveBeenCalled()
     })
 
-    it('rejects the upload without persisting when the derived baseline fails its schema', async () => {
+    it('rejects the upload without persisting when the baseline read from the file fails its schema', async () => {
       habitatDataSchema.validate.mockReturnValue({
         error: { message: '"habitats[0].status" is required' }
       })
