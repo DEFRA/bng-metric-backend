@@ -85,7 +85,7 @@ function reportUnexpectedFeatureLayers(
       errors.push(
         makeError(
           ERROR_CODES.GPKG_UNEXPECTED_FEATURE_LAYER,
-          `Unexpected feature layer "${shown}" — not listed in baseline template schema`,
+          `Unexpected feature layer "${shown}" — not a table of the BNG Service template`,
           { layer: shown }
         )
       )
@@ -94,7 +94,7 @@ function reportUnexpectedFeatureLayers(
 }
 
 /**
- * Compare `gpkg_contents.data_type` to the baseline template (SRS validated in `compareBaselineLayerSrs`).
+ * Compare `gpkg_contents.data_type` to the template (SRS validated in `compareBaselineLayerSrs`).
  * @param {{ dataType: string, srsId: number|string }} layerDef
  * @param {string} actualTable
  * @param {{ data_type: string, srs_id: unknown } | undefined} contentMeta
@@ -114,7 +114,7 @@ export function compareGpkgContentsToLayerSchema(
     errors.push(
       makeError(
         ERROR_CODES.GPKG_BASELINE_CONTENTS_DATA_TYPE,
-        `Layer "${actualTable}" baseline mismatch: expected data_type "${layerDef.dataType}" in gpkg_contents but found "${contentMeta.data_type}"`,
+        `Layer "${actualTable}" does not match the BNG Service template: expected data_type "${layerDef.dataType}" in gpkg_contents but found "${contentMeta.data_type}"`,
         {
           layer: actualTable,
           expected: layerDef.dataType,
@@ -142,7 +142,7 @@ function getGeometryColumnsRows(db, lowerTable) {
 
 /**
  * Compare gpkg_geometry_columns registration (excluding srs_id — see `compareBaselineLayerSrs`).
- * Geometry column names are not matched to the baseline template; only syntactic validity and type.
+ * Geometry column names are not matched to the template here (the gate checks them); only syntactic validity and type.
  *
  * @param {{ tableName: string, geometryColumn: { name: string, geometryType: string }, srsId: number|string }} layerDef
  * @param {string} actualTable
@@ -177,7 +177,7 @@ export function compareGeometryRegistrationRow(
     errors.push(
       makeError(
         ERROR_CODES.GPKG_BASELINE_GEOMETRY_TYPE_NAME,
-        `Layer "${actualTable}" baseline mismatch: expected geometry type "${expectedGeomType}" in gpkg_geometry_columns but found "${geomRow.geometry_type_name}"`,
+        `Layer "${actualTable}" does not match the BNG Service template: expected geometry type "${expectedGeomType}" in gpkg_geometry_columns but found "${geomRow.geometry_type_name}"`,
         {
           layer: actualTable,
           expected: expectedGeomType,
@@ -205,7 +205,7 @@ function reportMissingGeometryRegistrationError(
     errors.push(
       makeError(
         ERROR_CODES.GPKG_BASELINE_GEOMETRY_REGISTRATION_MISSING,
-        `Layer "${actualTable}" baseline mismatch: no geometry column registered in gpkg_geometry_columns`,
+        `Layer "${actualTable}" does not match the BNG Service template: no geometry column registered in gpkg_geometry_columns`,
         { layer: actualTable }
       )
     )
@@ -240,7 +240,7 @@ export function compareOneLayerToBaselineSchema(
       withVariant(
         makeError(
           ERROR_CODES.GPKG_BASELINE_MULTIPLE_GEOMETRY_COLUMNS,
-          `Layer "${actualTable}" baseline mismatch: expected exactly one geometry column in gpkg_geometry_columns but found ${geomRows.length}`,
+          `Layer "${actualTable}" does not match the BNG Service template: expected exactly one geometry column in gpkg_geometry_columns but found ${geomRows.length}`,
           { layer: actualTable, found: geomRows.length }
         ),
         'registered'

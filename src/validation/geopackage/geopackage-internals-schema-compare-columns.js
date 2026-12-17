@@ -30,7 +30,7 @@ function compareRegisteredGeometryColumnInTable(
     errors.push(
       makeError(
         ERROR_CODES.GPKG_BASELINE_MULTIPLE_GEOMETRY_COLUMNS,
-        `Layer "${actualTable}" baseline mismatch: expected exactly one geometry column in the feature table but found ${geometryColumnsInTable.length}`,
+        `Layer "${actualTable}" does not match the BNG Service template: expected exactly one geometry column in the feature table but found ${geometryColumnsInTable.length}`,
         { layer: actualTable, found: geometryColumnsInTable.length }
       )
     )
@@ -45,7 +45,7 @@ function compareRegisteredGeometryColumnInTable(
       withVariant(
         makeError(
           ERROR_CODES.GPKG_BASELINE_MISSING_COLUMN,
-          `Layer "${actualTable}" baseline mismatch: missing geometry column "${geomRow.column_name}"`,
+          `Layer "${actualTable}" does not match the BNG Service template: missing geometry column "${geomRow.column_name}"`,
           { layer: actualTable, column: geomRow.column_name }
         ),
         'geometry'
@@ -142,7 +142,7 @@ function reportDefinedColumnShapeMismatches(actual, col, actualTable, errors) {
   if (!!actual.notnull !== !!col.notNull) {
     const error = makeError(
       ERROR_CODES.GPKG_BASELINE_COLUMN_NOT_NULL,
-      `Layer "${actualTable}" baseline mismatch: column "${col.name}" NOT NULL (${col.notNull ? 'required' : 'optional'}) does not match file`,
+      `Layer "${actualTable}" does not match the BNG Service template: column "${col.name}" NOT NULL (${col.notNull ? 'required' : 'optional'}) does not match file`,
       { layer: actualTable, column: col.name }
     )
     errors.push(col.notNull ? error : withVariant(error, 'optional'))
@@ -152,7 +152,7 @@ function reportDefinedColumnShapeMismatches(actual, col, actualTable, errors) {
     errors.push(
       makeError(
         ERROR_CODES.GPKG_BASELINE_COLUMN_PRIMARY_KEY,
-        `Layer "${actualTable}" baseline mismatch: primary key expectation for "${col.name}" does not match file`,
+        `Layer "${actualTable}" does not match the BNG Service template: primary key expectation for "${col.name}" does not match file`,
         { layer: actualTable, column: col.name }
       )
     )
@@ -176,7 +176,7 @@ function compareOneDefinedColumnToSchema(
     errors.push(
       makeError(
         ERROR_CODES.GPKG_BASELINE_MISSING_COLUMN,
-        `Layer "${actualTable}" baseline mismatch: missing column "${col.name}"`,
+        `Layer "${actualTable}" does not match the BNG Service template: missing column "${col.name}"`,
         { layer: actualTable, column: col.name }
       )
     )
@@ -211,7 +211,7 @@ export function compareDefinedColumnsToSchema(
     }
   }
 
-  // Additional columns in the file beyond the baseline template are allowed (ignored).
+  // Additional columns in the file beyond the template are allowed (ignored).
 }
 
 /**

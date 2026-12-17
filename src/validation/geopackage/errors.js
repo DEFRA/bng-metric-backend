@@ -466,12 +466,6 @@ export const ERROR_CODE_SURFACES = Object.freeze(
 )
 
 /**
- * The variant of a message the BNG Service template's gate puts in its own
- * terms (service-template/service-template-gate.js).
- */
-export const TEMPLATE_VARIANT = 'bng-service'
-
-/**
  * The values, and the variants, that each code's `details` carry so the
  * frontend can word the error itself.
  *
@@ -495,26 +489,17 @@ export const TEMPLATE_VARIANT = 'bng-service'
  * DEFRA/bng-metric-harness#225) loads it to hold the error text to it, so the
  * error text names only values a code sends and words every variant it can
  * name.
- *
- * Unlike ERROR_CODE_SURFACES, this is also read at run time: the BNG Service
- * template's gate (service-template/service-template-gate.js) tags an error
- * with the bng-service variant when its entry here declares it. So removing
- * TEMPLATE_VARIANT from an entry also stops the gate sending it, and the
- * frontend words that error in the legacy template's terms.
  */
 export const ERROR_CODE_DETAILS = Object.freeze({
   // applicationId is the number; the message writes it in upper-case hex.
   [ERROR_CODES.GPKG_NOT_A_GEOPACKAGE]: { values: ['applicationId'] },
   [ERROR_CODES.GPKG_MISSING_SYSTEM_TABLE]: { values: ['table'] },
   [ERROR_CODES.GPKG_MISSING_LAYER]: { values: ['layer'] },
-  [ERROR_CODES.GPKG_RLB_NO_GEOMETRY_COLUMN]: { variants: [TEMPLATE_VARIANT] },
   [ERROR_CODES.GPKG_UNEXPECTED_FEATURE_LAYER]: {
-    values: ['layer'],
-    variants: [TEMPLATE_VARIANT]
+    values: ['layer']
   },
   [ERROR_CODES.GPKG_BASELINE_CONTENTS_DATA_TYPE]: {
-    values: ['layer', 'expected', 'found'],
-    variants: [TEMPLATE_VARIANT]
+    values: ['layer', 'expected', 'found']
   },
   // Each srs_id is a number or text as the file holds it, null when unset
   // (the message says "unset"), or a blob as text.
@@ -526,7 +511,7 @@ export const ERROR_CODE_DETAILS = Object.freeze({
       'contentsSrsId',
       'geometryColumnsSrsId'
     ],
-    variants: [TEMPLATE_VARIANT, 'contents', 'unreadable']
+    variants: ['contents', 'unreadable']
   },
   [ERROR_CODES.GPKG_BASELINE_GPKG_SRS_INCONSISTENT]: {
     values: ['layer', 'contentsSrsId', 'geometryColumnsSrsId']
@@ -537,32 +522,29 @@ export const ERROR_CODE_DETAILS = Object.freeze({
   },
   [ERROR_CODES.GPKG_BASELINE_MULTIPLE_GEOMETRY_COLUMNS]: {
     values: ['layer', 'found'],
-    variants: [TEMPLATE_VARIANT, 'registered']
+    variants: ['registered']
   },
   [ERROR_CODES.GPKG_BASELINE_GEOMETRY_TYPE_NAME]: {
-    values: ['layer', 'expected', 'found'],
-    variants: [TEMPLATE_VARIANT]
+    values: ['layer', 'expected', 'found']
   },
   [ERROR_CODES.GPKG_BASELINE_MISSING_COLUMN]: {
     values: ['layer', 'column'],
-    variants: [TEMPLATE_VARIANT, 'geometry']
+    variants: ['geometry']
   },
   // The message writes actualType with its article: "a Text", "an Integer".
   [ERROR_CODES.GPKG_BASELINE_COLUMN_SQLITE_TYPE]: {
     values: ['layer', 'column', 'expectedType', 'actualType'],
-    variants: [TEMPLATE_VARIANT, 'undeclared', 'not-scalar']
+    variants: ['undeclared', 'not-scalar']
   },
   [ERROR_CODES.GPKG_BASELINE_COLUMN_NOT_NULL]: {
     values: ['layer', 'column'],
-    variants: [TEMPLATE_VARIANT, 'optional']
+    variants: ['optional']
   },
   [ERROR_CODES.GPKG_BASELINE_COLUMN_PRIMARY_KEY]: {
-    values: ['layer', 'column'],
-    variants: [TEMPLATE_VARIANT]
+    values: ['layer', 'column']
   },
   [ERROR_CODES.GPKG_BASELINE_GEOMETRY_REGISTRATION_MISSING]: {
-    values: ['layer'],
-    variants: [TEMPLATE_VARIANT]
+    values: ['layer']
   },
   [ERROR_CODES.TEMPLATE_VERSION_DUPLICATED]: { values: ['recordCount'] },
   // allowedBands is the list of distinctiveness bands the service takes, in
