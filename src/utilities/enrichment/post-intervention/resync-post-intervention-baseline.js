@@ -47,6 +47,14 @@ const LOG_PREFIX = 'resyncPostInterventionBaseline: '
 const STRATEGIC_SIGNIFICANCE_FIELD = 'strategicSignificance'
 
 /**
+ * An Enhanced tree's Urban or Rural setting: its habitat type and the file's
+ * value it was read from. One still in its baseline tree's old setting has not
+ * switched (BMD-1243), so it moves with the baseline tree, as a Retained
+ * tree's whole identity does; one switched to the other setting keeps it.
+ */
+const ENHANCED_TREE_TRACKED_FIELDS = new Set(['type', 'ruralOrUrban'])
+
+/**
  * The fields that say *what a feature is*, as opposed to the scores enrichment
  * derives from them. This is the same set the retained-proposed copy uses, and
  * deliberately shares its lists: a column that identifies a habitat on one side
@@ -124,21 +132,39 @@ function syncIdentityField(feature, source, field, proposedTracksBaseline) {
  * @param {object} feature post-intervention feature, mutated
  * @param {object} source matching baseline feature
  * @param {readonly string[]} fields
+ * @param {string} layer the document layer the feature is in
  * @returns {boolean} whether anything changed
  */
-function syncFeatureIdentity(feature, source, fields) {
+function syncFeatureIdentity(feature, source, fields, layer) {
   if (!feature.baseline) {
     return false
   }
-  const proposedTracksBaseline =
-    resolveRetentionCategory(feature) === RETENTION_RETAINED
+  const tracks = proposedTracksBaselineField(feature, layer)
   let changed = false
   for (const field of fields) {
     changed =
-      syncIdentityField(feature, source, field, proposedTracksBaseline) ||
-      changed
+      syncIdentityField(feature, source, field, tracks(field)) || changed
   }
   return changed
+}
+
+/**
+ * Which of a feature's proposed identity fields move with its baseline side:
+ * all of a Retained feature's, and an Enhanced tree's setting.
+ *
+ * @param {object} feature
+ * @param {string} layer
+ * @returns {(field: string) => boolean}
+ */
+function proposedTracksBaselineField(feature, layer) {
+  const retention = resolveRetentionCategory(feature)
+  if (retention === RETENTION_RETAINED) {
+    return () => true
+  }
+  if (retention === RETENTION_ENHANCED && layer === 'trees') {
+    return (field) => ENHANCED_TREE_TRACKED_FIELDS.has(field)
+  }
+  return () => false
 }
 
 /**
@@ -241,7 +267,7 @@ function resyncLayer(features, { byId, fields }, { layer, logger }) {
       warnUnresolved(feature, { layer, logger })
       continue
     }
-    if (syncFeatureIdentity(feature, source, fields)) {
+    if (syncFeatureIdentity(feature, source, fields, layer)) {
       changed += 1
     }
   }

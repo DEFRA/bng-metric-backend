@@ -517,7 +517,7 @@ export const updatePostInterventionHedgerow = createUpdateFeatureRoute({
  *       200:
  *         description: Updated tree, with recalculated units, status and project totals
  *       400:
- *         description: Invalid reference, choices or timing (code FEATURE_NOT_EDITABLE for a non-tree habitat, a Retained tree, or an Enhanced tree given another setting or size class)
+ *         description: Invalid reference, choices or timing (code FEATURE_NOT_EDITABLE for a non-tree habitat, a Retained tree, or an Enhanced tree given another size class)
  *       401:
  *         description: Authentication required
  *       404:

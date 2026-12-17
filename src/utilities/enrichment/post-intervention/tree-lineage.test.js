@@ -41,7 +41,8 @@ function piTree(retentionCategory, overrides = {}) {
     retentionCategory,
     sizeSquareMetres: 1530,
     area: 1530,
-    baseline: { ...grown, strategicSignificance: 'Low' },
+    // The row's Baseline columns: its copy of its parent's.
+    baseline: { ...parent(), strategicSignificance: 'Low' },
     proposed: grown,
     ...overrides
   }
@@ -96,11 +97,13 @@ describe('alignTreesWithParents', () => {
     })
   })
 
-  it('keeps an Enhanced tree in its parent’s setting when its own is the same', () => {
+  it('gives an Enhanced tree that has not switched from its baseline side’s setting its parent’s', () => {
+    // Its row's copy of its parent says Urban tree, as does its own setting:
+    // it has not switched, so it follows its parent, a Rural tree.
     const tree = piTree('Enhanced')
-    Object.assign(tree.proposed, {
-      type: 'Rural tree',
-      ruralOrUrban: 'Rural tree'
+    Object.assign(tree.baseline, {
+      type: 'Urban tree',
+      ruralOrUrban: 'Urban tree'
     })
 
     align(tree)
