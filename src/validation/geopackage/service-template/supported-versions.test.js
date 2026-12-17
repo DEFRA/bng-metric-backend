@@ -11,10 +11,42 @@ import {
 } from './supported-versions.js'
 
 describe('supported template versions', () => {
-  test('reads version 1.0 only, for now', () => {
-    expect(supportedTemplateVersions()).toEqual(['1.0'])
+  test('reads versions 1.0 and 1.1', () => {
+    expect(supportedTemplateVersions()).toEqual(['1.0', '1.1'])
     expect(templateForVersion('1.0')).not.toBeNull()
+    expect(templateForVersion('1.1')).not.toBeNull()
   })
+
+  // BMD-1255: version 1.1 took the baseline columns off the post-intervention
+  // tables, and the reader fills them in from each row's parent.
+  test.each([
+    ['1.0', false],
+    ['1.1', true]
+  ])(
+    'version %s takes a post-intervention row’s baseline from its parent: %s',
+    (version, fromParent) => {
+      expect(templateForVersion(version).baselineFromParent).toBe(fromParent)
+    }
+  )
+
+  test.each(['1.0', '1.1'])(
+    'checks a version %s file against that version’s own tables',
+    (version) => {
+      const columnsOf = (layers, table) =>
+        layers
+          .find((layer) => layer.tableName === table)
+          .columns.map((column) => column.name)
+      const { layers } = templateForVersion(version).schema
+      const holdsBaseline = columnsOf(
+        layers,
+        'Area Habitats Post-Intervention'
+      ).includes('Baseline Habitat Type')
+      expect(holdsBaseline).toBe(version === '1.0')
+      expect(columnsOf(layers, 'Area Habitats Baseline')).toContain(
+        'Baseline Habitat Type'
+      )
+    }
+  )
 
   test('does not read a version that is not listed', () => {
     expect(templateForVersion('2.0')).toBeNull()

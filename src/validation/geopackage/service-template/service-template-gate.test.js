@@ -1,5 +1,5 @@
 import Database from 'better-sqlite3'
-import { TEMPLATE_SCHEMA, versionRecordText } from 'bng-library/bng-service'
+import { CURRENT_TEMPLATE_VERSION, TEMPLATE_SCHEMA, versionRecordText } from 'bng-library/bng-service'
 
 import { ERROR_CODES } from '../errors.js'
 import { validateServiceTemplateGpkgFile } from './service-template-gate.js'
@@ -34,7 +34,7 @@ describe('validateServiceTemplateGpkgFile', () => {
     expect(result).toEqual({
       valid: true,
       errors: [],
-      template: { name: 'bng-service', version: '1.0' }
+      template: { name: 'bng-service', version: CURRENT_TEMPLATE_VERSION }
     })
   })
 
@@ -111,7 +111,7 @@ describe('validateServiceTemplateGpkgFile', () => {
       )
 
       expect(result.valid).toBe(true)
-      expect(result.template).toEqual({ name: 'bng-service', version: '1.0' })
+      expect(result.template).toEqual({ name: 'bng-service', version: CURRENT_TEMPLATE_VERSION })
     })
 
     test('refuses a file without the metadata extension as having none', async () => {
@@ -415,7 +415,7 @@ describe('validateServiceTemplateGpkgFile', () => {
     test('still names the template and version of a file it refuses', async () => {
       const result = await gate({ omitTables: [AREA_BASELINE] })
 
-      expect(result.template).toEqual({ name: 'bng-service', version: '1.0' })
+      expect(result.template).toEqual({ name: 'bng-service', version: CURRENT_TEMPLATE_VERSION })
     })
   })
 
@@ -443,7 +443,7 @@ describe('validateServiceTemplateGpkgFile', () => {
       expect(codes(result)).toEqual([ERROR_CODES.GPKG_RLB_TOO_MANY_POLYGONS])
       expect(result.errors[0].message).toContain('2 boundaries')
       expectDeclaredDetails(result.errors[0])
-      expect(result.template).toEqual({ name: 'bng-service', version: '1.0' })
+      expect(result.template).toEqual({ name: 'bng-service', version: CURRENT_TEMPLATE_VERSION })
     })
 
     test('passes one boundary beside rows with no shape, which it does not count', async () => {

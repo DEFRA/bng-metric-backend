@@ -1,7 +1,8 @@
 import {
   RED_LINE_BOUNDARY,
   STAGE_BASELINE,
-  STAGE_POST_INTERVENTION
+  STAGE_POST_INTERVENTION,
+  isInheritedColumn
 } from 'bng-library/bng-service'
 
 import { USE } from './template-column-uses.js'
@@ -98,11 +99,29 @@ function stageFields({ layer, stage, column, readAs, columnUse, sources }) {
 }
 
 /**
- * The fields a column fills, as full data-dictionary paths: at both stages
- * for the Red Line Boundary, whose one table each stage's document reads.
+ * True for a baseline column that also fills the post-intervention rows that
+ * continue its row: from template version 1.1 a post-intervention table holds
+ * no baseline columns, and the reader takes each row's from its parent
+ * (BMD-1255).
  */
-function storedFields(column) {
-  const stages = column.stage === BOTH_STAGES ? STAGES : [column.stage]
+function fillsChildren(column, baselineFromParent) {
+  return (
+    baselineFromParent &&
+    column.stage === STAGE_BASELINE &&
+    isInheritedColumn(column.column)
+  )
+}
+
+/**
+ * The fields a column fills, as full data-dictionary paths: at both stages
+ * for the Red Line Boundary, whose one table each stage's document reads, and
+ * for a baseline column the post-intervention rows take from their parents.
+ */
+function storedFields(column, baselineFromParent) {
+  const stages =
+    column.stage === BOTH_STAGES || fillsChildren(column, baselineFromParent)
+      ? STAGES
+      : [column.stage]
   return stages.flatMap((stage) => stageFields({ ...column, stage }))
 }
 
@@ -202,14 +221,10 @@ function columnRow({ table, layer, stage, column, geometryColumn, sources }) {
       `${label}: the reader drops it, so it must be ignored, not ${columnUse.use}`
     )
   }
-  const fields = storedFields({
-    layer,
-    stage,
-    column,
-    readAs,
-    columnUse,
-    sources
-  })
+  const fields = storedFields(
+    { layer, stage, column, readAs, columnUse, sources },
+    sources.baselineFromParent
+  )
   problems.push(
     ...storedFieldProblems(label, layer, fields, sources.dictionaryPaths)
   )
@@ -242,6 +257,28 @@ function tableRows({ table, columns, geometryColumn, layer, stage, sources }) {
 }
 
 /**
+ * Each layer's columns in the tables of the earlier template versions the
+ * service still reads, added to `covered`: a use for a column only an earlier
+ * version has is not stray.
+ *
+ * @param {Map<string, Set<string>>} covered
+ * @param {Array<{ tables: Array<{ name: string, columns: Array<{ name: string }> }> }>} specs
+ * @param {Map<string, { layer: string }>} tables
+ */
+function coverEarlierVersions(covered, specs, tables) {
+  for (const spec of specs) {
+    for (const { name, columns } of spec.tables) {
+      const read = tables.get(name)
+      if (read) {
+        const layerColumns = covered.get(read.layer) ?? new Set()
+        columns.forEach((column) => layerColumns.add(column.name))
+        covered.set(read.layer, layerColumns)
+      }
+    }
+  }
+}
+
+/**
  * The uses that name a column none of their layer's tables has.
  *
  * @param {object} uses
@@ -265,9 +302,12 @@ function strayUses(uses, covered) {
  * lacks, a dropped column not ignored, or a stored field the data dictionary
  * does not declare. Each names its table and column.
  *
- * @param {{ spec: { tables: Array<{ name: string, geometryColumn: string, columns: Array<{ name: string }> }> }, mapping: object, uses: object, geometryColumns: Record<string, Record<string, string>>, dictionaryPaths: Set<string> }} sources
+ * @param {{ spec: { tables: Array<{ name: string, geometryColumn: string, columns: Array<{ name: string }> }> }, earlierSpecs?: object[], baselineFromParent?: boolean, mapping: object, uses: object, geometryColumns: Record<string, Record<string, string>>, dictionaryPaths: Set<string> }} sources
  *   `geometryColumns`: each document → each of its layers → the PostGIS
- *   column its geometry is stored in, as its data-dictionary path
+ *   column its geometry is stored in, as its data-dictionary path.
+ *   `earlierSpecs`: the specifications of earlier versions the service still
+ *   reads, whose columns a use may name. `baselineFromParent`: the version's
+ *   post-intervention rows take their baseline values from their parents
  * @returns {{ rows: MappingRow[], problems: string[] }}
  */
 export function buildTemplateFieldMapping(sources) {
@@ -296,6 +336,7 @@ export function buildTemplateFieldMapping(sources) {
     }
   }
 
+  coverEarlierVersions(covered, sources.earlierSpecs ?? [], tables)
   problems.push(...strayUses(sources.uses, covered))
   return { rows, problems }
 }

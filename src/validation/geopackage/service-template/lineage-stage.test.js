@@ -1,4 +1,4 @@
-import { STAGE_BASELINE } from 'bng-library/bng-service'
+import { CURRENT_TEMPLATE_VERSION, STAGE_BASELINE } from 'bng-library/bng-service'
 import { describe, expect, it } from 'vitest'
 
 import { ERROR_CODES } from '../errors.js'
@@ -43,7 +43,7 @@ describe('lineageErrorsFor', () => {
         lineageErrorsFor(
           filePath,
           postInterventionLayers,
-          templateReadSource('1.0', STAGE_BASELINE),
+          templateReadSource(CURRENT_TEMPLATE_VERSION, STAGE_BASELINE),
           runtime
         )
     )
@@ -62,7 +62,7 @@ describe('lineageErrorsFor', () => {
         lineageErrorsFor(
           filePath,
           { areas: [], layerTables: postInterventionLayers.layerTables },
-          templateReadSource('1.0', STAGE_BASELINE),
+          templateReadSource(CURRENT_TEMPLATE_VERSION, STAGE_BASELINE),
           runtime
         )
     )

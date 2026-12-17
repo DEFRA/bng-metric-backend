@@ -1,3 +1,4 @@
+import { CURRENT_TEMPLATE_VERSION } from 'bng-library/bng-service'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -141,7 +142,7 @@ describe('checkHabitatRefs — invalid characters (AC2)', () => {
       const layers = readGeoPackage(
         filePath,
         FEATURE_READ_MODE.properties,
-        templateReadSource('1.0', 'baseline')
+        templateReadSource(CURRENT_TEMPLATE_VERSION, 'baseline')
       )
       expect(codesOf(checkHabitatRefs(layers))).toEqual([
         ERROR_CODES.HABITAT_REF_INVALID_CHARACTERS

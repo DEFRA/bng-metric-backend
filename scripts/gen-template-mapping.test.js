@@ -28,7 +28,7 @@ describe('template field mapping generator', () => {
   it('records the template version it maps', () => {
     expect(renderJson(generateTemplateMapping()).template).toEqual({
       name: 'bng-service',
-      version: '1.0'
+      version: '1.1'
     })
   })
 })

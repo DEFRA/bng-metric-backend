@@ -1,7 +1,9 @@
 import Database from 'better-sqlite3'
 import {
-  TEMPLATE_SCHEMA,
+  CURRENT_TEMPLATE_VERSION,
   TEMPLATE_SOURCE,
+  isInheritedColumn,
+  templateSchema,
   versionRecordText
 } from 'bng-library/bng-service'
 
@@ -24,6 +26,12 @@ import { createSystemTables, quoteIdent } from './gpkg-db-ddl.js'
  * does. {@link populatedBaselineRows} gives one valid row per Baseline table,
  * and {@link populatedPostInterventionRows} one per Post-Intervention table
  * the service reads.
+ *
+ * It builds the current template version unless told another
+ * (`options.version`). From version 1.1 a post-intervention table holds no
+ * baseline columns (BMD-1255): a row given baseline values there has them
+ * left out, as its parent holds them, so the same rows describe the same
+ * site in either version.
  *
  * gpkg-build.js builds the legacy template the service refuses, for the
  * refusal tests.
@@ -256,8 +264,14 @@ export function populatedPostInterventionRows() {
  * of null for a row with no shape.
  */
 function insertRows(db, table, rows) {
+  const held = new Set(table.columns.map((column) => column.name))
   for (const row of rows) {
-    const { geom, ...values } = row
+    const { geom, ...given } = row
+    const values = Object.fromEntries(
+      Object.entries(given).filter(
+        ([column]) => held.has(column) || !isInheritedColumn(column)
+      )
+    )
     const columns = [table.geometryColumn, ...Object.keys(values)]
     const blob = Object.hasOwn(row, 'geom')
       ? geom
@@ -350,8 +364,10 @@ function createTemplateTable(db, table) {
 
 /**
  * @param {object} [options]
+ * @param {string} [options.version] the template version whose tables are
+ *   built; the current one by default
  * @param {string[]} [options.records] version record texts, one row each;
- *   `[]` for a file with none. Defaults to the one record the template writes.
+ *   `[]` for a file with none. Defaults to the one record that version writes.
  * @param {string|null} [options.recordScope] the reference scope each record
  *   is given; null for a record with no reference at all
  * @param {string} [options.standardUri] the records' md_standard_uri
@@ -370,7 +386,8 @@ function createTemplateTable(db, table) {
  */
 export function buildServiceTemplateBuffer(options = {}) {
   const {
-    records = [versionRecordText()],
+    version = CURRENT_TEMPLATE_VERSION,
+    records = [versionRecordText(version)],
     recordScope = GEOPACKAGE_SCOPE,
     standardUri = TEMPLATE_SOURCE.metadataUri,
     omitTables = [],
@@ -391,7 +408,7 @@ export function buildServiceTemplateBuffer(options = {}) {
     createMetadataTables(db)
     insertVersionRecords(db, records, recordScope, standardUri)
 
-    for (const table of TEMPLATE_SCHEMA.tables) {
+    for (const table of templateSchema(version).tables) {
       if (!omitTables.includes(table.name)) {
         const definition = tableDefinition(table, options)
         createTemplateTable(db, definition)

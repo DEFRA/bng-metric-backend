@@ -57,10 +57,23 @@ const LAYERS = [
 ]
 
 /**
+ * Whether a feature's table holds an Irreplaceable Habitat answer for it. From
+ * template version 1.1 a post-intervention table does not (BMD-1255): a row
+ * takes its parent's answer, which is checked on the parent, and a row with
+ * no parent, or a Newly Planted tree, is not irreplaceable. A blank cell is
+ * an answer the surveyor left out, and still refused where it must say "No".
+ */
+const holdsAnswer = (properties) =>
+  PROP_KEYS.irreplaceable.some((key) => Object.hasOwn(properties, key))
+
+/**
  * Whether a feature makes the file refused: it is marked "Yes", or it could
  * be irreplaceable and is not marked "No".
  */
 function isRefused(properties, mayBeIrreplaceable) {
+  if (!holdsAnswer(properties)) {
+    return false
+  }
   return (
     irreplaceableFromProps(properties) ||
     (!markedNotIrreplaceable(properties) && mayBeIrreplaceable(properties))
