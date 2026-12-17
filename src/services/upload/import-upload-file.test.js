@@ -650,11 +650,12 @@ describe('importUploadFile, a BNG Service template file’s individual trees', (
   )
 
   it(
-    'prices an Enhanced tree as a condition enhancement at its baseline size, type and setting',
+    'prices an Enhanced tree at its baseline size, in the setting its file gives it (BMD-1243)',
     async () => {
       // The file proposes T006, a Small Rural tree, as a Very large Urban
-      // tree: a kept tree's growth is not recorded.
-      const { postIntervention } = await importSite(
+      // tree: a kept tree's growth is not recorded, but the Metric lets an
+      // enhanced tree switch between Rural tree and Urban tree.
+      const { baseline, postIntervention } = await importSite(
         'enhanced',
         `UPDATE "${PI_TREES}" SET "Proposed Tree Size" = 'Very large', "Proposed Rural or Urban Tree" = 'Urban tree' WHERE "Habitat Ref" = 'T006';`
       )
@@ -663,14 +664,20 @@ describe('importUploadFile, a BNG Service template file’s individual trees', (
       expect(t006).toMatchObject({
         status: 'Complete',
         sizeSquareMetres: 41,
+        baseline: { treeSize: 'Small', type: 'Rural tree' },
         proposed: {
           treeSize: 'Small',
-          type: 'Rural tree',
-          ruralOrUrban: 'Rural tree',
+          type: 'Urban tree',
+          ruralOrUrban: 'Urban tree',
           condition: 'Good'
         }
       })
       expect(t006.units).toBeGreaterThan(0)
+      // The baseline tree keeps its own setting.
+      expect(byRef(baseline.trees, 'T006')).toMatchObject({
+        type: 'Rural tree',
+        treeSize: 'Small'
+      })
       // The document's tree sizes count it as it is kept, not as proposed.
       const sizes = postIntervention.habitatSizes
       const sum = (trees) =>

@@ -21,9 +21,10 @@ import { changesTreeSize } from '../utilities/features/tree-edit.js'
 // is its size class's area: a Created tree's planted size class can be
 // edited (`treeSize`), and the tree is priced at that size class's area.
 //
-// An Enhanced tree enhances its condition only: its size, type and setting
-// are its baseline tree's (tree-lineage.js), so its habitat type and size
-// class stay the ones stored. Whether its target condition is better than its baseline one is
+// An Enhanced tree keeps its baseline tree's size and Native or Non-native
+// type (tree-lineage.js), so its size class stays the one stored. Its habitat
+// type may switch between Urban tree and Rural tree, as the Metric allows
+// (BMD-1243). Whether its target condition is better than its baseline one is
 // checked where every edit is priced (apply-feature-update.js,
 // brokenEnhancementRule), which refuses a worse one as ENHANCEMENT_NOT_VALID.
 // An Existing tree Created over its baseline tree is held there to the guide's
@@ -56,14 +57,6 @@ export function validatePostInterventionTreeEdit(feature, edits) {
   validateTreeChoices(resolved)
   if (
     retention === RETENTION_ENHANCED &&
-    resolved.habitatType !== enhancedTreeSetting(feature)
-  ) {
-    throw featureNotEditableError(
-      'An Enhanced tree keeps its baseline tree’s Urban or Rural setting'
-    )
-  }
-  if (
-    retention === RETENTION_ENHANCED &&
     changesTreeSize(feature, resolved, 'postIntervention')
   ) {
     throw featureNotEditableError(
@@ -71,14 +64,6 @@ export function validatePostInterventionTreeEdit(feature, edits) {
     )
   }
   return resolved
-}
-
-// An Enhanced tree's setting: its proposed one, or, where its file left that
-// blank, its baseline one. The upload gives a linked Enhanced tree its
-// parent's setting (tree-lineage.js, alignTreesWithParents). A tree that
-// names no parent keeps the setting its file gave.
-function enhancedTreeSetting(feature) {
-  return feature.proposed?.type ?? feature.baseline?.type ?? null
 }
 
 // A change to a non-tree habitat, or a blank habitat type, is refused with

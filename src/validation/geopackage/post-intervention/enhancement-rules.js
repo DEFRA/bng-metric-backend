@@ -69,8 +69,10 @@ export const ENHANCEMENT_RULE_LAYERS = Object.freeze(Object.keys(KIND_BY_LAYER))
 
 /**
  * The one rule an Enhanced individual tree can break: its proposed condition
- * must be better than its baseline one. Its size, type and setting are its
- * baseline tree's (tree-lineage.js), so its condition is all it enhances.
+ * must be better than its baseline one. Its size and Native or Non-native
+ * type are its baseline tree's (tree-lineage.js). Its Urban or Rural setting
+ * may differ from its baseline tree's (BMD-1243): the Metric holds the same
+ * enhancement figures for both, so no rule checks it.
  */
 export const TREE_ENHANCEMENT_RULE = 'tree-better-condition'
 

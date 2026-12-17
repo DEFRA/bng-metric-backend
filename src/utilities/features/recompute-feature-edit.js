@@ -147,8 +147,9 @@ function recomputeVerticalHabitatEdit(existing, edits, context) {
  * After intervention a Created or an Enhanced tree is edited this way, with
  * the Created area habitat edit's complete payload, and priced by its
  * retention category as the upload prices it: a Created tree as a creation,
- * and an Enhanced one as an enhancement of its baseline tree's condition, in
- * its baseline tree's setting (post-intervention-tree-edit.js). A Retained
+ * and an Enhanced one as an enhancement of its baseline tree, at its size, in
+ * the Urban or Rural setting the edit gives it (BMD-1243,
+ * post-intervention-tree-edit.js). A Retained
  * tree's reference is renamed through apply-retained-ref-edit.js.
  *
  * A tree with no size class is Incomplete, but keeps the area it was saved
