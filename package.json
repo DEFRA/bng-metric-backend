@@ -63,7 +63,7 @@
     "aws-embedded-metrics": "4.2.1",
     "aws4": "1.13.2",
     "better-sqlite3": "13.2.0",
-    "bng-library": "github:DEFRA/bng-library#3428803fd258dcabb021e1325ee61c3a8ad538e9",
+    "bng-library": "github:DEFRA/bng-library#ef2e8c87ef3b049f6c6adb079fc16e7fc503a507",
     "convict": "6.2.5",
     "convict-format-with-validator": "6.2.0",
     "dotenv": "18.0.10",

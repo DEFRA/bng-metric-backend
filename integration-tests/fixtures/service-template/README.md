@@ -14,9 +14,10 @@ rather than editing these.
 | `plain-site.gpkg`                                   | `valid/`              |
 | `large-site-baseline.gpkg`                          | `valid/`              |
 | `degrade-watercourse-advance-not-encroachment.gpkg` | `incomplete/`         |
-| `degrade-watercourse-encroachment-no-advance.gpkg`  | `incomplete/`         |
+| `degrade-watercourse-encroachment-no-advance.gpkg`  | `valid/`              |
 | `missing-habitat-ref.gpkg`                          | `attribute-problems/` |
 | `distinctiveness-out-of-scope.gpkg`                 | `attribute-problems/` |
+| `irreplaceable-area-habitat.gpkg`                   | `attribute-problems/` |
 | `degrade-advance-missing.gpkg`                      | kept here, see below  |
 | `degrade-not-worse.gpkg`                            | kept here, see below  |
 | `degrade-watercourse-retained-and-created.gpkg`     | `attribute-problems/` |
@@ -40,3 +41,10 @@ baseline condition. The service refuses both again, as
 `STAGED_HABITAT_DEGRADE_NOT_VALID`: a hedgerow Created in its own type,
 linked to it, with no delay, follows the guide's steps for a habitat that
 gets worse.
+
+Since the BNG Service template stopped offering "To be created" as a baseline
+type (bng-metric-template#20, BMD-1219), a new hedgerow's or watercourse's
+post-intervention row leaves its baseline type, distinctiveness, condition and
+encroachment blank, where they were "To be created" and "N/A". The copies
+were taken again from the harness for that, and these two were changed by
+hand in the same way.
