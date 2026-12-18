@@ -1,3 +1,4 @@
+import { CURRENT_TEMPLATE_VERSION } from 'bng-library/bng-service'
 import { ERROR_CODES } from './errors.js'
 import { runFormatGate } from './format-gate.js'
 import { EXTRACT_VARIANT } from './properties.js'
@@ -20,7 +21,7 @@ function gate(documentKey, options) {
 
 const codes = (result) => result.errors.map((error) => error.code)
 
-const TEMPLATE_1_0 = { name: 'bng-service', version: '1.0' }
+const TEMPLATE = { name: 'bng-service', version: CURRENT_TEMPLATE_VERSION }
 
 describe('runFormatGate', () => {
   describe('a BNG Service template file', () => {
@@ -30,8 +31,12 @@ describe('runFormatGate', () => {
       expect(result).toEqual({
         valid: true,
         errors: [],
-        template: TEMPLATE_1_0,
-        readSource: { format: 'bng-service', version: '1.0', stage: 'baseline' }
+        template: TEMPLATE,
+        readSource: {
+          format: 'bng-service',
+          version: CURRENT_TEMPLATE_VERSION,
+          stage: 'baseline'
+        }
       })
     })
 
@@ -43,15 +48,15 @@ describe('runFormatGate', () => {
       expect(result).toEqual({
         valid: true,
         errors: [],
-        template: TEMPLATE_1_0,
+        template: TEMPLATE,
         readSource: {
           format: 'bng-service',
-          version: '1.0',
+          version: CURRENT_TEMPLATE_VERSION,
           stage: 'post-intervention'
         },
         baselineReadSource: {
           format: 'bng-service',
-          version: '1.0',
+          version: CURRENT_TEMPLATE_VERSION,
           stage: 'baseline'
         }
       })
@@ -78,10 +83,10 @@ describe('runFormatGate', () => {
             message: expect.stringContaining(
               'Post-Intervention tables in this file are all empty'
             ),
-            details: { template: TEMPLATE_1_0 }
+            details: { template: TEMPLATE }
           }
         ],
-        template: TEMPLATE_1_0
+        template: TEMPLATE
       })
     })
 

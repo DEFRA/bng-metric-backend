@@ -1,3 +1,8 @@
+import {
+  FEATURE_UUID,
+  isInheritedColumn,
+  withParentBaseline
+} from 'bng-library/bng-service'
 import { wkbToGeoJSON } from 'bng-library/gpkg-io'
 
 import { createLogger } from '../../common/helpers/logging/logger.js'
@@ -180,6 +185,61 @@ function selectAllRows(db, table) {
   }
 }
 
+// A baseline row's length, which a version 1.0 post-intervention row held as
+// its Baseline Length.
+const LENGTH_COLUMN = 'Length'
+
+/**
+ * The columns of a baseline table a post-intervention row takes from its
+ * parent, with the parent's id: its baseline values, and its length.
+ *
+ * @param {import('better-sqlite3').Database} db
+ * @param {string} parentTable
+ * @returns {string[]}
+ */
+function parentColumns(db, parentTable) {
+  return tableColumnNames(db, parentTable).filter(
+    (column) =>
+      column === FEATURE_UUID ||
+      column === LENGTH_COLUMN ||
+      isInheritedColumn(column)
+  )
+}
+
+/**
+ * The rows of a post-intervention table that holds no baseline values
+ * (template version 1.1 on, BMD-1255), each with its parent's filled in: the
+ * baseline row its parent_uuid names. A value the row holds is kept, and a row
+ * with no parent, or a Newly Planted tree, takes none (bng-library's
+ * withParentBaseline). The rest of the pipeline then reads the row as the same
+ * site's version 1.0 row. When the baseline table cannot be read the rows are
+ * returned as they are, and the checks on that table report it.
+ *
+ * @param {import('better-sqlite3').Database} db
+ * @param {object[]} rows
+ * @param {string} parentTable
+ * @returns {object[]}
+ */
+function withParentValues(db, rows, parentTable) {
+  const columns = parentColumns(db, parentTable)
+  if (!columns.includes(FEATURE_UUID)) {
+    return rows
+  }
+  try {
+    const parents = db
+      .prepare(
+        `SELECT ${columns.map(quoteSqliteIdent).join(', ')} FROM ${quoteSqliteIdent(parentTable)}`
+      )
+      .all()
+    return withParentBaseline(parents, rows)
+  } catch (err) {
+    logger.warn(
+      `readFeatureTables: the parents in ${parentTable} could not be read (${err.message}); ${rows.length} rows read without their baseline values`
+    )
+    return rows
+  }
+}
+
 /**
  * Decode one row into a GeoJSON Feature in its native SRID (PostGIS reprojects
  * to 27700 in-query). Returns null for a blob too short to carry a header.
@@ -329,9 +389,11 @@ function emptyFeatureTable(tableName, columnMap) {
  * @param {string} mode one of {@link FEATURE_READ_MODE}
  * @param {Map<string, string | null>} columnMap how the table's columns are
  *   carried
+ * @param {string} [parentTable] the baseline table a post-intervention row
+ *   takes its baseline values from, when its own table holds none
  * @returns {FeatureTable}
  */
-function readFeatureTable(db, tableName, mode, columnMap) {
+function readFeatureTable(db, tableName, mode, columnMap, parentTable) {
   const table = emptyFeatureTable(tableName, columnMap)
 
   const registration = geometryRegistration(db, tableName)
@@ -355,7 +417,11 @@ function readFeatureTable(db, tableName, mode, columnMap) {
   // landed mid-stage. Read these across several files, not off one line.
   const heapBefore = memoryUsageMb().heapUsedMb
   const fetchStart = perfNow()
-  const rows = selectAllRows(db, table)
+  const selected = selectAllRows(db, table)
+  const rows =
+    selected && parentTable
+      ? withParentValues(db, selected, parentTable)
+      : selected
   const fetchMs = msSince(fetchStart)
   const heapAfterFetch = memoryUsageMb().heapUsedMb
   if (!rows) {
@@ -404,20 +470,20 @@ function readFeatureTable(db, tableName, mode, columnMap) {
  */
 export function readFeatureTables(db, { mode, source }) {
   const tableNames = featureTableNames(db)
-  const { logicalTables, missingLayers, columnMaps } = resolveTemplateTables(
-    tableNames,
-    source
-  )
+  const { logicalTables, missingLayers, columnMaps, parentTables } =
+    resolveTemplateTables(tableNames, source)
 
   const tables = new Map()
   for (const tableName of logicalTables.values()) {
+    const key = tableName.toLowerCase()
     tables.set(
-      tableName.toLowerCase(),
+      key,
       readFeatureTable(
         db,
         tableName,
         mode,
-        columnMaps.get(tableName.toLowerCase())
+        columnMaps.get(key),
+        parentTables.get(key)
       )
     )
   }

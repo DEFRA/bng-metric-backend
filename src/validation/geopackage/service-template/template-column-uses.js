@@ -387,3 +387,11 @@ export const TEMPLATE_COLUMN_USES_1_0 = Object.freeze({
     'Spatial risk category': ignored(NOT_PRICED_FROM_FILE)
   })
 })
+
+/**
+ * Version 1.1's uses: version 1.0's. Version 1.1 only took the baseline
+ * columns off the post-intervention tables (BMD-1255); each is still read on
+ * its baseline table, and from there into the post-intervention rows that
+ * continue it.
+ */
+export const TEMPLATE_COLUMN_USES_1_1 = TEMPLATE_COLUMN_USES_1_0

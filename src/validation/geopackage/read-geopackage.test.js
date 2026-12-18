@@ -1,3 +1,4 @@
+import { CURRENT_TEMPLATE_VERSION } from 'bng-library/bng-service'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -14,13 +15,14 @@ import {
 } from '../../../test/helpers/gpkg.js'
 import {
   buildServiceTemplateBuffer,
-  populatedBaselineRows
+  populatedBaselineRows,
+  populatedPostInterventionRows
 } from '../../../test/helpers/service-template-gpkg.js'
 import { readGeoPackage } from './geopackage.js'
 import { FEATURE_READ_MODE } from './read-feature-tables.js'
 import { templateReadSource } from './service-template/template-tables.js'
 
-const BASELINE = templateReadSource('1.0', 'baseline')
+const BASELINE = templateReadSource(CURRENT_TEMPLATE_VERSION, 'baseline')
 const AREAS = 'Area Habitats Baseline'
 const RED_LINE = 'Red Line Boundary'
 
@@ -164,5 +166,87 @@ describe('readGeoPackage error cases', () => {
 
   it('throws when the file does not exist', () => {
     expect(() => read(join(tmpdir(), `missing-${Date.now()}.gpkg`))).toThrow()
+  })
+})
+
+// BMD-1255: from template version 1.1 a post-intervention table holds no
+// baseline columns, and the reader takes each row's from its parent.
+describe('readGeoPackage, the baseline values of a post-intervention row', () => {
+  const POST = templateReadSource(CURRENT_TEMPLATE_VERSION, 'post-intervention')
+  const rows = () => ({
+    ...populatedBaselineRows(),
+    ...populatedPostInterventionRows()
+  })
+  const readPost = (filePath, source = POST) =>
+    readGeoPackage(filePath, FEATURE_READ_MODE.properties, source)
+
+  it('takes them from the parent its parent_uuid names', async () => {
+    await withTempGpkgFile(
+      buildServiceTemplateBuffer({ rows: rows() }),
+      (filePath) => {
+        const layers = readPost(filePath)
+        expect(layers.areas[0].properties).toMatchObject({
+          'Baseline Broad Habitat Type': 'Grassland',
+          'Baseline Habitat Type': 'Other lowland acid grassland',
+          'Baseline Condition': 'Fairly Poor',
+          'Irreplaceable Habitat': 'No',
+          'Proposed Condition': 'Moderate'
+        })
+        expect(layers.watercourses[0].properties).toMatchObject({
+          'Baseline River Type': 'Culvert',
+          'Baseline Encroachment into Watercourse': 'N/A - Culvert'
+        })
+        expect(layers.trees[0].properties['Baseline Tree Size']).toBe('Medium')
+      }
+    )
+  })
+
+  it('reads the same values from a version 1.0 file, which holds its own copy', async () => {
+    const buffer = (version) =>
+      buildServiceTemplateBuffer({ version, rows: rows() })
+    const properties = async (version) =>
+      withTempGpkgFile(buffer(version), (filePath) =>
+        readPost(filePath, templateReadSource(version, 'post-intervention'))
+          .areas.map((feature) => feature.properties)
+      )
+    expect(await properties('1.1')).toEqual(await properties('1.0'))
+  })
+
+  it('gives a row with no parent, or a Newly Planted tree, none', async () => {
+    const given = rows()
+    const [tree] = given['Individual Trees Post-Intervention']
+    given['Individual Trees Post-Intervention'] = [
+      { ...tree, 'Retention Category': 'Created', Category: 'Newly Planted' }
+    ]
+    const [area] = given['Area Habitats Post-Intervention']
+    given['Area Habitats Post-Intervention'] = [
+      { ...area, 'Retention Category': 'Created', parent_uuid: null }
+    ]
+    await withTempGpkgFile(
+      buildServiceTemplateBuffer({ rows: given }),
+      (filePath) => {
+        const layers = readPost(filePath)
+        expect(layers.trees[0].properties).not.toHaveProperty(
+          'Baseline Tree Size'
+        )
+        expect(layers.trees[0].properties).not.toHaveProperty(
+          'Irreplaceable Habitat'
+        )
+        expect(layers.areas[0].properties).not.toHaveProperty(
+          'Baseline Habitat Type'
+        )
+      }
+    )
+  })
+
+  it('reads a baseline table as it is', async () => {
+    await withTempGpkgFile(
+      buildServiceTemplateBuffer({ rows: rows() }),
+      (filePath) => {
+        expect(read(filePath).areas[0].properties).toMatchObject({
+          'Baseline Habitat Type': 'Other lowland acid grassland'
+        })
+      }
+    )
   })
 })
