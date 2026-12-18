@@ -48,7 +48,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "3.1189.0",
     "@aws-sdk/credential-providers": "3.1188.0",
-    "@aws-sdk/rds-signer": "3.1188.0",
+    "@aws-sdk/rds-signer": "3.1189.0",
     "@defra/cdp-metrics": "0.6.1",
     "@defra/hapi-secure-context": "0.4.2",
     "@defra/hapi-tracing": "1.30.2",
@@ -91,7 +91,7 @@
   "devDependencies": {
     "@emnapi/core": "1.11.3",
     "@emnapi/runtime": "1.11.3",
-    "@maplibre/vt-pbf": "4.3.3",
+    "@maplibre/vt-pbf": "4.3.4",
     "@types/node": "26.6.11",
     "@vitest/coverage-v8": "5.1.2",
     "better-npm-audit": "4.2.2",
