@@ -1,4 +1,8 @@
+import Database from 'better-sqlite3'
+
 import { ERROR_CODES } from './errors.js'
+import { readGeoPackage } from './geopackage.js'
+import { FEATURE_READ_MODE } from './read-feature-tables.js'
 import { runFormatGate } from './format-gate.js'
 import { EXTRACT_VARIANT } from './properties.js'
 import {
@@ -100,6 +104,62 @@ describe('runFormatGate', () => {
 
         expect(codes(result)).toEqual([ERROR_CODES.TEMPLATE_VERSION_MISSING])
         expect(result).not.toHaveProperty('readSource')
+      }
+    )
+  })
+
+  describe('a file whose schema would run code when it is read', () => {
+    /**
+     * A valid BNG Service template file, changed by `sql`. `{table}` in `sql`
+     * names one of the file's feature tables.
+     */
+    function buildAltered(sql) {
+      const db = new Database(buildServiceTemplateBuffer())
+      try {
+        const { table_name: table } = db
+          .prepare(
+            "SELECT table_name FROM gpkg_contents WHERE data_type = 'features' LIMIT 1"
+          )
+          .get()
+        db.exec(sql.replaceAll('{table}', `"${table}"`))
+        return db.serialize()
+      } finally {
+        db.close()
+      }
+    }
+
+    const ALTERATIONS = {
+      'a generated column on a feature table':
+        "ALTER TABLE {table} ADD COLUMN extra TEXT GENERATED ALWAYS AS (printf('%.*c', 1000, 'x')) VIRTUAL",
+      'a generated column on gpkg_contents':
+        'ALTER TABLE gpkg_contents ADD COLUMN extra TEXT GENERATED ALWAYS AS (upper(table_name)) VIRTUAL',
+      'a view': 'CREATE VIEW extra_view AS SELECT * FROM {table}'
+    }
+
+    test.each(Object.entries(ALTERATIONS))(
+      'refuses a file with %s at the gate',
+      async (_name, sql) => {
+        const result = await withTempGpkgFile(buildAltered(sql), (filePath) =>
+          runFormatGate(filePath, EXTRACT_VARIANT.BASELINE)
+        )
+
+        expect(result.valid).toBe(false)
+        expect(codes(result)).toEqual([ERROR_CODES.GPKG_INVALID_FILE])
+      }
+    )
+
+    test.each(Object.entries(ALTERATIONS))(
+      'will not read the layers of a file with %s',
+      async (_name, sql) => {
+        await withTempGpkgFile(buildAltered(sql), (filePath) => {
+          expect(() =>
+            readGeoPackage(filePath, FEATURE_READ_MODE.properties, {
+              format: 'bng-service',
+              version: '1.0',
+              stage: 'baseline'
+            })
+          ).toThrow('file contains a view or a hidden column')
+        })
       }
     )
   })
