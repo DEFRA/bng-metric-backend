@@ -253,3 +253,105 @@ describe('enrichPostInterventionHedgerowTradingRules', () => {
     expect(error).toBeUndefined()
   })
 })
+
+// BMD-1263. An Incomplete hedgerow with a habitat type is listed like a
+// Complete one, so the hedgerows trading summary shows its distinctiveness
+// group; one with no habitat type is ignored.
+describe('enrichPostInterventionHedgerowTradingRules — Incomplete hedgerows (BMD-1263)', () => {
+  const INCOMPLETE = 'Incomplete'
+
+  test('lists a type whose only hedgerow is Incomplete, with its saved units (AC1)', () => {
+    const postIntervention = {
+      hedgerows: [
+        {
+          ...piHedgerow({ proposedType: NON_NATIVE, units: 0.25 }),
+          status: INCOMPLETE
+        }
+      ]
+    }
+
+    enrichPostInterventionHedgerowTradingRules(postIntervention, {})
+
+    expect(postIntervention.tradingRules.hedgerows.habitatTypes).toEqual([
+      expect.objectContaining({
+        habitatType: NON_NATIVE,
+        distinctiveness: 'V.Low',
+        netUnitChange: 0.25
+      })
+    ])
+  })
+
+  test('lists an Incomplete hedgerow with no saved units at 0 (AC1)', () => {
+    const postIntervention = {
+      hedgerows: [
+        {
+          ...piHedgerow({ proposedType: NATIVE, units: null }),
+          status: INCOMPLETE
+        }
+      ]
+    }
+
+    enrichPostInterventionHedgerowTradingRules(postIntervention, {})
+
+    expect(postIntervention.tradingRules.hedgerows.habitatTypes).toEqual([
+      expect.objectContaining({
+        habitatType: NATIVE,
+        distinctiveness: 'Low',
+        netUnitChange: 0
+      })
+    ])
+  })
+
+  test('adds Complete and Incomplete hedgerows of one type together, on both sides (AC2)', () => {
+    const postIntervention = {
+      hedgerows: [
+        piHedgerow({
+          retentionCategory: 'Retained',
+          baselineType: SPECIES_RICH,
+          units: 4
+        }),
+        {
+          ...piHedgerow({ proposedType: SPECIES_RICH, units: 1.5 }),
+          status: INCOMPLETE
+        }
+      ]
+    }
+    const baseline = {
+      hedgerows: [
+        { type: SPECIES_RICH, units: 4 },
+        { type: SPECIES_RICH, units: 2, status: INCOMPLETE }
+      ]
+    }
+
+    enrichPostInterventionHedgerowTradingRules(postIntervention, baseline)
+
+    const { habitatTypes, medium } = postIntervention.tradingRules.hedgerows
+    expect(habitatTypes).toEqual([
+      expect.objectContaining({
+        habitatType: SPECIES_RICH,
+        // Delivered 4 + 1.5, against a baseline of 4 + 2.
+        netUnitChange: -0.5
+      })
+    ])
+    expect(medium.netUnitChange).toBe(-0.5)
+  })
+
+  test('ignores an Incomplete hedgerow with no habitat type, with no warning (AC4)', () => {
+    const logger = { warn: vi.fn() }
+    const postIntervention = {
+      hedgerows: [
+        piHedgerow({ proposedType: LINE_OF_TREES, units: 1 }),
+        { ...piHedgerow({ units: null }), status: INCOMPLETE }
+      ]
+    }
+
+    enrichPostInterventionHedgerowTradingRules(postIntervention, {}, logger)
+
+    expect(
+      postIntervention.tradingRules.hedgerows.habitatTypes.map(
+        ({ habitatType }) => habitatType
+      )
+    ).toEqual([LINE_OF_TREES])
+    expect(logger.warn).not.toHaveBeenCalled()
+  })
+})

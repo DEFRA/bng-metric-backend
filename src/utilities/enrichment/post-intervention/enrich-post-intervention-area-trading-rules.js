@@ -27,6 +27,7 @@ import {
 
 import { NO_OP_LOGGER } from '../shared/enrich-units-shared.js'
 import { engineHabitatTypeCandidates } from '../shared/engine-helpers.js'
+import { isPresentEngineString } from '../shared/is-present-engine-string.js'
 import { deliveredSideOf, sumUnitsByType } from './sum-units-by-type.js'
 
 const LOG_PREFIX = 'enrichAreaTradingRules: '
@@ -58,13 +59,19 @@ function isKnownAreaType(type) {
 }
 
 /**
+ * An area habitat's type is its broad habitat and its habitat type together,
+ * so one with no broad habitat has no type selected, whatever its habitat
+ * type: `raw` is null for it, and sumUnitsByType leaves an Incomplete one out
+ * with no warning.
+ *
  * @param {(feature: object) => object} sideOf
  * @returns {(feature: object) => { type: string | null, raw: unknown }}
  */
 function areaTypeOf(sideOf) {
   return (feature) => {
     const proxy = sideOf(feature)
-    return { type: engineHabitatKey(proxy), raw: proxy?.type }
+    const raw = isPresentEngineString(proxy?.broadType) ? proxy?.type : null
+    return { type: engineHabitatKey(proxy), raw }
   }
 }
 

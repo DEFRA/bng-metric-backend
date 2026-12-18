@@ -259,7 +259,7 @@ describe('enrichPostInterventionAreaTradingRules', () => {
     ).toBe('Lakes - Reservoirs')
   })
 
-  test('skips an Incomplete feature whose units were never calculated', () => {
+  test('skips a feature with no units that is not marked Incomplete', () => {
     const postIntervention = {
       habitats: [
         piFeature({
@@ -459,5 +459,182 @@ describe('enrichPostInterventionAreaTradingRules — the warning message', () =>
     // A log line must never be the thing that fails the upload, whatever the
     // column held.
     expect(warningFor(type)).toContain(expected)
+  })
+})
+
+// BMD-1263. An Incomplete area habitat with a habitat type is listed like a
+// Complete one, so the area trading summary shows its distinctiveness group;
+// one with no habitat type is ignored. Until BMD-1263 an Incomplete habitat
+// was left out, whatever it had.
+describe('enrichPostInterventionAreaTradingRules — Incomplete habitats (BMD-1263)', () => {
+  const INCOMPLETE = 'Incomplete'
+
+  test('lists a type whose only habitat is Incomplete, with its saved units (AC1)', () => {
+    const postIntervention = {
+      habitats: [
+        {
+          ...piFeature({
+            proposedBroad: 'Urban',
+            proposedType: ALLOTMENTS,
+            units: 0.75
+          }),
+          status: INCOMPLETE
+        }
+      ]
+    }
+
+    enrichPostInterventionAreaTradingRules(postIntervention, {})
+
+    expect(postIntervention.tradingRules.areaHabitats.habitatTypes).toEqual([
+      expect.objectContaining({
+        habitatType: `Urban - ${ALLOTMENTS}`,
+        distinctiveness: 'Low',
+        netUnitChange: 0.75
+      })
+    ])
+  })
+
+  test('lists an Incomplete habitat with no saved units at 0 (AC1)', () => {
+    const postIntervention = {
+      habitats: [
+        {
+          ...piFeature({
+            proposedBroad: 'Lakes',
+            proposedType: RESERVOIRS,
+            units: null
+          }),
+          status: INCOMPLETE
+        }
+      ]
+    }
+
+    enrichPostInterventionAreaTradingRules(postIntervention, {})
+
+    expect(postIntervention.tradingRules.areaHabitats.habitatTypes).toEqual([
+      expect.objectContaining({
+        habitatType: `Lakes - ${RESERVOIRS}`,
+        distinctiveness: 'Medium',
+        netUnitChange: 0
+      })
+    ])
+  })
+
+  test('adds Complete and Incomplete habitats of one type together, on both sides (AC2)', () => {
+    const postIntervention = {
+      habitats: [
+        piFeature({
+          retentionCategory: 'Retained',
+          baselineBroad: 'Grassland',
+          baselineType: MODIFIED_GRASSLAND,
+          units: 4
+        }),
+        {
+          ...piFeature({
+            featureId: 'feature-2',
+            proposedBroad: 'Grassland',
+            proposedType: MODIFIED_GRASSLAND,
+            units: 1.5
+          }),
+          status: INCOMPLETE
+        }
+      ]
+    }
+    const baseline = {
+      habitats: [
+        { broadType: 'Grassland', type: MODIFIED_GRASSLAND, units: 4 },
+        {
+          broadType: 'Grassland',
+          type: MODIFIED_GRASSLAND,
+          units: 2,
+          status: INCOMPLETE
+        }
+      ]
+    }
+
+    enrichPostInterventionAreaTradingRules(postIntervention, baseline)
+
+    const { habitatTypes, low } = postIntervention.tradingRules.areaHabitats
+    expect(habitatTypes).toEqual([
+      expect.objectContaining({
+        habitatType: `Grassland - ${MODIFIED_GRASSLAND}`,
+        // Delivered 4 + 1.5, against a baseline of 4 + 2.
+        netUnitChange: -0.5
+      })
+    ])
+    expect(low.netUnitChange).toBe(-0.5)
+  })
+
+  test('counts an Incomplete individual tree with the area habitats', () => {
+    const postIntervention = {
+      habitats: [],
+      trees: [
+        {
+          ...piFeature({
+            proposedBroad: 'Individual trees',
+            proposedType: 'Urban tree',
+            units: 0.2
+          }),
+          status: INCOMPLETE
+        }
+      ]
+    }
+
+    enrichPostInterventionAreaTradingRules(postIntervention, {})
+
+    expect(postIntervention.tradingRules.areaHabitats.habitatTypes).toEqual([
+      expect.objectContaining({
+        habitatType: 'Individual trees - Urban tree',
+        netUnitChange: 0.2
+      })
+    ])
+  })
+
+  test('ignores an Incomplete habitat with no habitat type, with no warning (AC4)', () => {
+    const logger = { warn: vi.fn() }
+    const postIntervention = {
+      habitats: [
+        piFeature({
+          proposedBroad: 'Urban',
+          proposedType: ALLOTMENTS,
+          units: 1
+        }),
+        {
+          ...piFeature({
+            featureId: 'feature-2',
+            proposedBroad: 'Grassland',
+            units: null
+          }),
+          status: INCOMPLETE
+        }
+      ]
+    }
+
+    enrichPostInterventionAreaTradingRules(postIntervention, {}, logger)
+
+    expect(
+      postIntervention.tradingRules.areaHabitats.habitatTypes.map(
+        ({ habitatType }) => habitatType
+      )
+    ).toEqual([`Urban - ${ALLOTMENTS}`])
+    expect(logger.warn).not.toHaveBeenCalled()
+  })
+
+  // A habitat type with no broad habitat is half a type: the row is
+  // Incomplete for want of the other half, not a type the reference data lacks.
+  test('ignores an Incomplete habitat with a habitat type and no broad habitat, with no warning (AC4)', () => {
+    const logger = { warn: vi.fn() }
+    const postIntervention = {
+      habitats: [
+        {
+          ...piFeature({ proposedType: MODIFIED_GRASSLAND, units: null }),
+          status: INCOMPLETE
+        }
+      ]
+    }
+
+    enrichPostInterventionAreaTradingRules(postIntervention, {}, logger)
+
+    expect(postIntervention.tradingRules.areaHabitats.habitatTypes).toEqual([])
+    expect(logger.warn).not.toHaveBeenCalled()
   })
 })
