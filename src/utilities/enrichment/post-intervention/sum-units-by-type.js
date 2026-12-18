@@ -12,6 +12,7 @@ import {
 } from './retention-category.js'
 import { HABITAT_STATUS } from '../../../services/upload/habitat-status.js'
 import { shownValue } from '../../../validation/geopackage/text-limits.js'
+import { isPresentEngineString } from '../shared/is-present-engine-string.js'
 
 const NO_UNITS = 0
 
@@ -65,11 +66,18 @@ function describeType(rawType) {
 }
 
 /**
+ * No type, by the status rules' own test: null, blank or "N/A", which they
+ * read as not answered. A value that is not a string is a type that was
+ * given, and is not in the reference data.
+ *
  * @param {unknown} rawType
  * @returns {boolean} whether the feature has no habitat type selected
  */
 function hasNoTypeSelected(rawType) {
-  return rawType == null || (typeof rawType === 'string' && !rawType.trim())
+  return (
+    rawType == null ||
+    (typeof rawType === 'string' && !isPresentEngineString(rawType))
+  )
 }
 
 /**

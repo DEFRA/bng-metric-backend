@@ -618,4 +618,23 @@ describe('enrichPostInterventionAreaTradingRules — Incomplete habitats (BMD-12
     ).toEqual([`Urban - ${ALLOTMENTS}`])
     expect(logger.warn).not.toHaveBeenCalled()
   })
+
+  // A habitat type with no broad habitat is half a type: the row is
+  // Incomplete for want of the other half, not a type the reference data lacks.
+  test('ignores an Incomplete habitat with a habitat type and no broad habitat, with no warning (AC4)', () => {
+    const logger = { warn: vi.fn() }
+    const postIntervention = {
+      habitats: [
+        {
+          ...piFeature({ proposedType: MODIFIED_GRASSLAND, units: null }),
+          status: INCOMPLETE
+        }
+      ]
+    }
+
+    enrichPostInterventionAreaTradingRules(postIntervention, {}, logger)
+
+    expect(postIntervention.tradingRules.areaHabitats.habitatTypes).toEqual([])
+    expect(logger.warn).not.toHaveBeenCalled()
+  })
 })

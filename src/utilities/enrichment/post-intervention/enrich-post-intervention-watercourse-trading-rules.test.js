@@ -286,7 +286,8 @@ describe('enrichPostInterventionWatercourseTradingRules — Incomplete watercour
   it.each([
     ['null', null],
     ['an empty string', ''],
-    ['spaces', '  ']
+    ['spaces', '  '],
+    ['N/A, which the status rules read as not answered', 'N/A']
   ])(
     'ignores an Incomplete watercourse whose habitat type is %s, with no warning (AC4)',
     (_, proposedType) => {
