@@ -1,3 +1,4 @@
+import { CURRENT_TEMPLATE_VERSION } from 'bng-library/bng-service'
 import { availableParallelism } from 'node:os'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -582,7 +583,7 @@ describe('GeosWorkerPool — a BNG Service template file', () => {
     const result = await withTempGpkgFile(buffer, (filePath) =>
       pool.run(filePath, {
         includeSizes: true,
-        source: templateReadSource('1.0', 'baseline')
+        source: templateReadSource(CURRENT_TEMPLATE_VERSION, 'baseline')
       })
     )
 
@@ -607,13 +608,13 @@ describe('GeosWorkerPool — a BNG Service template file', () => {
     const run = (options) =>
       withTempGpkgFile(buffer, (filePath) =>
         pool.run(filePath, {
-          source: templateReadSource('1.0', 'post-intervention'),
+          source: templateReadSource(CURRENT_TEMPLATE_VERSION, 'post-intervention'),
           ...options
         })
       )
 
     const checked = await run({
-      lineageSource: templateReadSource('1.0', 'baseline')
+      lineageSource: templateReadSource(CURRENT_TEMPLATE_VERSION, 'baseline')
     })
     const unchecked = await run()
 
@@ -658,7 +659,7 @@ describe('GeosWorkerPool — a BNG Service template file', () => {
     const codesAt = async (variant) => {
       const result = await withTempGpkgFile(buffer, (filePath) =>
         pool.run(filePath, {
-          source: templateReadSource('1.0', 'post-intervention'),
+          source: templateReadSource(CURRENT_TEMPLATE_VERSION, 'post-intervention'),
           variant
         })
       )

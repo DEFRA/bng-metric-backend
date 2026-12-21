@@ -57,10 +57,19 @@ function versionErrors(db, record) {
   return []
 }
 
+/** The versions the service reads, as a message names them: "1.0 and 1.1". */
+function readableVersions() {
+  const versions = supportedTemplateVersions()
+  const last = versions.at(-1)
+  const rest = versions.slice(0, -1)
+  const list = rest.length > 0 ? `${rest.join(', ')} and ${last}` : last
+  return `${versions.length > 1 ? 'versions' : 'version'} ${list}`
+}
+
 function unsupportedVersionError(version) {
   return makeError(
     ERROR_CODES.TEMPLATE_VERSION_UNSUPPORTED,
-    `The file is in version ${version} of the BNG Service template, which the service does not read. It reads version ${supportedTemplateVersions().join(', ')}.`,
+    `The file is in version ${version} of the BNG Service template, which the service does not read. It reads ${readableVersions()}.`,
     { version, supportedVersions: supportedTemplateVersions() }
   )
 }

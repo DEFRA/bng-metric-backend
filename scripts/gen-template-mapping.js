@@ -24,18 +24,21 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import {
+  CURRENT_TEMPLATE_VERSION,
   GPKG_SPEC,
+  GPKG_SPECS,
   STAGE_BASELINE,
   STAGE_POST_INTERVENTION
 } from 'bng-library/bng-service'
 
 import { FEATURE_TABLE_SETS } from '../src/db/feature-tables.js'
-import { TEMPLATE_COLUMN_USES_1_0 } from '../src/validation/geopackage/service-template/template-column-uses.js'
+import { TEMPLATE_COLUMN_USES_1_1 } from '../src/validation/geopackage/service-template/template-column-uses.js'
 import {
   BOTH_STAGES,
   buildTemplateFieldMapping
 } from '../src/validation/geopackage/service-template/template-field-mapping.js'
-import { TEMPLATE_MAPPING_1_0 } from '../src/validation/geopackage/service-template/template-mapping.js'
+import { templateForVersion } from '../src/validation/geopackage/service-template/supported-versions.js'
+import { TEMPLATE_MAPPING_1_1 } from '../src/validation/geopackage/service-template/template-mapping.js'
 import {
   collectProjectFields,
   collectTables,
@@ -46,7 +49,8 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const DATA_DICTIONARY_DIR = join(HERE, '..', 'data-dictionary')
 
 const TEMPLATE_NAME = 'bng-service'
-const TEMPLATE_VERSION = '1.0'
+// The version mapped: the current one, whose specification bng-library holds.
+const TEMPLATE_VERSION = CURRENT_TEMPLATE_VERSION
 
 // Fixed, not derived from `git remote`, so the output is the same everywhere.
 const REPO_URL = 'https://github.com/DEFRA/bng-metric-backend'
@@ -103,8 +107,13 @@ function dictionaryPaths() {
 export function templateMappingSources() {
   return {
     spec: GPKG_SPEC,
-    mapping: TEMPLATE_MAPPING_1_0,
-    uses: TEMPLATE_COLUMN_USES_1_0,
+    earlierSpecs: Object.entries(GPKG_SPECS)
+      .filter(([version]) => version !== CURRENT_TEMPLATE_VERSION)
+      .map(([, spec]) => spec),
+    baselineFromParent:
+      templateForVersion(CURRENT_TEMPLATE_VERSION).baselineFromParent,
+    mapping: TEMPLATE_MAPPING_1_1,
+    uses: TEMPLATE_COLUMN_USES_1_1,
     geometryColumns: geometryColumns(),
     dictionaryPaths: dictionaryPaths()
   }
@@ -202,6 +211,13 @@ export function renderMarkdown(rows) {
     '  post-intervention upload reads every table, and saves the Baseline tables',
     '  as the baseline as it does so. Both read the Red Line Boundary, into each',
     "  stage's document.",
+    '- **Baseline values of a post-intervention row**: from version 1.1 a',
+    '  Post-Intervention table holds no baseline columns. Each row takes its',
+    '  baseline values from its parent, the baseline row its `parent_uuid` names,',
+    '  so a baseline column also fills the post-intervention fields of the rows',
+    '  that continue it, and lists them. A row with no parent, or a Newly Planted',
+    '  tree, has none. The service still reads version 1.0, whose',
+    '  Post-Intervention tables hold their own copy.',
     '- Every text column, used or not, is checked at upload for its length and,',
     "  for a drop-down, that the template's list offers the value. That check is",
     '  not listed as a use.',

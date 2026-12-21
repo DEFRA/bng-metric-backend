@@ -13,7 +13,7 @@ import {
 } from 'bng-library/bng-service'
 
 /**
- * How the service reads version 1.0 of the BNG Service template: which table
+ * How the service reads versions 1.0 and 1.1 of the BNG Service template: which table
  * holds each of the pipeline's logical layers, and what each column becomes.
  *
  * The pipeline reads each column the service uses under the template's own
@@ -207,3 +207,12 @@ const LAYER_MAPPINGS = Object.freeze({
  * `watercourses`, `trees`).
  */
 export const TEMPLATE_MAPPING_1_0 = LAYER_MAPPINGS
+
+/**
+ * Version 1.1's mapping: version 1.0's. A layer's mapping serves both its
+ * tables, and version 1.1 changed only its post-intervention table, which no
+ * longer holds the baseline columns (BMD-1255). The reader fills them in from
+ * each row's parent (read-feature-tables.js), so they are read as in 1.0, and
+ * a column the table lacks is not read.
+ */
+export const TEMPLATE_MAPPING_1_1 = LAYER_MAPPINGS

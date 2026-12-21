@@ -183,6 +183,31 @@ describe('checkIrreplaceableHabitats', () => {
     )
   })
 
+  // BMD-1255: from template version 1.1 a post-intervention row holds no
+  // Irreplaceable Habitat column. It takes its parent's answer, checked on the
+  // parent; with no parent, or as a Newly Planted tree, it takes none.
+  it('accepts a tree or habitat whose table holds no answer for it', () => {
+    const noAnswer = (feature) => {
+      const { 'Irreplaceable Habitat': _, ...properties } = feature.properties
+      return { properties }
+    }
+    expect(
+      checkIrreplaceableHabitats(
+        layers(
+          [noAnswer(habitat(WOODLAND, null))],
+          [],
+          [noAnswer(tree(null, { Category: 'Newly Planted' }))]
+        )
+      )
+    ).toBeNull()
+  })
+
+  it('still refuses a tree whose answer is left blank', () => {
+    expect(checkIrreplaceableHabitats(layers([], [], [tree(null)]))).toMatchObject(
+      { code: ERROR_CODES.IRREPLACEABLE_HABITAT }
+    )
+  })
+
   it('accepts a file with no habitats', () => {
     expect(checkIrreplaceableHabitats({})).toBeNull()
   })

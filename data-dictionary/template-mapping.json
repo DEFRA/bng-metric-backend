@@ -1,7 +1,7 @@
 {
   "template": {
     "name": "bng-service",
-    "version": "1.0"
+    "version": "1.1"
   },
   "columns": [
     {
@@ -142,7 +142,9 @@
       "usedBy": ["calculation", "display"],
       "storedFields": [
         "baseline.habitats[].broadType",
-        "baseline.habitats[].properties[\"Baseline Broad Habitat Type\"]"
+        "baseline.habitats[].properties[\"Baseline Broad Habitat Type\"]",
+        "postIntervention.habitats[].baseline.broadType",
+        "postIntervention.habitats[].properties[\"Baseline Broad Habitat Type\"]"
       ],
       "note": ""
     },
@@ -155,7 +157,9 @@
       "usedBy": ["calculation", "validation", "display"],
       "storedFields": [
         "baseline.habitats[].type",
-        "baseline.habitats[].properties[\"Baseline Habitat Type\"]"
+        "baseline.habitats[].properties[\"Baseline Habitat Type\"]",
+        "postIntervention.habitats[].baseline.type",
+        "postIntervention.habitats[].properties[\"Baseline Habitat Type\"]"
       ],
       "note": "Gives the habitat’s distinctiveness. Refused when out of the service’s scope (HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE)."
     },
@@ -178,7 +182,9 @@
       "usedBy": ["calculation", "display"],
       "storedFields": [
         "baseline.habitats[].condition",
-        "baseline.habitats[].properties[\"Baseline Condition\"]"
+        "baseline.habitats[].properties[\"Baseline Condition\"]",
+        "postIntervention.habitats[].baseline.condition",
+        "postIntervention.habitats[].properties[\"Baseline Condition\"]"
       ],
       "note": ""
     },
@@ -190,7 +196,8 @@
       "use": "ignored",
       "usedBy": [],
       "storedFields": [
-        "baseline.habitats[].properties[\"Baseline Strategic Significance\"]"
+        "baseline.habitats[].properties[\"Baseline Strategic Significance\"]",
+        "postIntervention.habitats[].properties[\"Baseline Strategic Significance\"]"
       ],
       "note": "Kept in `properties`; every baseline feature is stored, priced and shown at Low (BMD-1086), whatever the file says."
     },
@@ -203,7 +210,9 @@
       "usedBy": [],
       "storedFields": [
         "baseline.habitats[].irreplaceable",
-        "baseline.habitats[].properties[\"Irreplaceable Habitat\"]"
+        "baseline.habitats[].properties[\"Irreplaceable Habitat\"]",
+        "postIntervention.habitats[].irreplaceable",
+        "postIntervention.habitats[].properties[\"Irreplaceable Habitat\"]"
       ],
       "note": "Stored as `irreplaceable` (Yes is true). A habitat marked Yes, or one whose habitat type can be irreplaceable and that is not marked No, is refused (IRREPLACEABLE_HABITAT), so it is false for every habitat uploaded since that check; one uploaded before it can still be true."
     },
@@ -287,80 +296,6 @@
         "postIntervention.habitats[].properties[\"Parent Ref\"]"
       ],
       "note": "Kept in `properties`; the lineage follows parent_uuid, not the reference."
-    },
-    {
-      "table": "Area Habitats Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Broad Habitat Type",
-      "readAs": "Baseline Broad Habitat Type",
-      "use": "used",
-      "usedBy": ["calculation", "display"],
-      "storedFields": [
-        "postIntervention.habitats[].baseline.broadType",
-        "postIntervention.habitats[].properties[\"Baseline Broad Habitat Type\"]"
-      ],
-      "note": ""
-    },
-    {
-      "table": "Area Habitats Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Habitat Type",
-      "readAs": "Baseline Habitat Type",
-      "use": "used",
-      "usedBy": ["calculation", "validation", "display"],
-      "storedFields": [
-        "postIntervention.habitats[].baseline.type",
-        "postIntervention.habitats[].properties[\"Baseline Habitat Type\"]"
-      ],
-      "note": "Gives the habitat’s distinctiveness. Refused when out of the service’s scope (HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE)."
-    },
-    {
-      "table": "Area Habitats Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Distinctiveness",
-      "readAs": null,
-      "use": "ignored",
-      "usedBy": [],
-      "storedFields": [],
-      "note": "Derived from the habitat type instead, from the metric’s reference data."
-    },
-    {
-      "table": "Area Habitats Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Condition",
-      "readAs": "Baseline Condition",
-      "use": "used",
-      "usedBy": ["calculation", "display"],
-      "storedFields": [
-        "postIntervention.habitats[].baseline.condition",
-        "postIntervention.habitats[].properties[\"Baseline Condition\"]"
-      ],
-      "note": ""
-    },
-    {
-      "table": "Area Habitats Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Strategic Significance",
-      "readAs": "Baseline Strategic Significance",
-      "use": "ignored",
-      "usedBy": [],
-      "storedFields": [
-        "postIntervention.habitats[].properties[\"Baseline Strategic Significance\"]"
-      ],
-      "note": "Kept in `properties`; every baseline feature is stored, priced and shown at Low (BMD-1086), whatever the file says."
-    },
-    {
-      "table": "Area Habitats Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Irreplaceable Habitat",
-      "readAs": "Irreplaceable Habitat",
-      "use": "used",
-      "usedBy": [],
-      "storedFields": [
-        "postIntervention.habitats[].irreplaceable",
-        "postIntervention.habitats[].properties[\"Irreplaceable Habitat\"]"
-      ],
-      "note": "Stored as `irreplaceable` (Yes is true). A habitat marked Yes, or one whose habitat type can be irreplaceable and that is not marked No, is refused (IRREPLACEABLE_HABITAT), so it is false for every habitat uploaded since that check; one uploaded before it can still be true."
     },
     {
       "table": "Area Habitats Post-Intervention",
@@ -565,7 +500,9 @@
       "usedBy": ["calculation", "display"],
       "storedFields": [
         "baseline.verticalHabitats[].broadType",
-        "baseline.verticalHabitats[].properties[\"Baseline Broad Habitat Type\"]"
+        "baseline.verticalHabitats[].properties[\"Baseline Broad Habitat Type\"]",
+        "postIntervention.verticalHabitats[].baseline.broadType",
+        "postIntervention.verticalHabitats[].properties[\"Baseline Broad Habitat Type\"]"
       ],
       "note": ""
     },
@@ -578,7 +515,9 @@
       "usedBy": ["calculation", "validation", "display"],
       "storedFields": [
         "baseline.verticalHabitats[].type",
-        "baseline.verticalHabitats[].properties[\"Baseline Habitat Type\"]"
+        "baseline.verticalHabitats[].properties[\"Baseline Habitat Type\"]",
+        "postIntervention.verticalHabitats[].baseline.type",
+        "postIntervention.verticalHabitats[].properties[\"Baseline Habitat Type\"]"
       ],
       "note": "Gives the habitat’s distinctiveness. Refused when out of the service’s scope (HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE)."
     },
@@ -601,7 +540,9 @@
       "usedBy": ["calculation", "display"],
       "storedFields": [
         "baseline.verticalHabitats[].condition",
-        "baseline.verticalHabitats[].properties[\"Baseline Condition\"]"
+        "baseline.verticalHabitats[].properties[\"Baseline Condition\"]",
+        "postIntervention.verticalHabitats[].baseline.condition",
+        "postIntervention.verticalHabitats[].properties[\"Baseline Condition\"]"
       ],
       "note": ""
     },
@@ -613,7 +554,8 @@
       "use": "ignored",
       "usedBy": [],
       "storedFields": [
-        "baseline.verticalHabitats[].properties[\"Baseline Strategic Significance\"]"
+        "baseline.verticalHabitats[].properties[\"Baseline Strategic Significance\"]",
+        "postIntervention.verticalHabitats[].properties[\"Baseline Strategic Significance\"]"
       ],
       "note": "Kept in `properties`; every baseline feature is stored, priced and shown at Low (BMD-1086), whatever the file says."
     },
@@ -626,7 +568,9 @@
       "usedBy": [],
       "storedFields": [
         "baseline.verticalHabitats[].irreplaceable",
-        "baseline.verticalHabitats[].properties[\"Irreplaceable Habitat\"]"
+        "baseline.verticalHabitats[].properties[\"Irreplaceable Habitat\"]",
+        "postIntervention.verticalHabitats[].irreplaceable",
+        "postIntervention.verticalHabitats[].properties[\"Irreplaceable Habitat\"]"
       ],
       "note": "Stored as `irreplaceable` (Yes is true). A habitat marked Yes, or one whose habitat type can be irreplaceable and that is not marked No, is refused (IRREPLACEABLE_HABITAT), so it is false for every habitat uploaded since that check; one uploaded before it can still be true."
     },
@@ -716,80 +660,6 @@
         "postIntervention.verticalHabitats[].properties[\"Parent Ref\"]"
       ],
       "note": "Kept in `properties`; the lineage follows parent_uuid, not the reference."
-    },
-    {
-      "table": "Vertical Area Habitats Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Broad Habitat Type",
-      "readAs": "Baseline Broad Habitat Type",
-      "use": "used",
-      "usedBy": ["calculation", "display"],
-      "storedFields": [
-        "postIntervention.verticalHabitats[].baseline.broadType",
-        "postIntervention.verticalHabitats[].properties[\"Baseline Broad Habitat Type\"]"
-      ],
-      "note": ""
-    },
-    {
-      "table": "Vertical Area Habitats Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Habitat Type",
-      "readAs": "Baseline Habitat Type",
-      "use": "used",
-      "usedBy": ["calculation", "validation", "display"],
-      "storedFields": [
-        "postIntervention.verticalHabitats[].baseline.type",
-        "postIntervention.verticalHabitats[].properties[\"Baseline Habitat Type\"]"
-      ],
-      "note": "Gives the habitat’s distinctiveness. Refused when out of the service’s scope (HABITAT_DISTINCTIVENESS_NOT_IN_SCOPE)."
-    },
-    {
-      "table": "Vertical Area Habitats Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Distinctiveness",
-      "readAs": null,
-      "use": "ignored",
-      "usedBy": [],
-      "storedFields": [],
-      "note": "Derived from the habitat type instead, from the metric’s reference data."
-    },
-    {
-      "table": "Vertical Area Habitats Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Condition",
-      "readAs": "Baseline Condition",
-      "use": "used",
-      "usedBy": ["calculation", "display"],
-      "storedFields": [
-        "postIntervention.verticalHabitats[].baseline.condition",
-        "postIntervention.verticalHabitats[].properties[\"Baseline Condition\"]"
-      ],
-      "note": ""
-    },
-    {
-      "table": "Vertical Area Habitats Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Strategic Significance",
-      "readAs": "Baseline Strategic Significance",
-      "use": "ignored",
-      "usedBy": [],
-      "storedFields": [
-        "postIntervention.verticalHabitats[].properties[\"Baseline Strategic Significance\"]"
-      ],
-      "note": "Kept in `properties`; every baseline feature is stored, priced and shown at Low (BMD-1086), whatever the file says."
-    },
-    {
-      "table": "Vertical Area Habitats Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Irreplaceable Habitat",
-      "readAs": "Irreplaceable Habitat",
-      "use": "used",
-      "usedBy": [],
-      "storedFields": [
-        "postIntervention.verticalHabitats[].irreplaceable",
-        "postIntervention.verticalHabitats[].properties[\"Irreplaceable Habitat\"]"
-      ],
-      "note": "Stored as `irreplaceable` (Yes is true). A habitat marked Yes, or one whose habitat type can be irreplaceable and that is not marked No, is refused (IRREPLACEABLE_HABITAT), so it is false for every habitat uploaded since that check; one uploaded before it can still be true."
     },
     {
       "table": "Vertical Area Habitats Post-Intervention",
@@ -998,7 +868,9 @@
       "usedBy": ["calculation", "validation", "display"],
       "storedFields": [
         "baseline.hedgerows[].type",
-        "baseline.hedgerows[].properties[\"Baseline Hedge Type\"]"
+        "baseline.hedgerows[].properties[\"Baseline Hedge Type\"]",
+        "postIntervention.hedgerows[].baseline.type",
+        "postIntervention.hedgerows[].properties[\"Baseline Hedge Type\"]"
       ],
       "note": ""
     },
@@ -1021,7 +893,9 @@
       "usedBy": ["calculation", "display"],
       "storedFields": [
         "baseline.hedgerows[].condition",
-        "baseline.hedgerows[].properties[\"Baseline Condition\"]"
+        "baseline.hedgerows[].properties[\"Baseline Condition\"]",
+        "postIntervention.hedgerows[].baseline.condition",
+        "postIntervention.hedgerows[].properties[\"Baseline Condition\"]"
       ],
       "note": ""
     },
@@ -1033,7 +907,8 @@
       "use": "ignored",
       "usedBy": [],
       "storedFields": [
-        "baseline.hedgerows[].properties[\"Baseline Strategic Significance\"]"
+        "baseline.hedgerows[].properties[\"Baseline Strategic Significance\"]",
+        "postIntervention.hedgerows[].properties[\"Baseline Strategic Significance\"]"
       ],
       "note": "Kept in `properties`; every baseline feature is stored, priced and shown at Low (BMD-1086), whatever the file says."
     },
@@ -1117,64 +992,6 @@
         "postIntervention.hedgerows[].properties[\"Parent Ref\"]"
       ],
       "note": "Kept in `properties`; the lineage follows parent_uuid, not the reference."
-    },
-    {
-      "table": "Hedgerows Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Hedge Type",
-      "readAs": "Baseline Hedge Type",
-      "use": "used",
-      "usedBy": ["calculation", "validation", "display"],
-      "storedFields": [
-        "postIntervention.hedgerows[].baseline.type",
-        "postIntervention.hedgerows[].properties[\"Baseline Hedge Type\"]"
-      ],
-      "note": ""
-    },
-    {
-      "table": "Hedgerows Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Distinctiveness",
-      "readAs": null,
-      "use": "ignored",
-      "usedBy": [],
-      "storedFields": [],
-      "note": "Derived from the habitat type instead, from the metric’s reference data."
-    },
-    {
-      "table": "Hedgerows Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Condition",
-      "readAs": "Baseline Condition",
-      "use": "used",
-      "usedBy": ["calculation", "display"],
-      "storedFields": [
-        "postIntervention.hedgerows[].baseline.condition",
-        "postIntervention.hedgerows[].properties[\"Baseline Condition\"]"
-      ],
-      "note": ""
-    },
-    {
-      "table": "Hedgerows Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Strategic Significance",
-      "readAs": "Baseline Strategic Significance",
-      "use": "ignored",
-      "usedBy": [],
-      "storedFields": [
-        "postIntervention.hedgerows[].properties[\"Baseline Strategic Significance\"]"
-      ],
-      "note": "Kept in `properties`; every baseline feature is stored, priced and shown at Low (BMD-1086), whatever the file says."
-    },
-    {
-      "table": "Hedgerows Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Length",
-      "readAs": null,
-      "use": "ignored",
-      "usedBy": [],
-      "storedFields": [],
-      "note": "Measured from the geometry instead."
     },
     {
       "table": "Hedgerows Post-Intervention",
@@ -1366,7 +1183,9 @@
       "usedBy": ["calculation", "validation", "display"],
       "storedFields": [
         "baseline.watercourses[].type",
-        "baseline.watercourses[].properties[\"Baseline River Type\"]"
+        "baseline.watercourses[].properties[\"Baseline River Type\"]",
+        "postIntervention.watercourses[].baseline.type",
+        "postIntervention.watercourses[].properties[\"Baseline River Type\"]"
       ],
       "note": "It also sets how far outside the Red Line Boundary the watercourse may lie: 10 m for a canal, 5 m for a ditch, none for a culvert, none for any other type, and 10 m for a watercourse with no type. A baseline upload is held to this type, and a post-intervention upload is held to it where Proposed River Type is blank and the row continues a baseline watercourse."
     },
@@ -1389,7 +1208,9 @@
       "usedBy": ["calculation", "display"],
       "storedFields": [
         "baseline.watercourses[].condition",
-        "baseline.watercourses[].properties[\"Baseline Condition\"]"
+        "baseline.watercourses[].properties[\"Baseline Condition\"]",
+        "postIntervention.watercourses[].baseline.condition",
+        "postIntervention.watercourses[].properties[\"Baseline Condition\"]"
       ],
       "note": ""
     },
@@ -1401,7 +1222,8 @@
       "use": "ignored",
       "usedBy": [],
       "storedFields": [
-        "baseline.watercourses[].properties[\"Baseline Strategic Significance\"]"
+        "baseline.watercourses[].properties[\"Baseline Strategic Significance\"]",
+        "postIntervention.watercourses[].properties[\"Baseline Strategic Significance\"]"
       ],
       "note": "Kept in `properties`; every baseline feature is stored, priced and shown at Low (BMD-1086), whatever the file says."
     },
@@ -1414,7 +1236,9 @@
       "usedBy": ["calculation", "display"],
       "storedFields": [
         "baseline.watercourses[].watercourseEncroachment",
-        "baseline.watercourses[].properties[\"Baseline Encroachment into Watercourse\"]"
+        "baseline.watercourses[].properties[\"Baseline Encroachment into Watercourse\"]",
+        "postIntervention.watercourses[].baseline.watercourseEncroachment",
+        "postIntervention.watercourses[].properties[\"Baseline Encroachment into Watercourse\"]"
       ],
       "note": ""
     },
@@ -1427,7 +1251,9 @@
       "usedBy": ["calculation", "display"],
       "storedFields": [
         "baseline.watercourses[].riparianEncroachment",
-        "baseline.watercourses[].properties[\"Baseline Encroachment into riparian zone\"]"
+        "baseline.watercourses[].properties[\"Baseline Encroachment into riparian zone\"]",
+        "postIntervention.watercourses[].baseline.riparianEncroachment",
+        "postIntervention.watercourses[].properties[\"Baseline Encroachment into riparian zone\"]"
       ],
       "note": ""
     },
@@ -1511,90 +1337,6 @@
         "postIntervention.watercourses[].properties[\"Parent Ref\"]"
       ],
       "note": "Kept in `properties`; the lineage follows parent_uuid, not the reference."
-    },
-    {
-      "table": "Watercourses Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline River Type",
-      "readAs": "Baseline River Type",
-      "use": "used",
-      "usedBy": ["calculation", "validation", "display"],
-      "storedFields": [
-        "postIntervention.watercourses[].baseline.type",
-        "postIntervention.watercourses[].properties[\"Baseline River Type\"]"
-      ],
-      "note": "It also sets how far outside the Red Line Boundary the watercourse may lie: 10 m for a canal, 5 m for a ditch, none for a culvert, none for any other type, and 10 m for a watercourse with no type. A baseline upload is held to this type, and a post-intervention upload is held to it where Proposed River Type is blank and the row continues a baseline watercourse."
-    },
-    {
-      "table": "Watercourses Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Distinctiveness",
-      "readAs": null,
-      "use": "ignored",
-      "usedBy": [],
-      "storedFields": [],
-      "note": "Derived from the habitat type instead, from the metric’s reference data."
-    },
-    {
-      "table": "Watercourses Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Condition",
-      "readAs": "Baseline Condition",
-      "use": "used",
-      "usedBy": ["calculation", "display"],
-      "storedFields": [
-        "postIntervention.watercourses[].baseline.condition",
-        "postIntervention.watercourses[].properties[\"Baseline Condition\"]"
-      ],
-      "note": ""
-    },
-    {
-      "table": "Watercourses Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Strategic Significance",
-      "readAs": "Baseline Strategic Significance",
-      "use": "ignored",
-      "usedBy": [],
-      "storedFields": [
-        "postIntervention.watercourses[].properties[\"Baseline Strategic Significance\"]"
-      ],
-      "note": "Kept in `properties`; every baseline feature is stored, priced and shown at Low (BMD-1086), whatever the file says."
-    },
-    {
-      "table": "Watercourses Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Encroachment into Watercourse",
-      "readAs": "Baseline Encroachment into Watercourse",
-      "use": "used",
-      "usedBy": ["calculation", "display"],
-      "storedFields": [
-        "postIntervention.watercourses[].baseline.watercourseEncroachment",
-        "postIntervention.watercourses[].properties[\"Baseline Encroachment into Watercourse\"]"
-      ],
-      "note": ""
-    },
-    {
-      "table": "Watercourses Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Encroachment into riparian zone",
-      "readAs": "Baseline Encroachment into riparian zone",
-      "use": "used",
-      "usedBy": ["calculation", "display"],
-      "storedFields": [
-        "postIntervention.watercourses[].baseline.riparianEncroachment",
-        "postIntervention.watercourses[].properties[\"Baseline Encroachment into riparian zone\"]"
-      ],
-      "note": ""
-    },
-    {
-      "table": "Watercourses Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Length",
-      "readAs": null,
-      "use": "ignored",
-      "usedBy": [],
-      "storedFields": [],
-      "note": "Measured from the geometry instead."
     },
     {
       "table": "Watercourses Post-Intervention",
@@ -1824,7 +1566,9 @@
       "usedBy": ["calculation", "display"],
       "storedFields": [
         "baseline.trees[].treeSize",
-        "baseline.trees[].properties[\"Baseline Tree Size\"]"
+        "baseline.trees[].properties[\"Baseline Tree Size\"]",
+        "postIntervention.trees[].baseline.treeSize",
+        "postIntervention.trees[].properties[\"Baseline Tree Size\"]"
       ],
       "note": "Gives the tree’s area: each point is one tree."
     },
@@ -1837,7 +1581,9 @@
       "usedBy": ["calculation"],
       "storedFields": [
         "baseline.trees[].treeSpecies",
-        "baseline.trees[].properties[\"Baseline Tree Type\"]"
+        "baseline.trees[].properties[\"Baseline Tree Type\"]",
+        "postIntervention.trees[].baseline.treeSpecies",
+        "postIntervention.trees[].properties[\"Baseline Tree Type\"]"
       ],
       "note": ""
     },
@@ -1851,7 +1597,10 @@
       "storedFields": [
         "baseline.trees[].type",
         "baseline.trees[].ruralOrUrban",
-        "baseline.trees[].properties[\"Baseline Rural or Urban Tree\"]"
+        "baseline.trees[].properties[\"Baseline Rural or Urban Tree\"]",
+        "postIntervention.trees[].baseline.type",
+        "postIntervention.trees[].baseline.ruralOrUrban",
+        "postIntervention.trees[].properties[\"Baseline Rural or Urban Tree\"]"
       ],
       "note": ""
     },
@@ -1864,7 +1613,9 @@
       "usedBy": ["calculation", "display"],
       "storedFields": [
         "baseline.trees[].condition",
-        "baseline.trees[].properties[\"Baseline Condition\"]"
+        "baseline.trees[].properties[\"Baseline Condition\"]",
+        "postIntervention.trees[].baseline.condition",
+        "postIntervention.trees[].properties[\"Baseline Condition\"]"
       ],
       "note": ""
     },
@@ -1876,7 +1627,8 @@
       "use": "ignored",
       "usedBy": [],
       "storedFields": [
-        "baseline.trees[].properties[\"Baseline Strategic Significance\"]"
+        "baseline.trees[].properties[\"Baseline Strategic Significance\"]",
+        "postIntervention.trees[].properties[\"Baseline Strategic Significance\"]"
       ],
       "note": "Kept in `properties`; every baseline feature is stored, priced and shown at Low (BMD-1086), whatever the file says."
     },
@@ -1889,7 +1641,9 @@
       "usedBy": ["validation"],
       "storedFields": [
         "baseline.trees[].irreplaceable",
-        "baseline.trees[].properties[\"Irreplaceable Habitat\"]"
+        "baseline.trees[].properties[\"Irreplaceable Habitat\"]",
+        "postIntervention.trees[].irreplaceable",
+        "postIntervention.trees[].properties[\"Irreplaceable Habitat\"]"
       ],
       "note": "Stored as `irreplaceable` (Yes is true). A tree marked Yes, or left blank, is refused (IRREPLACEABLE_HABITAT), so it is false for every tree uploaded since that check; one uploaded before it can still be true."
     },
@@ -1961,84 +1715,6 @@
       "usedBy": [],
       "storedFields": ["postIntervention.trees[].properties[\"Parent Ref\"]"],
       "note": "Kept in `properties`; the lineage follows parent_uuid, not the reference."
-    },
-    {
-      "table": "Individual Trees Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Tree Size",
-      "readAs": "Baseline Tree Size",
-      "use": "used",
-      "usedBy": ["calculation", "display"],
-      "storedFields": [
-        "postIntervention.trees[].baseline.treeSize",
-        "postIntervention.trees[].properties[\"Baseline Tree Size\"]"
-      ],
-      "note": "Gives the tree’s area: each point is one tree."
-    },
-    {
-      "table": "Individual Trees Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Tree Type",
-      "readAs": "Baseline Tree Type",
-      "use": "used",
-      "usedBy": ["calculation"],
-      "storedFields": [
-        "postIntervention.trees[].baseline.treeSpecies",
-        "postIntervention.trees[].properties[\"Baseline Tree Type\"]"
-      ],
-      "note": ""
-    },
-    {
-      "table": "Individual Trees Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Rural or Urban Tree",
-      "readAs": "Baseline Rural or Urban Tree",
-      "use": "used",
-      "usedBy": ["calculation", "display"],
-      "storedFields": [
-        "postIntervention.trees[].baseline.type",
-        "postIntervention.trees[].baseline.ruralOrUrban",
-        "postIntervention.trees[].properties[\"Baseline Rural or Urban Tree\"]"
-      ],
-      "note": ""
-    },
-    {
-      "table": "Individual Trees Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Condition",
-      "readAs": "Baseline Condition",
-      "use": "used",
-      "usedBy": ["calculation", "display"],
-      "storedFields": [
-        "postIntervention.trees[].baseline.condition",
-        "postIntervention.trees[].properties[\"Baseline Condition\"]"
-      ],
-      "note": ""
-    },
-    {
-      "table": "Individual Trees Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Baseline Strategic Significance",
-      "readAs": "Baseline Strategic Significance",
-      "use": "ignored",
-      "usedBy": [],
-      "storedFields": [
-        "postIntervention.trees[].properties[\"Baseline Strategic Significance\"]"
-      ],
-      "note": "Kept in `properties`; every baseline feature is stored, priced and shown at Low (BMD-1086), whatever the file says."
-    },
-    {
-      "table": "Individual Trees Post-Intervention",
-      "stage": "post-intervention",
-      "column": "Irreplaceable Habitat",
-      "readAs": "Irreplaceable Habitat",
-      "use": "refused",
-      "usedBy": ["validation"],
-      "storedFields": [
-        "postIntervention.trees[].irreplaceable",
-        "postIntervention.trees[].properties[\"Irreplaceable Habitat\"]"
-      ],
-      "note": "Stored as `irreplaceable` (Yes is true). A tree marked Yes, or left blank, is refused (IRREPLACEABLE_HABITAT), so it is false for every tree uploaded since that check; one uploaded before it can still be true."
     },
     {
       "table": "Individual Trees Post-Intervention",

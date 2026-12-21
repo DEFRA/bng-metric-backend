@@ -1,7 +1,4 @@
-import {
-  STAGE_BASELINE,
-  STAGE_POST_INTERVENTION
-} from 'bng-library/bng-service'
+import { CURRENT_TEMPLATE_VERSION, STAGE_BASELINE, STAGE_POST_INTERVENTION } from 'bng-library/bng-service'
 
 import { readGeoPackage } from '../geopackage.js'
 import { FEATURE_READ_MODE } from '../read-feature-tables.js'
@@ -13,7 +10,7 @@ import {
 } from '../../../../test/helpers/service-template-gpkg.js'
 import { withTempGpkgFile } from '../../../../test/helpers/gpkg.js'
 
-const BASELINE_SOURCE = templateReadSource('1.0', STAGE_BASELINE)
+const BASELINE_SOURCE = templateReadSource(CURRENT_TEMPLATE_VERSION, STAGE_BASELINE)
 
 /** Read a BNG Service template file built from `options`. */
 function read(
@@ -153,7 +150,7 @@ describe('reading a BNG Service template file', () => {
         }
       },
       FEATURE_READ_MODE.properties,
-      templateReadSource('1.0', STAGE_POST_INTERVENTION)
+      templateReadSource(CURRENT_TEMPLATE_VERSION, STAGE_POST_INTERVENTION)
     )
 
     expect(layers.layerTables.areas).toBe('Area Habitats Post-Intervention')
@@ -192,7 +189,7 @@ describe('reading a BNG Service template file', () => {
       const layers = await read(
         { rows },
         FEATURE_READ_MODE.properties,
-        templateReadSource('1.0', STAGE_POST_INTERVENTION)
+        templateReadSource(CURRENT_TEMPLATE_VERSION, STAGE_POST_INTERVENTION)
       )
 
       expect(layers.areas[0].properties).toMatchObject({
@@ -215,7 +212,7 @@ describe('reading a BNG Service template file', () => {
     const layers = await read(
       { rows },
       FEATURE_READ_MODE.properties,
-      templateReadSource('1.0', STAGE_POST_INTERVENTION)
+      templateReadSource(CURRENT_TEMPLATE_VERSION, STAGE_POST_INTERVENTION)
     )
 
     expect(layers.trees[0].properties).toMatchObject({

@@ -1,4 +1,8 @@
-import { FORMAT_BNG_SERVICE } from 'bng-library/bng-service'
+import {
+  FORMAT_BNG_SERVICE,
+  STAGE_BASELINE,
+  STAGE_POST_INTERVENTION
+} from 'bng-library/bng-service'
 
 import {
   isBlankTiming,
@@ -87,8 +91,12 @@ export function templateReadSource(version, stage) {
  * @returns {{
  *   logicalTables: Map<string, string>,
  *   missingLayers: string[],
- *   columnMaps: Map<string, Map<string, string | null>>
- * }} `columnMaps` is keyed by lower-cased table name
+ *   columnMaps: Map<string, Map<string, string | null>>,
+ *   parentTables: Map<string, string>
+ * }} `columnMaps` and `parentTables` are keyed by lower-cased table name.
+ *   `parentTables` names, for each post-intervention table whose rows take
+ *   their baseline values from their parents (version 1.1 on), the file's
+ *   baseline table of the same layer
  */
 export function resolveTemplateTables(tableNames, source) {
   const template = templateForVersion(source.version)
@@ -102,18 +110,27 @@ export function resolveTemplateTables(tableNames, source) {
   const logicalTables = new Map()
   const missingLayers = []
   const columnMaps = new Map()
+  const parentTables = new Map()
+  const fillsFromParent =
+    template.baselineFromParent && source.stage === STAGE_POST_INTERVENTION
 
   for (const [logical, layer] of Object.entries(template.mapping)) {
     const tableName = byLowerName.get(layer.table(source.stage).toLowerCase())
     if (tableName) {
       logicalTables.set(logical, tableName)
       columnMaps.set(tableName.toLowerCase(), layer.columns)
+      const parentTable = fillsFromParent
+        ? byLowerName.get(layer.table(STAGE_BASELINE).toLowerCase())
+        : undefined
+      if (parentTable && parentTable !== tableName) {
+        parentTables.set(tableName.toLowerCase(), parentTable)
+      }
     } else {
       missingLayers.push(logical)
     }
   }
 
-  return { logicalTables, missingLayers, columnMaps }
+  return { logicalTables, missingLayers, columnMaps, parentTables }
 }
 
 /**

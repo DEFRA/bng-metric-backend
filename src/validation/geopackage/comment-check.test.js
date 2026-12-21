@@ -1,3 +1,4 @@
+import { CURRENT_TEMPLATE_VERSION } from 'bng-library/bng-service'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -129,7 +130,7 @@ describe('checkHabitatComments', () => {
       const layers = readGeoPackage(
         filePath,
         FEATURE_READ_MODE.properties,
-        templateReadSource('1.0', 'baseline')
+        templateReadSource(CURRENT_TEMPLATE_VERSION, 'baseline')
       )
       expect(codesOf(checkHabitatComments(layers))).toEqual([
         ERROR_CODES.COMMENT_INVALID_CHARACTERS

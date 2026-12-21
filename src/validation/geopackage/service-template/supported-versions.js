@@ -1,7 +1,11 @@
-import { TEMPLATE_SCHEMA } from 'bng-library/bng-service'
+import { templateSchema } from 'bng-library/bng-service'
 
 import { GPKG_CONTENTS_FEATURES_DATA_TYPE } from '../geopackage-constants.js'
-import { PRIMARY_KEY, TEMPLATE_MAPPING_1_0 } from './template-mapping.js'
+import {
+  PRIMARY_KEY,
+  TEMPLATE_MAPPING_1_0,
+  TEMPLATE_MAPPING_1_1
+} from './template-mapping.js'
 
 /**
  * The BNG Service template versions the service reads, and how to read each.
@@ -65,16 +69,32 @@ export function toStructuralSchema(templateSchema) {
 }
 
 /**
- * bng-library holds one copy of the template, for the version it records as
- * current. A library that moves to a new version must come with a decision
- * here, which the test on this map forces.
+ * Each template version the service reads: its structure, from bng-library's
+ * copy of that version's specification, and how its columns are read. A
+ * library that moves to a new version must come with a decision here, which
+ * the test on this map forces.
+ *
+ * `baselineFromParent`: from version 1.1 a post-intervention row holds no
+ * baseline values (BMD-1255). The reader fills each one in from the row's
+ * parent, the baseline row its parent_uuid names, before anything else reads
+ * it (read-feature-tables.js), so the rest of the pipeline reads a 1.1 file as
+ * it reads the same site in 1.0.
  */
 const SUPPORTED_TEMPLATE_VERSIONS = new Map([
   [
     '1.0',
     Object.freeze({
-      schema: toStructuralSchema(TEMPLATE_SCHEMA),
-      mapping: TEMPLATE_MAPPING_1_0
+      schema: toStructuralSchema(templateSchema('1.0')),
+      mapping: TEMPLATE_MAPPING_1_0,
+      baselineFromParent: false
+    })
+  ],
+  [
+    '1.1',
+    Object.freeze({
+      schema: toStructuralSchema(templateSchema('1.1')),
+      mapping: TEMPLATE_MAPPING_1_1,
+      baselineFromParent: true
     })
   ]
 ])
@@ -88,7 +108,7 @@ export function supportedTemplateVersions() {
  * How to read a template version, or null when the service does not read it.
  *
  * @param {string} version
- * @returns {{ schema: { layers: object[] }, mapping: Record<string, import('./template-mapping.js').LayerMapping> } | null}
+ * @returns {{ schema: { layers: object[] }, mapping: Record<string, import('./template-mapping.js').LayerMapping>, baselineFromParent: boolean } | null}
  */
 export function templateForVersion(version) {
   return SUPPORTED_TEMPLATE_VERSIONS.get(version) ?? null

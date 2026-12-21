@@ -6,7 +6,7 @@ import {
 
 import { templateMappingSources } from '../../../../scripts/gen-template-mapping.js'
 import {
-  TEMPLATE_COLUMN_USES_1_0,
+  TEMPLATE_COLUMN_USES_1_1,
   USE,
   USED_BY
 } from './template-column-uses.js'
@@ -14,7 +14,7 @@ import { buildTemplateFieldMapping } from './template-field-mapping.js'
 import {
   PRIMARY_KEY,
   READ_AS_GEOMETRY,
-  TEMPLATE_MAPPING_1_0
+  TEMPLATE_MAPPING_1_1
 } from './template-mapping.js'
 
 const SOURCES = templateMappingSources()
@@ -47,12 +47,12 @@ function withColumn(table, column) {
 /** The uses with one column's entry replaced. */
 function withUse(layer, column, use) {
   return {
-    ...TEMPLATE_COLUMN_USES_1_0,
-    [layer]: { ...TEMPLATE_COLUMN_USES_1_0[layer], [column]: use }
+    ...TEMPLATE_COLUMN_USES_1_1,
+    [layer]: { ...TEMPLATE_COLUMN_USES_1_1[layer], [column]: use }
   }
 }
 
-describe('the BNG Service template 1.0 field mapping', () => {
+describe('the BNG Service template 1.1 field mapping', () => {
   test('accounts for every column of the template, with nothing left over', () => {
     const { problems } = buildTemplateFieldMapping(SOURCES)
 
@@ -143,6 +143,33 @@ describe('the BNG Service template 1.0 field mapping', () => {
     ])
   })
 
+  // BMD-1255: from version 1.1 a post-intervention row takes its baseline
+  // values from its parent, so the baseline column fills both documents.
+  test('stores a baseline column in the post-intervention rows that continue its row too', () => {
+    expect(rowOf(AREA_BASELINE, 'Baseline Habitat Type').storedFields).toEqual(
+      expect.arrayContaining([
+        'baseline.habitats[].type',
+        'postIntervention.habitats[].baseline.type',
+        'postIntervention.habitats[].properties["Baseline Habitat Type"]'
+      ])
+    )
+    expect(rowOf(AREA_BASELINE, 'Habitat Ref').storedFields).not.toContain(
+      'postIntervention.habitats[].ref'
+    )
+    expect(
+      rowOf('Area Habitats Post-Intervention', 'Baseline Habitat Type')
+    ).toBeUndefined()
+  })
+
+  test('accepts a use for a column only an earlier version has', () => {
+    expect(
+      buildTemplateFieldMapping({ ...SOURCES, earlierSpecs: [] }).problems
+    ).toEqual([
+      'hedgerows / Baseline Length: a use for a column no hedgerows table has',
+      'watercourses / Baseline Length: a use for a column no watercourses table has'
+    ])
+  })
+
   test('stores a dropped column nowhere', () => {
     const { rows } = buildTemplateFieldMapping(SOURCES)
     const dropped = rows.filter((row) => row.readAs === null)
@@ -174,15 +201,15 @@ describe('the BNG Service template 1.0 field mapping', () => {
 
     test('when a template column has no use', () => {
       const columns = new Map([
-        ...TEMPLATE_MAPPING_1_0.areas.columns,
+        ...TEMPLATE_MAPPING_1_1.areas.columns,
         [NEW_COLUMN, NEW_COLUMN]
       ])
       const { problems } = buildTemplateFieldMapping({
         ...SOURCES,
         spec: withColumn(AREA_BASELINE, NEW_COLUMN),
         mapping: {
-          ...TEMPLATE_MAPPING_1_0,
-          areas: { ...TEMPLATE_MAPPING_1_0.areas, columns }
+          ...TEMPLATE_MAPPING_1_1,
+          areas: { ...TEMPLATE_MAPPING_1_1.areas, columns }
         }
       })
 
@@ -197,7 +224,7 @@ describe('the BNG Service template 1.0 field mapping', () => {
         uses: withUse(
           'hedgerows',
           NEW_COLUMN,
-          TEMPLATE_COLUMN_USES_1_0.hedgerows.Length
+          TEMPLATE_COLUMN_USES_1_1.hedgerows.Length
         )
       })
 
@@ -212,7 +239,7 @@ describe('the BNG Service template 1.0 field mapping', () => {
         uses: withUse(
           'hedgerows',
           'Length',
-          TEMPLATE_COLUMN_USES_1_0.hedgerows.Comment
+          TEMPLATE_COLUMN_USES_1_1.hedgerows.Comment
         )
       })
 
@@ -222,10 +249,10 @@ describe('the BNG Service template 1.0 field mapping', () => {
     })
 
     test('when the primary key has no use', () => {
-      const { [PRIMARY_KEY]: fid, ...trees } = TEMPLATE_COLUMN_USES_1_0.trees
+      const { [PRIMARY_KEY]: fid, ...trees } = TEMPLATE_COLUMN_USES_1_1.trees
       const { problems } = buildTemplateFieldMapping({
         ...SOURCES,
-        uses: { ...TEMPLATE_COLUMN_USES_1_0, trees }
+        uses: { ...TEMPLATE_COLUMN_USES_1_1, trees }
       })
 
       expect(fid).toBeDefined()
@@ -237,10 +264,10 @@ describe('the BNG Service template 1.0 field mapping', () => {
 
     test('when the geometry has no use', () => {
       const { [GEOMETRY_COLUMN]: geom, ...areas } =
-        TEMPLATE_COLUMN_USES_1_0.areas
+        TEMPLATE_COLUMN_USES_1_1.areas
       const { problems } = buildTemplateFieldMapping({
         ...SOURCES,
-        uses: { ...TEMPLATE_COLUMN_USES_1_0, areas }
+        uses: { ...TEMPLATE_COLUMN_USES_1_1, areas }
       })
 
       expect(geom).toBeDefined()
@@ -267,7 +294,7 @@ describe('the BNG Service template 1.0 field mapping', () => {
       const { problems } = buildTemplateFieldMapping({
         ...SOURCES,
         uses: withUse('trees', 'Comment', {
-          ...TEMPLATE_COLUMN_USES_1_0.trees.Comment,
+          ...TEMPLATE_COLUMN_USES_1_1.trees.Comment,
           baseline: ['remark']
         })
       })

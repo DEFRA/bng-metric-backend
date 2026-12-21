@@ -1,3 +1,4 @@
+import { CURRENT_TEMPLATE_VERSION } from 'bng-library/bng-service'
 import { describe, expect, test } from 'vitest'
 
 import { withTempGpkgFile } from '../../../../test/helpers/gpkg.js'
@@ -8,7 +9,7 @@ import {
 } from '../../../../test/helpers/service-template-gpkg.js'
 import { hasPostInterventionFeatures } from './post-intervention-rows.js'
 
-const VERSION = '1.0'
+const VERSION = CURRENT_TEMPLATE_VERSION
 
 function hasFeatures(options) {
   return withTempGpkgFile(buildServiceTemplateBuffer(options), (filePath) =>
