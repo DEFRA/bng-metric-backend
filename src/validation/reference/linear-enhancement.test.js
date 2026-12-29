@@ -59,6 +59,26 @@ describe('buildLinearEnhancementReference', () => {
     expect(() => failing.get(CULVERT_POOR)).toThrow('metric broke')
   })
 
+  test('prices each target at every advance, keeping the band from where it changes', () => {
+    // Medium until the advance reaches 4 years, then Low: a band the builder
+    // can only find by passing each advance to the metric.
+    const MEDIUM = { difficulty: 'Medium', difficultyMultiplier: 0.67 }
+    const LOW_FROM = 4
+    const { habitatTypes } = reference(
+      (_bt, _type, _bc, _condition, advanceYears = 0) =>
+        advanceYears >= LOW_FROM ? METRICS : MEDIUM
+    ).get(CULVERT_POOR)
+    expect(habitatTypes.length).toBeGreaterThan(0)
+    for (const type of habitatTypes) {
+      for (const condition of type.conditions) {
+        expect(condition.difficultySteps).toEqual([
+          { fromAdvanceYears: 0, ...MEDIUM },
+          { fromAdvanceYears: LOW_FROM, ...METRICS }
+        ])
+      }
+    }
+  })
+
   test('shows a time to target over the maximum as the maximum-plus label', () => {
     vi.mocked(enhancementTarget).mockReturnValue({
       valid: true,
