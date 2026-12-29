@@ -91,7 +91,11 @@ const CARD_FIELDS = Object.freeze([
   { key: 'area', label: 'Size' },
   // Post-intervention only. Every one of these is absent on a baseline parcel,
   // and absent lines are omitted, so a baseline card is simply shorter.
-  { key: 'difficulty', label: 'Creation difficulty' },
+  // The band the difficulty reference data holds for the intervention, which
+  // no advance changes, then the one the units are priced on, which an
+  // advance can lower.
+  { key: 'standardDifficulty', label: 'Standard difficulty' },
+  { key: 'difficulty', label: 'Applied difficulty' },
   { key: 'standardTimeToTargetCondition', label: 'Time to target' },
   { key: 'advanceOrDelay', label: 'Advance or delay' },
   { key: 'finalTimeToTargetCondition', label: 'Final time to target' },
@@ -444,6 +448,7 @@ function cardHabitat(properties, hectareDecimals) {
 /** How the parcel's number was arrived at — post-intervention parcels only. */
 function cardIntervention(properties) {
   return {
+    standardDifficulty: properties.standardDifficulty ?? null,
     difficulty: withScore(
       properties.difficulty,
       properties.difficultyMultiplier

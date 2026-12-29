@@ -31,6 +31,7 @@ import {
   RETENTION_RETAINED,
   normaliseRetentionCategory
 } from '../../utilities/enrichment/post-intervention/retention-category.js'
+import { postInterventionWithStandardDifficulty } from '../../utilities/features/standard-difficulty.js'
 
 /** Which side of the project a feature belongs to, as `readProjectGeometry` spells it. */
 const SIDE = Object.freeze({
@@ -189,6 +190,7 @@ function sizes(feature, layer) {
 function intervention(feature, proposed) {
   const value = (key) => proposedOr(feature, proposed, key)
   return {
+    standardDifficulty: value('standardDifficulty'),
     difficulty: value('difficulty'),
     difficultyMultiplier: numberOrNull(value('difficultyMultiplier')),
     standardTimeToTargetCondition: value('standardTimeToTargetCondition'),
@@ -341,9 +343,11 @@ async function readSiteData(drizzle, projectRow) {
       siteName,
       SIDE.BASELINE
     ),
+    // A feature priced before pricing stored its standard difficulty has it
+    // filled in, as the project read does.
     postIntervention: postInterventionGeometry
       ? buildSite(
-          document.postIntervention,
+          postInterventionWithStandardDifficulty(document.postIntervention),
           postInterventionGeometry,
           siteName,
           SIDE.POST_INTERVENTION
