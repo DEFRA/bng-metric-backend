@@ -8,6 +8,7 @@ import {
 import { difficultySteps } from './difficulty-steps.js'
 import {
   getAreaCreationReference,
+  getTreeCreationReference,
   getTreeEnhancementReference
 } from './area-creation.js'
 import { getAreaEnhancementReference } from './area-enhancement.js'
@@ -103,29 +104,38 @@ describe('the applied difficulty the edit references give by advance', () => {
     }
   })
 
-  test('an area enhancement drops to Low once the advance covers its time to target', () => {
-    const reference = getAreaEnhancementReference({
-      broadType: 'Grassland',
-      type: 'Modified grassland',
-      condition: 'Poor'
+  test('an area enhancement keeps its band until the advance covers its time to target, then Low', () => {
+    // An ornamental lake is a valid enhancement of Poor modified grassland,
+    // High to enhance, and Good in 8 years.
+    const lake = typeNamed(
+      getAreaEnhancementReference({
+        broadType: 'Grassland',
+        type: 'Modified grassland',
+        condition: 'Poor'
+      }),
+      'Ornamental lake or pond'
+    )
+    expect(lake.difficulty).toBe('High')
+    expect(conditionOf(lake, 'Good')).toMatchObject({
+      years: 8,
+      difficultySteps: [
+        { fromAdvanceYears: 0, difficulty: 'High', difficultyMultiplier: 0.33 },
+        { fromAdvanceYears: 8, ...LOW }
+      ]
     })
-    const modified = typeNamed(reference, 'Modified grassland')
-    const moderate = conditionOf(modified, 'Moderate')
-    expect(bandAt(moderate.difficultySteps, 0).difficulty).toBe(
-      modified.difficulty
-    )
-    expect(bandAt(moderate.difficultySteps, moderate.years).difficulty).toBe(
-      'Low'
-    )
   })
 
-  test('a tree enhancement carries its steps by baseline condition', () => {
-    const [tree] = getTreeEnhancementReference().habitatTypes
-    const [target] = tree.enhancements.Poor
-    expect(target.difficultySteps[0]).toMatchObject({
-      fromAdvanceYears: 0,
-      difficulty: tree.difficulty
-    })
+  test('a tree enhancement is Low at every advance, from each baseline condition', () => {
+    for (const tree of getTreeEnhancementReference().habitatTypes) {
+      expect(tree.difficulty).toBe('Low')
+      for (const targets of Object.values(tree.enhancements)) {
+        for (const target of targets) {
+          expect(target.difficultySteps).toEqual([
+            { fromAdvanceYears: 0, ...LOW }
+          ])
+        }
+      }
+    }
   })
 
   test('a created Ditch is Medium until the advance covers its time to target', () => {
@@ -159,6 +169,25 @@ describe('the applied difficulty the edit references give by advance', () => {
       expect(condition.difficultySteps).toEqual([
         { fromAdvanceYears: 0, ...LOW }
       ])
+    }
+  })
+
+  test('gives every condition a creation reference offers at least one step', () => {
+    const references = [
+      getAreaCreationReference(),
+      getTreeCreationReference(),
+      getHedgerowCreationReference(),
+      getWatercourseCreationReference()
+    ]
+    for (const reference of references) {
+      for (const type of reference.habitatTypes) {
+        for (const condition of type.conditions) {
+          expect(
+            condition.difficultySteps.length,
+            `${type.name} ${condition.condition}`
+          ).toBeGreaterThan(0)
+        }
+      }
     }
   })
 })

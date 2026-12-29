@@ -198,7 +198,10 @@ describe('GET /reference/tree-creation', () => {
     expect(res.result.habitatTypes[0].conditions).toContainEqual({
       condition: 'Poor',
       score: 1,
-      years: 10
+      years: 10,
+      difficultySteps: [
+        { fromAdvanceYears: 0, difficulty: 'Low', difficultyMultiplier: 1 }
+      ]
     })
   })
 })
@@ -217,8 +220,22 @@ describe('GET /reference/tree-enhancement', () => {
     const [rural] = res.result.habitatTypes
     expect(rural).toMatchObject({ difficulty: 'Low', difficultyMultiplier: 1 })
     expect(rural.enhancements.Moderate).toEqual([
-      { condition: 'Good', score: 3, years: 16 },
-      { condition: 'Fairly Good', score: 2.5, years: 8 }
+      {
+        condition: 'Good',
+        score: 3,
+        years: 16,
+        difficultySteps: [
+          { fromAdvanceYears: 0, difficulty: 'Low', difficultyMultiplier: 1 }
+        ]
+      },
+      {
+        condition: 'Fairly Good',
+        score: 2.5,
+        years: 8,
+        difficultySteps: [
+          { fromAdvanceYears: 0, difficulty: 'Low', difficultyMultiplier: 1 }
+        ]
+      }
     ])
     expect(rural.enhancements.Good).toEqual([])
   })
@@ -238,7 +255,10 @@ describe('GET /reference/area-creation', () => {
     expect(type.conditions).toContainEqual({
       condition: 'Good',
       score: 3,
-      years: 7
+      years: 7,
+      difficultySteps: [
+        { fromAdvanceYears: 0, difficulty: 'Low', difficultyMultiplier: 1 }
+      ]
     })
     expect(
       res.result.habitatTypes.some((t) => t.broad === 'Individual trees')
@@ -263,7 +283,10 @@ describe('GET /reference/area-enhancement', () => {
     expect(type.conditions).toContainEqual({
       condition: 'Moderate',
       score: 2,
-      years: 10
+      years: 10,
+      difficultySteps: [
+        { fromAdvanceYears: 0, difficulty: 'Low', difficultyMultiplier: 1 }
+      ]
     })
     expect(type.conditions.map((c) => c.condition)).not.toContain('Poor')
     expect(res.result.strategicSignificance).toContainEqual({
