@@ -6,16 +6,27 @@ import {
   makeCreatedHedgerow,
   makeCreatedWatercourse,
   makeDoc,
-  makeEnhancedHabitat
+  makeEnhancedHabitat,
+  makeEnhancedHedgerow,
+  makeEnhancedWatercourse
 } from './enrich-post-intervention-units.fixtures.js'
 
 function withProposed(feature, proposed) {
   return { ...feature, proposed: { ...feature.proposed, ...proposed } }
 }
 
+// The baseline lengths an enhanced hedgerow (HW1) or watercourse (R1) is
+// priced against, keyed by its parent.
+const BASELINE_LENGTH_BY_ID = new Map([
+  ['HW1', 1],
+  ['R1', 1]
+])
+
 function pricedProposed(layer, feature) {
   const doc = makeDoc({ [layer]: [feature] })
-  enrichPostInterventionDocumentWithUnits(doc)
+  enrichPostInterventionDocumentWithUnits(doc, undefined, {
+    baselineLengthById: BASELINE_LENGTH_BY_ID
+  })
   return doc[layer][0].proposed
 }
 
@@ -68,5 +79,22 @@ describe('pricing stores the standard difficulty beside the applied one', () => 
   it('stores a created hedgerow’s Creation band', () => {
     const proposed = pricedProposed('hedgerows', makeCreatedHedgerow())
     expect(proposed.standardDifficulty).toBe('Low')
+  })
+
+  it('stores an enhanced hedgerow’s Enhancement band', () => {
+    const proposed = pricedProposed('hedgerows', makeEnhancedHedgerow())
+    expect(proposed.difficulty).toBe('Low')
+    expect(proposed.standardDifficulty).toBe('Low')
+  })
+
+  it('keeps an enhanced watercourse’s Enhancement band when an advance covers its target', () => {
+    // Priority habitat from Moderate to Good takes 4 years, and is Medium to
+    // enhance.
+    const proposed = pricedProposed(
+      'watercourses',
+      withProposed(makeEnhancedWatercourse(), { advanceYears: 4 })
+    )
+    expect(proposed.difficulty).toBe('Low')
+    expect(proposed.standardDifficulty).toBe('Medium')
   })
 })

@@ -22,6 +22,8 @@ describe('recomputePostInterventionAreaHabitat', () => {
     expect(typeof result.difficultyMultiplier).toBe('number')
     expect(typeof result.standardTimeToTargetCondition).toBe('string')
     expect(typeof result.difficulty).toBe('string')
+    // Lowland meadows' Enhancement band.
+    expect(result.standardDifficulty).toBe('Medium')
     expect(typeof result.advanceOrDelay).toBe('string')
     expect(typeof result.finalTimeToTargetCondition).toBe('string')
     expect(result.updatedFeature.proposed.type).toBe('Lowland meadows')
@@ -30,6 +32,7 @@ describe('recomputePostInterventionAreaHabitat', () => {
 
   it('fills missing proposed fields with null when enrichment cannot complete', () => {
     const existing = makeEnhancedHabitat()
+    existing.proposed.standardDifficulty = 'High'
 
     const result = recomputePostInterventionAreaHabitat(existing, {
       broadType: null,
@@ -46,6 +49,7 @@ describe('recomputePostInterventionAreaHabitat', () => {
     expect(result.difficultyMultiplier).toBeNull()
     expect(result.standardTimeToTargetCondition).toBeNull()
     expect(result.difficulty).toBeNull()
+    expect(result.standardDifficulty).toBeNull()
     expect(result.advanceOrDelay).toBeNull()
     expect(result.finalTimeToTargetCondition).toBeNull()
   })

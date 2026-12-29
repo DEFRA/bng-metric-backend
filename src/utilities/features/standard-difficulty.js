@@ -32,6 +32,11 @@ const INTERVENTION_BY_RETENTION_CATEGORY = Object.freeze({
  * the engine does not recognise cannot have been priced, so it has no
  * standard band to show either.
  *
+ * It catches every error, not only BaselineLookupError, because this runs on
+ * a read: a habitat the engine knows but holds no difficulty row for (Coastal
+ * lagoons) throws a plain Error, and a stored document naming one must still
+ * be readable, with the band left blank.
+ *
  * @param {() => string} lookup
  * @returns {string | null}
  */

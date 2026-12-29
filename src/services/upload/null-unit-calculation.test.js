@@ -358,6 +358,7 @@ it.each(
       'timeMultiplier',
       'difficultyMultiplier',
       'difficulty',
+      'standardDifficulty',
       'standardTimeToTargetCondition',
       'finalTimeToTargetCondition'
     ]
