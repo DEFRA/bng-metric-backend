@@ -11,14 +11,14 @@ const reference = buildLinearCreationReference({
   featureType: 'watercourse',
   types: getWatercourseHabitatTypes(),
   conditions: getConditionsForWatercourseType,
-  calculate: (name, condition) =>
+  calculate: (name, condition, advanceYears = 0) =>
     calculateCreatedWatercoursePostIntervention(
       1,
       name,
       condition,
       'No Encroachment',
       'No Encroachment/No Encroachment',
-      0,
+      advanceYears,
       0,
       'Low'
     ),

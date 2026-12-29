@@ -1,4 +1,6 @@
 import {
+  calculateCreatedAreaHabitatPostIntervention,
+  calculateEnhancedAreaHabitatPostIntervention,
   DIFFICULTY_MULTIPLIER,
   HABITAT_DIFFICULTY,
   MAX_YEARS_PLUS,
@@ -13,6 +15,7 @@ import {
   getConditionsForHabitatType
 } from './habitat-reference.js'
 import { INDIVIDUAL_TREES_BROAD_HABITAT } from '../geopackage/tree-constants.js'
+import { difficultySteps } from './difficulty-steps.js'
 
 const isTrees = (broad) => broad === INDIVIDUAL_TREES_BROAD_HABITAT
 
@@ -36,7 +39,8 @@ function sharedEditReference() {
 /**
  * The creation choices for the broad habitats `includeBroad` keeps: each
  * habitat type with the target conditions it can be created to, its creation
- * difficulty, and the multipliers the edit page prices a creation with.
+ * difficulty, the applied difficulty by advance (difficulty-steps.js), and
+ * the multipliers the edit page prices a creation with.
  *
  * @param {(broad: string) => boolean} includeBroad
  */
@@ -58,7 +62,16 @@ function buildCreationReference(includeBroad) {
             )
             .map((c) => ({
               ...c,
-              years: TIME_TO_TARGET_CREATION[key][c.condition]
+              years: TIME_TO_TARGET_CREATION[key][c.condition],
+              difficultySteps: difficultySteps((advanceYears) =>
+                calculateCreatedAreaHabitatPostIntervention(
+                  1,
+                  key,
+                  c.condition,
+                  advanceYears,
+                  0
+                )
+              )
             }))
           return {
             ...type,
@@ -94,7 +107,18 @@ function enhancementsByBaselineCondition(key) {
         )
         .map((to) => ({
           ...to,
-          years: TIME_TO_TARGET_ENHANCEMENT[key][from.condition][to.condition]
+          years: TIME_TO_TARGET_ENHANCEMENT[key][from.condition][to.condition],
+          difficultySteps: difficultySteps((advanceYears) =>
+            calculateEnhancedAreaHabitatPostIntervention(
+              1,
+              key,
+              key,
+              from.condition,
+              to.condition,
+              advanceYears,
+              0
+            )
+          )
         }))
     ])
   )

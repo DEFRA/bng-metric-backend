@@ -9,8 +9,15 @@ const reference = buildLinearCreationReference({
   featureType: 'hedgerow',
   types: getHedgerowHabitatTypes(),
   conditions: getConditionsForHedgerowType,
-  calculate: (name, condition) =>
-    calculateCreatedHedgerowPostIntervention(1, name, condition, 0, 0, 'Low')
+  calculate: (name, condition, advanceYears = 0) =>
+    calculateCreatedHedgerowPostIntervention(
+      1,
+      name,
+      condition,
+      advanceYears,
+      0,
+      'Low'
+    )
 })
 
 export function getHedgerowCreationReference() {

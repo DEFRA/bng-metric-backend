@@ -4,9 +4,12 @@ import {
   OVER_MAX_YEARS
 } from 'bng-library/metric'
 import { getAreaCreationReference } from './area-creation.js'
+import { difficultySteps } from './difficulty-steps.js'
 
 // The public engine excludes impossible creation combinations and supplies the
 // same difficulty and time values used when the edited feature is saved.
+// `calculate(name, condition, advanceYears)` prices one combination, with no
+// advance unless one is given.
 export function buildLinearCreationReference({
   featureType,
   types,
@@ -40,7 +43,10 @@ export function buildLinearCreationReference({
           years:
             metrics.standardTimeToTargetCondition === OVER_MAX_YEARS
               ? MAX_YEARS_PLUS
-              : Number(metrics.standardTimeToTargetCondition)
+              : Number(metrics.standardTimeToTargetCondition),
+          difficultySteps: difficultySteps((advanceYears) =>
+            calculate(type.name, condition, advanceYears)
+          )
         }))
       }
     }),

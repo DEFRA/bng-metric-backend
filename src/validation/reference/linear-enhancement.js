@@ -5,6 +5,7 @@ import {
 } from 'bng-library/metric'
 import { getAreaCreationReference } from './area-creation.js'
 import { enhancementTarget } from '../geopackage/post-intervention/enhancement-rules.js'
+import { difficultySteps } from './difficulty-steps.js'
 
 // BMD-1046 and BMD-1047: the choices an Enhanced hedgerow's or watercourse's
 // edit form offers are the valid enhancements of its baseline, by the same
@@ -39,9 +40,9 @@ function enhancementMetrics(calculate, baseline, type, condition) {
  * @property {(type: string) => object[]} conditions a habitat type's conditions
  * @property {(side: object) => { habitat: string | null, condition: unknown }} readSide
  *   a side as the layer's rules read it
- * @property {(baselineType: string, type: string, baselineCondition: string, condition: string) => object} calculate
- *   the metric's enhanced calculation for one move, throwing
- *   BaselineLookupError where it refuses it
+ * @property {(baselineType: string, type: string, baselineCondition: string, condition: string, advanceYears?: number) => object} calculate
+ *   the metric's enhanced calculation for one move, with no advance unless
+ *   one is given, throwing BaselineLookupError where it refuses it
  * @property {object} [extra] further option lists the edit form offers
  */
 
@@ -73,9 +74,20 @@ export function buildLinearEnhancementReference(config) {
       const metrics = target.valid
         ? enhancementMetrics(config.calculate, baseline, type.name, c.condition)
         : null
-      return metrics
-        ? [{ choice: { ...c, years: yearsOf(target.timeToTarget) }, metrics }]
-        : []
+      if (!metrics) {
+        return []
+      }
+      const steps = difficultySteps((advanceYears) =>
+        config.calculate(
+          baseline.habitat,
+          type.name,
+          baseline.condition,
+          c.condition,
+          advanceYears
+        )
+      )
+      const years = yearsOf(target.timeToTarget)
+      return [{ choice: { ...c, years, difficultySteps: steps }, metrics }]
     })
     return {
       ...type,

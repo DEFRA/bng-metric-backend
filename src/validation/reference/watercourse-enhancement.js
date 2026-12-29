@@ -19,7 +19,13 @@ const reference = buildLinearEnhancementReference({
   types: getWatercourseHabitatTypes,
   conditions: getConditionsForWatercourseType,
   readSide: readWatercourseSide,
-  calculate: (baselineType, type, baselineCondition, condition) =>
+  calculate: (
+    baselineType,
+    type,
+    baselineCondition,
+    condition,
+    advanceYears = 0
+  ) =>
     calculateEnhancedWatercoursePostIntervention(
       1,
       1,
@@ -29,7 +35,8 @@ const reference = buildLinearEnhancementReference({
       condition,
       {
         watercourseEncroachment: 'No Encroachment',
-        riparianEncroachment: 'No Encroachment/No Encroachment'
+        riparianEncroachment: 'No Encroachment/No Encroachment',
+        advanceYears
       }
     ),
   extra: {
