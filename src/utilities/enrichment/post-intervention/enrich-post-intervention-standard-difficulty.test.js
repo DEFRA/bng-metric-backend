@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+import * as bngMetricEngine from 'bng-library/metric'
 
 import { enrichPostInterventionDocumentWithUnits } from './enrich-post-intervention-units.js'
 import {
@@ -96,5 +98,36 @@ describe('pricing stores the standard difficulty beside the applied one', () => 
     )
     expect(proposed.difficulty).toBe('Low')
     expect(proposed.standardDifficulty).toBe('Medium')
+  })
+})
+
+describe('a calculation the engine fails clears the stored standard difficulty', () => {
+  it.each([
+    ['a lookup failure', new bngMetricEngine.BaselineLookupError('refused')],
+    ['an unexpected error', new TypeError('engine unavailable')]
+  ])('on %s', (_reason, error) => {
+    const feature = withProposed(makeCreatedAreaHabitat(), {
+      broadType: 'Heathland and shrub',
+      type: 'Hazel scrub',
+      condition: 'Moderate'
+    })
+    const doc = makeDoc({ habitats: [feature] })
+    enrichPostInterventionDocumentWithUnits(doc)
+    expect(doc.habitats[0].proposed.standardDifficulty).toBe('Medium')
+
+    vi.spyOn(
+      bngMetricEngine,
+      'calculateCreatedAreaHabitatPostIntervention'
+    ).mockImplementation(() => {
+      throw error
+    })
+    try {
+      enrichPostInterventionDocumentWithUnits(doc, { warn: vi.fn() })
+    } finally {
+      vi.restoreAllMocks()
+    }
+
+    expect(doc.habitats[0].status).toBe('Incomplete')
+    expect(doc.habitats[0].proposed.standardDifficulty).toBeNull()
   })
 })

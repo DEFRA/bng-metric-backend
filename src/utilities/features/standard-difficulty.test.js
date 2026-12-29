@@ -115,6 +115,17 @@ describe('withStandardDifficulty', () => {
     expect(withStandardDifficulty(feature, 'habitats')).toBe(feature)
   })
 
+  it('leaves a habitat with no difficulty reference data alone, without throwing', () => {
+    // The metric knows Coastal lagoons but gives it no difficulty, and its
+    // lookup throws a plain Error rather than a BaselineLookupError. A read
+    // must still return the feature.
+    const feature = withProposed({
+      broadType: 'Coastal lagoons',
+      type: 'Coastal lagoons'
+    })
+    expect(withStandardDifficulty(feature, 'habitats')).toBe(feature)
+  })
+
   it('leaves a feature on a layer it does not know alone', () => {
     const feature = pricedBeforeStandardDifficulty()
     expect(withStandardDifficulty(feature, 'redLine')).toBe(feature)
