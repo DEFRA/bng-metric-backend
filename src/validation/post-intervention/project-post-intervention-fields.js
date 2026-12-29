@@ -110,7 +110,12 @@ export function proposedCommonFields() {
     difficulty: Joi.string()
       .allow(null, '')
       .description(
-        'Difficulty band label (e.g. Low, Medium, High) from the relevant difficulty reference data; set for Created and Enhanced area features, Created and Enhanced watercourse features, and Enhanced hedgerow features.'
+        'Applied difficulty band label (e.g. Low, Medium, High) from bng-library/metric: the band the units are priced on, whose multiplier is difficultyMultiplier. An advance can lower it below standardDifficulty. Set for Created and Enhanced area, hedgerow and watercourse features.'
+      ),
+    standardDifficulty: Joi.string()
+      .allow(null, '')
+      .description(
+        'Standard difficulty band label (e.g. Low, Medium, High) from bng-library/metric: the difficulty reference data for the intervention (Creation for Created, Enhancement for Enhanced), which advance and delay do not change. Set for Created and Enhanced area, hedgerow and watercourse features; a feature priced before it was stored has it filled in when read.'
       ),
     strategicSignificanceCategory: Joi.string()
       .allow(null, '')

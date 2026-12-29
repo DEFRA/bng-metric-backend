@@ -19,10 +19,26 @@
 // would 400.
 //
 // Additive — `id` is retained, so existing consumers are unaffected.
+//
+// A post-intervention feature priced before pricing stored its standard
+// difficulty has it filled in here (see utilities/features/standard-difficulty.js).
 
 import { areaTradingRuleStatuses } from './area-trading-rule-statuses.js'
 import { hedgerowTradingRuleStatuses } from './hedgerow-trading-rule-statuses.js'
 import { watercourseTradingRuleStatuses } from './watercourse-trading-rule-statuses.js'
+import { postInterventionWithStandardDifficulty } from '../features/standard-difficulty.js'
+
+function projectWithStandardDifficulty(project) {
+  if (!project?.postIntervention) {
+    return project
+  }
+  return {
+    ...project,
+    postIntervention: postInterventionWithStandardDifficulty(
+      project.postIntervention
+    )
+  }
+}
 
 /**
  * @param {object} row a bng.projects row
@@ -32,6 +48,7 @@ import { watercourseTradingRuleStatuses } from './watercourse-trading-rule-statu
 export function toProjectResponse(row) {
   return {
     ...row,
+    project: projectWithStandardDifficulty(row?.project),
     projectId: row.id,
     tradingRuleStatuses: {
       areaHabitats: areaTradingRuleStatuses(row?.project?.postIntervention),

@@ -126,4 +126,39 @@ describe('#toProjectResponse', () => {
       expect(response.project.postIntervention).toBeUndefined()
     })
   })
+
+  describe('the standard difficulty of a feature priced before it was stored', () => {
+    const pricedBefore = {
+      featureId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+      retentionCategory: 'Created',
+      proposed: {
+        broadType: 'Heathland and shrub',
+        type: 'Hazel scrub',
+        advanceYears: 5,
+        difficulty: 'Low'
+      }
+    }
+    const withHabitats = (habitats) => ({
+      ...row,
+      project: { ...row.project, postIntervention: { habitats } }
+    })
+
+    it('is filled in on the response', () => {
+      const response = toProjectResponse(withHabitats([pricedBefore]))
+
+      expect(
+        response.project.postIntervention.habitats[0].proposed
+      ).toMatchObject({ difficulty: 'Low', standardDifficulty: 'Medium' })
+    })
+
+    it('is not written into the row', () => {
+      const stored = withHabitats([pricedBefore])
+
+      toProjectResponse(stored)
+
+      expect(
+        stored.project.postIntervention.habitats[0].proposed
+      ).not.toHaveProperty('standardDifficulty')
+    })
+  })
 })

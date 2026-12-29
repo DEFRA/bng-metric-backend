@@ -3842,7 +3842,18 @@
       "enumValues": [],
       "constraints": [],
       "openMap": false,
-      "description": "Difficulty band label (e.g. Low, Medium, High) from the relevant difficulty reference data; set for Created and Enhanced area features, Created and Enhanced watercourse features, and Enhanced hedgerow features."
+      "description": "Applied difficulty band label (e.g. Low, Medium, High) from bng-library/metric: the band the units are priced on, whose multiplier is difficultyMultiplier. An advance can lower it below standardDifficulty. Set for Created and Enhanced area, hedgerow and watercourse features."
+    },
+    {
+      "path": "postIntervention.habitats[].proposed.standardDifficulty",
+      "type": "string",
+      "required": false,
+      "nullable": true,
+      "emptyStringAllowed": true,
+      "enumValues": [],
+      "constraints": [],
+      "openMap": false,
+      "description": "Standard difficulty band label (e.g. Low, Medium, High) from bng-library/metric: the difficulty reference data for the intervention (Creation for Created, Enhancement for Enhanced), which advance and delay do not change. Set for Created and Enhanced area, hedgerow and watercourse features; a feature priced before it was stored has it filled in when read."
     },
     {
       "path": "postIntervention.habitats[].proposed.strategicSignificanceCategory",
@@ -4559,7 +4570,18 @@
       "enumValues": [],
       "constraints": [],
       "openMap": false,
-      "description": "Difficulty band label (e.g. Low, Medium, High) from the relevant difficulty reference data; set for Created and Enhanced area features, Created and Enhanced watercourse features, and Enhanced hedgerow features."
+      "description": "Applied difficulty band label (e.g. Low, Medium, High) from bng-library/metric: the band the units are priced on, whose multiplier is difficultyMultiplier. An advance can lower it below standardDifficulty. Set for Created and Enhanced area, hedgerow and watercourse features."
+    },
+    {
+      "path": "postIntervention.trees[].proposed.standardDifficulty",
+      "type": "string",
+      "required": false,
+      "nullable": true,
+      "emptyStringAllowed": true,
+      "enumValues": [],
+      "constraints": [],
+      "openMap": false,
+      "description": "Standard difficulty band label (e.g. Low, Medium, High) from bng-library/metric: the difficulty reference data for the intervention (Creation for Created, Enhancement for Enhanced), which advance and delay do not change. Set for Created and Enhanced area, hedgerow and watercourse features; a feature priced before it was stored has it filled in when read."
     },
     {
       "path": "postIntervention.trees[].proposed.strategicSignificanceCategory",
@@ -5160,7 +5182,18 @@
       "enumValues": [],
       "constraints": [],
       "openMap": false,
-      "description": "Difficulty band label (e.g. Low, Medium, High) from the relevant difficulty reference data; set for Created and Enhanced area features, Created and Enhanced watercourse features, and Enhanced hedgerow features."
+      "description": "Applied difficulty band label (e.g. Low, Medium, High) from bng-library/metric: the band the units are priced on, whose multiplier is difficultyMultiplier. An advance can lower it below standardDifficulty. Set for Created and Enhanced area, hedgerow and watercourse features."
+    },
+    {
+      "path": "postIntervention.verticalHabitats[].proposed.standardDifficulty",
+      "type": "string",
+      "required": false,
+      "nullable": true,
+      "emptyStringAllowed": true,
+      "enumValues": [],
+      "constraints": [],
+      "openMap": false,
+      "description": "Standard difficulty band label (e.g. Low, Medium, High) from bng-library/metric: the difficulty reference data for the intervention (Creation for Created, Enhancement for Enhanced), which advance and delay do not change. Set for Created and Enhanced area, hedgerow and watercourse features; a feature priced before it was stored has it filled in when read."
     },
     {
       "path": "postIntervention.verticalHabitats[].proposed.strategicSignificanceCategory",
@@ -5686,7 +5719,18 @@
       "enumValues": [],
       "constraints": [],
       "openMap": false,
-      "description": "Difficulty band label (e.g. Low, Medium, High) from the relevant difficulty reference data; set for Created and Enhanced area features, Created and Enhanced watercourse features, and Enhanced hedgerow features."
+      "description": "Applied difficulty band label (e.g. Low, Medium, High) from bng-library/metric: the band the units are priced on, whose multiplier is difficultyMultiplier. An advance can lower it below standardDifficulty. Set for Created and Enhanced area, hedgerow and watercourse features."
+    },
+    {
+      "path": "postIntervention.hedgerows[].proposed.standardDifficulty",
+      "type": "string",
+      "required": false,
+      "nullable": true,
+      "emptyStringAllowed": true,
+      "enumValues": [],
+      "constraints": [],
+      "openMap": false,
+      "description": "Standard difficulty band label (e.g. Low, Medium, High) from bng-library/metric: the difficulty reference data for the intervention (Creation for Created, Enhancement for Enhanced), which advance and delay do not change. Set for Created and Enhanced area, hedgerow and watercourse features; a feature priced before it was stored has it filled in when read."
     },
     {
       "path": "postIntervention.hedgerows[].proposed.strategicSignificanceCategory",
@@ -6309,7 +6353,18 @@
       "enumValues": [],
       "constraints": [],
       "openMap": false,
-      "description": "Difficulty band label (e.g. Low, Medium, High) from the relevant difficulty reference data; set for Created and Enhanced area features, Created and Enhanced watercourse features, and Enhanced hedgerow features."
+      "description": "Applied difficulty band label (e.g. Low, Medium, High) from bng-library/metric: the band the units are priced on, whose multiplier is difficultyMultiplier. An advance can lower it below standardDifficulty. Set for Created and Enhanced area, hedgerow and watercourse features."
+    },
+    {
+      "path": "postIntervention.watercourses[].proposed.standardDifficulty",
+      "type": "string",
+      "required": false,
+      "nullable": true,
+      "emptyStringAllowed": true,
+      "enumValues": [],
+      "constraints": [],
+      "openMap": false,
+      "description": "Standard difficulty band label (e.g. Low, Medium, High) from bng-library/metric: the difficulty reference data for the intervention (Creation for Created, Enhancement for Enhanced), which advance and delay do not change. Set for Created and Enhanced area, hedgerow and watercourse features; a feature priced before it was stored has it filled in when read."
     },
     {
       "path": "postIntervention.watercourses[].proposed.strategicSignificanceCategory",

@@ -17,6 +17,7 @@ import {
   applyRetainedRefEdit
 } from '../utilities/features/apply-retained-ref-edit.js'
 import { listRenamedRefs } from '../utilities/features/renamed-refs.js'
+import { withStandardDifficulty } from '../utilities/features/standard-difficulty.js'
 import { outOfScopeDistinctivenessError } from './out-of-scope-error.js'
 import { featureNotEditableError } from './feature-not-editable-error.js'
 import {
@@ -169,7 +170,11 @@ function createGetFeatureRoute({
           `Feature ${featureId} not found in project ${projectId}`
         )
       }
-      const response = { type: found.type, feature: found.feature }
+      const feature =
+        documentKey === 'postIntervention'
+          ? withStandardDifficulty(found.feature, found.key)
+          : found.feature
+      const response = { type: found.type, feature }
       if (withBaselineComment && sharesBaselineComment(found.feature)) {
         response.baselineComment = await readRetainedBaselineComment(request, {
           projectId,

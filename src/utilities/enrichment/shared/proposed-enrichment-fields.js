@@ -8,6 +8,7 @@ const PROPOSED_ENGINE_METRIC_KEYS = Object.freeze([
   'difficultyMultiplier',
   'standardTimeToTargetCondition',
   'difficulty',
+  'standardDifficulty',
   'strategicSignificanceCategory',
   'strategicSignificanceScore'
 ])

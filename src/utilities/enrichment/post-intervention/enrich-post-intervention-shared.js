@@ -211,6 +211,7 @@ const ENGINE_DERIVED_PROPOSED_FIELDS = Object.freeze([
   'timeMultiplier',
   'difficultyMultiplier',
   'difficulty',
+  'standardDifficulty',
   'standardTimeToTargetCondition',
   'finalTimeToTargetCondition'
 ])
