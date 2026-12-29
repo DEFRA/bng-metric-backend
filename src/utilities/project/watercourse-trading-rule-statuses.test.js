@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import { watercourseTradingRuleStatuses } from './watercourse-trading-rule-statuses.js'
+import { enrichPostInterventionWatercourseTradingRules } from '../enrichment/post-intervention/enrich-post-intervention-watercourse-trading-rules.js'
 
 const MEDIUM_IN_DEFICIT = {
   habitats: [],
@@ -96,6 +97,87 @@ describe('watercourseTradingRuleStatuses', () => {
       medium: null,
       low: 'Not met',
       overall: 'Not met'
+    })
+  })
+
+  describe('a distinctiveness group with habitats in post-intervention only (BMD-1242)', () => {
+    const DITCHES = 'Ditches' // Medium
+    const CULVERT = 'Culvert' // Low
+
+    const retained = (type, units) => ({
+      retentionCategory: 'Retained',
+      units,
+      baseline: { type },
+      proposed: { type: null }
+    })
+
+    const created = (type, units) => ({
+      retentionCategory: 'Created',
+      units,
+      baseline: { type: null },
+      proposed: { type }
+    })
+
+    /**
+     * The statuses for a site, from figures the enrichment works out from its
+     * baseline and post-intervention watercourses, as an upload would.
+     */
+    function statusesFor(baselineWatercourses, postInterventionWatercourses) {
+      const postIntervention = { watercourses: postInterventionWatercourses }
+      enrichPostInterventionWatercourseTradingRules(
+        postIntervention,
+        baselineWatercourses
+      )
+      return {
+        bands: postIntervention.tradingRules.watercourses.habitats.map(
+          (habitat) => [habitat.habitatType, habitat.distinctiveness]
+        ),
+        figures: postIntervention.tradingRules.watercourses,
+        statuses: watercourseTradingRuleStatuses(postIntervention, {
+          watercourses: baselineWatercourses
+        })
+      }
+    }
+
+    test('reads Met for a Medium group that is only in post-intervention', () => {
+      // BMD-1242 AC3. The baseline has only a Low watercourse; a Medium one
+      // is created. The Medium group cannot be in deficit.
+      const { bands, statuses } = statusesFor(
+        [{ type: CULVERT, units: 1 }],
+        [retained(CULVERT, 1), created(DITCHES, 2)]
+      )
+
+      expect(bands).toContainEqual([DITCHES, 'Medium'])
+      expect(statuses).toEqual({ medium: 'Met', low: 'Met', overall: 'Met' })
+    })
+
+    test('reads Met for a Low group that is only in post-intervention', () => {
+      // BMD-1242 AC3. The baseline has only a Medium watercourse; a Low one
+      // is created.
+      const { bands, statuses } = statusesFor(
+        [{ type: DITCHES, units: 4 }],
+        [retained(DITCHES, 4), created(CULVERT, 0.5)]
+      )
+
+      expect(bands).toContainEqual([CULVERT, 'Low'])
+      expect(statuses).toEqual({ medium: 'Met', low: 'Met', overall: 'Met' })
+    })
+
+    test('still fails the site on a group in baseline that is in deficit', () => {
+      // BMD-1242 AC4 and AC5. The Low group is only in post-intervention and
+      // reads Met, but the Medium watercourse in baseline is lost, so the
+      // Medium group, and the site, are Not met as before.
+      const { figures, statuses } = statusesFor(
+        [{ type: DITCHES, units: 4 }],
+        [created(CULVERT, 0.5)]
+      )
+
+      expect(figures.medium.deficit).toBe(-4)
+      expect(statuses).toEqual({
+        medium: 'Not met',
+        low: 'Met',
+        overall: 'Not met'
+      })
     })
   })
 

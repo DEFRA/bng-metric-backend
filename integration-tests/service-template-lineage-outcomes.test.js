@@ -20,10 +20,13 @@ import {
 registerPersistenceTestHooks()
 
 const EVERY_COLUMN = 'service-template/default-site.gpkg'
-// The harness's incomplete/ files: the default site, with a watercourse that
+// The harness's incomplete/ file: the default site, with a watercourse that
 // gets worse recorded so the service saves it Incomplete.
 const ADVANCE_NOT_ENCROACHMENT =
   'service-template/degrade-watercourse-advance-not-encroachment.gpkg'
+// The harness's valid/ file: the default site, with an encroachment-only
+// change and no years in advance, which the service saves Complete, created
+// 0 years in advance (BMD-1207).
 const ENCROACHMENT_NO_ADVANCE =
   'service-template/degrade-watercourse-encroachment-no-advance.gpkg'
 const AREA_PI = 'Area Habitats Post-Intervention'
