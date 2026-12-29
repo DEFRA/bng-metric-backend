@@ -1,4 +1,8 @@
-import { DIFFICULTY_MULTIPLIER, HABITAT_DIFFICULTY } from 'bng-library/metric'
+import {
+  calculateEnhancedAreaHabitatPostIntervention,
+  DIFFICULTY_MULTIPLIER,
+  HABITAT_DIFFICULTY
+} from 'bng-library/metric'
 import { getAreaCreationReference } from './area-creation.js'
 import {
   getAreaHabitatTypesByBroad,
@@ -8,6 +12,7 @@ import {
   enhancementTarget,
   readAreaSide
 } from '../geopackage/post-intervention/enhancement-rules.js'
+import { difficultySteps } from './difficulty-steps.js'
 
 // BMD-1045: the choices an Enhanced area habitat's edit form offers are the
 // valid enhancements of its baseline, by the same rules an import applies
@@ -34,17 +39,34 @@ function conditionsFor(broad, name) {
   return conditions.length ? conditions : getConditionsForHabitatType(name)
 }
 
-function validTargets(baseline, broad, type) {
+// The baseline is `read`, as the rules read it: the metric's habitat and its
+// condition.
+function validTargets(baseline, read, broad, type) {
+  const habitat = referenceKey(HABITAT_DIFFICULTY, broad, type.name)
   return conditionsFor(broad, type.name).flatMap((c) => {
     const target = enhancementTarget('habitats', {
       baseline,
       proposed: { broadType: broad, type: type.name, condition: c.condition }
     })
-    return target.valid ? [{ ...c, years: target.timeToTarget }] : []
+    if (!target.valid) {
+      return []
+    }
+    const steps = difficultySteps((advanceYears) =>
+      calculateEnhancedAreaHabitatPostIntervention(
+        1,
+        read.habitat,
+        habitat,
+        read.condition,
+        c.condition,
+        advanceYears,
+        0
+      )
+    )
+    return [{ ...c, years: target.timeToTarget, difficultySteps: steps }]
   })
 }
 
-function enhancementHabitatTypes(baseline) {
+function enhancementHabitatTypes(baseline, read) {
   return Object.entries(getAreaHabitatTypesByBroad())
     .filter(([broad]) => broad !== 'Individual trees')
     .flatMap(([broad, types]) =>
@@ -60,7 +82,7 @@ function enhancementHabitatTypes(baseline) {
             broad,
             difficulty,
             difficultyMultiplier: DIFFICULTY_MULTIPLIER[difficulty] ?? null,
-            conditions: validTargets(baseline, broad, type)
+            conditions: validTargets(baseline, read, broad, type)
           }
         })
         .filter((type) => type.conditions.length)
@@ -91,7 +113,10 @@ export function getAreaEnhancementReference(baseline = {}) {
   const key = `${habitat}|${knownCondition}`
   if (!referenceByBaseline.has(key)) {
     referenceByBaseline.set(key, {
-      habitatTypes: enhancementHabitatTypes(side),
+      habitatTypes: enhancementHabitatTypes(side, {
+        habitat,
+        condition: knownCondition
+      }),
       strategicSignificance,
       timeMultipliers
     })

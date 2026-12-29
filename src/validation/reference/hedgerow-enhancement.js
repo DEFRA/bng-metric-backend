@@ -16,14 +16,21 @@ const reference = buildLinearEnhancementReference({
   types: getHedgerowHabitatTypes,
   conditions: getConditionsForHedgerowType,
   readSide: readHedgerowSide,
-  calculate: (baselineType, type, baselineCondition, condition) =>
+  calculate: (
+    baselineType,
+    type,
+    baselineCondition,
+    condition,
+    advanceYears = 0
+  ) =>
     calculateEnhancedHedgerowPostIntervention(
       1,
       1,
       baselineType,
       type,
       baselineCondition,
-      condition
+      condition,
+      { advanceYears }
     )
 })
 
