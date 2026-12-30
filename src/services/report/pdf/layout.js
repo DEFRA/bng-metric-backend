@@ -143,7 +143,6 @@ const KEY_FIGURES_COLUMN_WIDTH = 110
 const SQ_M_PER_HECTARE = 10_000
 const HECTARE_DECIMALS = 2
 const PARCEL_HECTARE_DECIMALS = 3
-const UNIT_DECIMALS = 2
 
 /**
  * Target print density for the parcel thumbnails. Lower than the site map's
@@ -233,6 +232,5 @@ export {
   SITE_MAP_TOP_GAP,
   SQ_M_PER_HECTARE,
   SUBJECT_LINE_WIDTH,
-  THUMBNAIL_TARGET_DPI,
-  UNIT_DECIMALS
+  THUMBNAIL_TARGET_DPI
 }

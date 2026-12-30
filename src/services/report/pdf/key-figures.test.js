@@ -64,6 +64,20 @@ describe('addKeyFiguresTable', () => {
     ])
   })
 
+  test('shows the biodiversity units total as the metric rounds it (BMD-1269)', () => {
+    const doc = recordingDoc()
+    // 0.965 is held as 0.96499..., which toFixed(2) used to show as 0.96.
+    const baseline = site({}, { hedgerowsTotal: 0.965 })
+
+    addKeyFiguresTable(doc, null, baseline, null)
+
+    expect(doc.rows.at(-1)).toEqual([
+      'Biodiversity units',
+      '0.97 units',
+      'Not supplied'
+    ])
+  })
+
   test('leaves the vertical area habitats row out when neither side holds any, as on a legacy project', () => {
     const doc = recordingDoc()
 
