@@ -195,11 +195,30 @@ describe('#cardValues', () => {
     const values = cardValues(postInterventionSite().layers.habitats[0])
 
     expect(values).toMatchObject({
+      standardDifficulty: 'High',
       difficulty: 'Medium (0.67)',
       standardTimeToTargetCondition: '10 years',
       advanceOrDelay: 'Advance - 2 years',
       finalTimeToTargetCondition: '8 years (0.7002822742)'
     })
+  })
+
+  test('labels the standard and the applied difficulty, side by side', () => {
+    // The applied band is the one the units are priced on, which an advance
+    // can lower below the standard one, so neither is a "Creation difficulty":
+    // an enhanced parcel has an Enhancement band.
+    const labels = Object.fromEntries(
+      CARD_FIELDS.map(({ key, label }) => [key, label])
+    )
+    expect(labels.standardDifficulty).toBe('Standard difficulty')
+    expect(labels.difficulty).toBe('Applied difficulty')
+    const keys = CARD_FIELDS.map(({ key }) => key)
+    expect(keys.indexOf('difficulty')).toBe(
+      keys.indexOf('standardDifficulty') + 1
+    )
+    expect(CARD_FIELDS.map(({ label }) => label)).not.toContain(
+      'Creation difficulty'
+    )
   })
 
   test('rejects a non-finite size rather than formatting NaN onto the page', () => {

@@ -289,6 +289,7 @@ function postInterventionSite() {
   // no time to target and nothing to advance or delay. Putting them on the
   // baseline fixture would test a shape the service never produces.
   Object.assign(site.layers.habitats[0].properties, {
+    standardDifficulty: 'High',
     difficulty: 'Medium',
     difficultyMultiplier: 0.67,
     // Both as the engine actually writes them on a real upload: the standard

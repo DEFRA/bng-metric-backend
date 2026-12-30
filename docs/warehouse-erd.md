@@ -12,7 +12,7 @@ and what those keys guarantee.
 
 Column-level detail — descriptions, constraints, nullability — lives in the [`data dictionary`](https://github.com/DEFRA/bng-metric-backend/blob/main/data-dictionary/data-dictionary.md). This page covers structure and identity.
 
-**26 tables**, mapping 438 schema fields.
+**26 tables**, mapping 443 schema fields.
 
 ## Diagram
 
@@ -699,7 +699,7 @@ Red Line Boundary defining the site extent (postIntervention). At most one per d
 
 ### `post_intervention_habitats`
 
-habitats in the postIntervention document. 41 column(s) mapped from the JSON document.
+habitats in the postIntervention document. 42 column(s) mapped from the JSON document.
 
 | Column                                       | Type      | Key | JSON path                                                            | Notes                                                                            |
 | -------------------------------------------- | --------- | --- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -739,6 +739,7 @@ habitats in the postIntervention document. 41 column(s) mapped from the JSON doc
 | `proposed_difficulty_multiplier`             | `numeric` |     | `postIntervention.habitats[].proposed.difficultyMultiplier`          |                                                                                  |
 | `proposed_standard_time_to_target_condition` | `text`    |     | `postIntervention.habitats[].proposed.standardTimeToTargetCondition` |                                                                                  |
 | `proposed_difficulty`                        | `text`    |     | `postIntervention.habitats[].proposed.difficulty`                    |                                                                                  |
+| `proposed_standard_difficulty`               | `text`    |     | `postIntervention.habitats[].proposed.standardDifficulty`            |                                                                                  |
 | `proposed_strategic_significance_category`   | `text`    |     | `postIntervention.habitats[].proposed.strategicSignificanceCategory` |                                                                                  |
 | `proposed_rejected_strategic_significance`   | `text`    |     | `postIntervention.habitats[].proposed.rejectedStrategicSignificance` |                                                                                  |
 | `proposed_strategic_significance_score`      | `numeric` |     | `postIntervention.habitats[].proposed.strategicSignificanceScore`    |                                                                                  |
@@ -749,7 +750,7 @@ habitats in the postIntervention document. 41 column(s) mapped from the JSON doc
 
 ### `post_intervention_trees`
 
-trees in the postIntervention document. 51 column(s) mapped from the JSON document.
+trees in the postIntervention document. 52 column(s) mapped from the JSON document.
 
 | Column                                       | Type      | Key | JSON path                                                         | Notes                                                                            |
 | -------------------------------------------- | --------- | --- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -798,6 +799,7 @@ trees in the postIntervention document. 51 column(s) mapped from the JSON docume
 | `proposed_difficulty_multiplier`             | `numeric` |     | `postIntervention.trees[].proposed.difficultyMultiplier`          |                                                                                  |
 | `proposed_standard_time_to_target_condition` | `text`    |     | `postIntervention.trees[].proposed.standardTimeToTargetCondition` |                                                                                  |
 | `proposed_difficulty`                        | `text`    |     | `postIntervention.trees[].proposed.difficulty`                    |                                                                                  |
+| `proposed_standard_difficulty`               | `text`    |     | `postIntervention.trees[].proposed.standardDifficulty`            |                                                                                  |
 | `proposed_strategic_significance_category`   | `text`    |     | `postIntervention.trees[].proposed.strategicSignificanceCategory` |                                                                                  |
 | `proposed_rejected_strategic_significance`   | `text`    |     | `postIntervention.trees[].proposed.rejectedStrategicSignificance` |                                                                                  |
 | `proposed_strategic_significance_score`      | `numeric` |     | `postIntervention.trees[].proposed.strategicSignificanceScore`    |                                                                                  |
@@ -809,7 +811,7 @@ trees in the postIntervention document. 51 column(s) mapped from the JSON docume
 
 ### `post_intervention_vertical_habitats`
 
-verticalHabitats in the postIntervention document. 40 column(s) mapped from the JSON document.
+verticalHabitats in the postIntervention document. 41 column(s) mapped from the JSON document.
 
 | Column                                       | Type      | Key | JSON path                                                                    | Notes                                                                            |
 | -------------------------------------------- | --------- | --- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -848,6 +850,7 @@ verticalHabitats in the postIntervention document. 40 column(s) mapped from the 
 | `proposed_difficulty_multiplier`             | `numeric` |     | `postIntervention.verticalHabitats[].proposed.difficultyMultiplier`          |                                                                                  |
 | `proposed_standard_time_to_target_condition` | `text`    |     | `postIntervention.verticalHabitats[].proposed.standardTimeToTargetCondition` |                                                                                  |
 | `proposed_difficulty`                        | `text`    |     | `postIntervention.verticalHabitats[].proposed.difficulty`                    |                                                                                  |
+| `proposed_standard_difficulty`               | `text`    |     | `postIntervention.verticalHabitats[].proposed.standardDifficulty`            |                                                                                  |
 | `proposed_strategic_significance_category`   | `text`    |     | `postIntervention.verticalHabitats[].proposed.strategicSignificanceCategory` |                                                                                  |
 | `proposed_rejected_strategic_significance`   | `text`    |     | `postIntervention.verticalHabitats[].proposed.rejectedStrategicSignificance` |                                                                                  |
 | `proposed_strategic_significance_score`      | `numeric` |     | `postIntervention.verticalHabitats[].proposed.strategicSignificanceScore`    |                                                                                  |
@@ -858,7 +861,7 @@ verticalHabitats in the postIntervention document. 40 column(s) mapped from the 
 
 ### `post_intervention_hedgerows`
 
-hedgerows in the postIntervention document. 38 column(s) mapped from the JSON document.
+hedgerows in the postIntervention document. 39 column(s) mapped from the JSON document.
 
 | Column                                       | Type      | Key | JSON path                                                             | Notes                                                                            |
 | -------------------------------------------- | --------- | --- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -895,6 +898,7 @@ hedgerows in the postIntervention document. 38 column(s) mapped from the JSON do
 | `proposed_difficulty_multiplier`             | `numeric` |     | `postIntervention.hedgerows[].proposed.difficultyMultiplier`          |                                                                                  |
 | `proposed_standard_time_to_target_condition` | `text`    |     | `postIntervention.hedgerows[].proposed.standardTimeToTargetCondition` |                                                                                  |
 | `proposed_difficulty`                        | `text`    |     | `postIntervention.hedgerows[].proposed.difficulty`                    |                                                                                  |
+| `proposed_standard_difficulty`               | `text`    |     | `postIntervention.hedgerows[].proposed.standardDifficulty`            |                                                                                  |
 | `proposed_strategic_significance_category`   | `text`    |     | `postIntervention.hedgerows[].proposed.strategicSignificanceCategory` |                                                                                  |
 | `proposed_rejected_strategic_significance`   | `text`    |     | `postIntervention.hedgerows[].proposed.rejectedStrategicSignificance` |                                                                                  |
 | `proposed_strategic_significance_score`      | `numeric` |     | `postIntervention.hedgerows[].proposed.strategicSignificanceScore`    |                                                                                  |
@@ -905,7 +909,7 @@ hedgerows in the postIntervention document. 38 column(s) mapped from the JSON do
 
 ### `post_intervention_watercourses`
 
-watercourses in the postIntervention document. 48 column(s) mapped from the JSON document.
+watercourses in the postIntervention document. 49 column(s) mapped from the JSON document.
 
 | Column                                       | Type      | Key | JSON path                                                                 | Notes                                                                            |
 | -------------------------------------------- | --------- | --- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -948,6 +952,7 @@ watercourses in the postIntervention document. 48 column(s) mapped from the JSON
 | `proposed_difficulty_multiplier`             | `numeric` |     | `postIntervention.watercourses[].proposed.difficultyMultiplier`           |                                                                                  |
 | `proposed_standard_time_to_target_condition` | `text`    |     | `postIntervention.watercourses[].proposed.standardTimeToTargetCondition`  |                                                                                  |
 | `proposed_difficulty`                        | `text`    |     | `postIntervention.watercourses[].proposed.difficulty`                     |                                                                                  |
+| `proposed_standard_difficulty`               | `text`    |     | `postIntervention.watercourses[].proposed.standardDifficulty`             |                                                                                  |
 | `proposed_strategic_significance_category`   | `text`    |     | `postIntervention.watercourses[].proposed.strategicSignificanceCategory`  |                                                                                  |
 | `proposed_rejected_strategic_significance`   | `text`    |     | `postIntervention.watercourses[].proposed.rejectedStrategicSignificance`  |                                                                                  |
 | `proposed_strategic_significance_score`      | `numeric` |     | `postIntervention.watercourses[].proposed.strategicSignificanceScore`     |                                                                                  |

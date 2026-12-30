@@ -71,6 +71,7 @@ describe('#attributesOf', () => {
       treeCount: null,
       distinctivenessScore: null,
       conditionScore: null,
+      standardDifficulty: null,
       difficulty: null,
       difficultyMultiplier: null,
       standardTimeToTargetCondition: null,
@@ -113,6 +114,7 @@ describe('#attributesOf', () => {
       treeCount: null,
       distinctivenessScore: null,
       conditionScore: null,
+      standardDifficulty: null,
       difficulty: null,
       difficultyMultiplier: null,
       standardTimeToTargetCondition: null,
@@ -197,6 +199,7 @@ describe('#attributesOf', () => {
         conditionScore: 3,
         distinctiveness: 'Medium',
         distinctivenessScore: 4,
+        standardDifficulty: 'High',
         difficulty: 'Medium',
         difficultyMultiplier: 0.67,
         standardTimeToTargetCondition: '10',
@@ -208,6 +211,7 @@ describe('#attributesOf', () => {
     expect(attributes).toMatchObject({
       conditionScore: 3,
       distinctivenessScore: 4,
+      standardDifficulty: 'High',
       difficulty: 'Medium',
       difficultyMultiplier: 0.67,
       standardTimeToTargetCondition: '10',
@@ -677,6 +681,48 @@ describe('#readSiteData', () => {
     expect(
       site.postIntervention.layers.habitats[0].properties.strategicSignificance
     ).toBe('High')
+  })
+
+  test('fills in the standard difficulty of a feature priced before it was stored', async () => {
+    // Hazel scrub created 5 years in advance is priced on Low, though it is
+    // Medium to create.
+    const pricedBefore = {
+      featureId: 'f1',
+      retentionCategory: 'Created',
+      proposed: {
+        broadType: 'Heathland and shrub',
+        type: 'Hazel scrub',
+        advanceYears: 5,
+        difficulty: 'Low',
+        difficultyMultiplier: 1
+      }
+    }
+    readProjectGeometry.mockResolvedValue(
+      emptyGeometry({
+        layers: {
+          habitats: [{ featureId: 'f1', geometry: SQUARE }],
+          hedgerows: [],
+          watercourses: [],
+          trees: [],
+          verticalHabitats: []
+        }
+      })
+    )
+    const project = {
+      baseline: { habitats: [] },
+      postIntervention: { habitats: [pricedBefore] }
+    }
+
+    const site = await readSiteData({}, { id: 'project-1', project })
+
+    expect(site.postIntervention.layers.habitats[0].properties).toMatchObject({
+      standardDifficulty: 'Medium',
+      difficulty: 'Low',
+      difficultyMultiplier: 1
+    })
+    expect(project.postIntervention.habitats[0].proposed).not.toHaveProperty(
+      'standardDifficulty'
+    )
   })
 
   test('falls back to a generic site name rather than rendering "undefined"', async () => {

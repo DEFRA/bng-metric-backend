@@ -220,6 +220,7 @@ describe.each(Object.keys(LAYERS))('%s', (layer) => {
     it('clears what an earlier pricing derived when the value is rejected', () => {
       const priced = enrich(layer, makeFeature, HIGH)
       expect(priced.proposed.distinctiveness).not.toBeNull()
+      expect(priced.proposed.standardDifficulty).not.toBeNull()
       priced.proposed.strategicSignificance = MEDIUM
       const rejected = enrichAgain(priced)
 
@@ -230,6 +231,7 @@ describe.each(Object.keys(LAYERS))('%s', (layer) => {
         timeMultiplier: null,
         difficultyMultiplier: null,
         difficulty: null,
+        standardDifficulty: null,
         standardTimeToTargetCondition: null,
         finalTimeToTargetCondition: null
       })

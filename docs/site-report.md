@@ -221,12 +221,12 @@ this is the answer that already exists.
 Seventeen fields, in reading order: what the parcel **is**, then how it is **judged**, then
 how the number was **arrived at**, then what was **recorded** about it on the ground.
 
-| Group        | Fields                                                                                          |
-| ------------ | ----------------------------------------------------------------------------------------------- |
-| Identity     | Ref and habitat type (the card heading), broad habitat, tree size (trees only)                  |
-| Judgement    | Condition, distinctiveness, strategic significance, retention, size                             |
-| The workings | Creation difficulty, time to target, advance or delay, final time to target, biodiversity units |
-| Recorded     | Calculation status, comment                                                                     |
+| Group        | Fields                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Identity     | Ref and habitat type (the card heading), broad habitat, tree size (trees only)                                      |
+| Judgement    | Condition, distinctiveness, strategic significance, retention, size                                                 |
+| The workings | Standard difficulty, applied difficulty, time to target, advance or delay, final time to target, biodiversity units |
+| Recorded     | Calculation status, comment                                                                                         |
 
 Three conventions, all of them borrowed from the service's own habitat detail screens so
 the report and the page it was generated from do not describe the same parcel differently:

@@ -17,6 +17,7 @@ import {
   applyRetainedRefEdit
 } from '../utilities/features/apply-retained-ref-edit.js'
 import { listRenamedRefs } from '../utilities/features/renamed-refs.js'
+import { withStandardDifficulty } from '../utilities/features/standard-difficulty.js'
 import { outOfScopeDistinctivenessError } from './out-of-scope-error.js'
 import { featureNotEditableError } from './feature-not-editable-error.js'
 import {
@@ -128,13 +129,16 @@ async function readRetainedBaselineComment(request, { projectId, found }) {
 }
 
 /**
- * @param {{ path: string, documentKey: string, withBaselineComment?: boolean }} params
- *   `withBaselineComment` adds a Retained feature's `baselineComment`
+ * @param {{ path: string, documentKey: string, withBaselineComment?: boolean, withStandardDifficulty?: boolean }} params
+ *   `withBaselineComment` adds a Retained feature's `baselineComment`;
+ *   `withStandardDifficulty` fills in the standard difficulty of a feature
+ *   priced before pricing stored it (utilities/features/standard-difficulty.js)
  */
 function createGetFeatureRoute({
   path,
   documentKey,
-  withBaselineComment = false
+  withBaselineComment = false,
+  withStandardDifficulty: fillStandardDifficulty = false
 }) {
   return {
     method: 'GET',
@@ -169,7 +173,10 @@ function createGetFeatureRoute({
           `Feature ${featureId} not found in project ${projectId}`
         )
       }
-      const response = { type: found.type, feature: found.feature }
+      const feature = fillStandardDifficulty
+        ? withStandardDifficulty(found.feature, found.key)
+        : found.feature
+      const response = { type: found.type, feature }
       if (withBaselineComment && sharesBaselineComment(found.feature)) {
         response.baselineComment = await readRetainedBaselineComment(request, {
           projectId,
@@ -189,7 +196,8 @@ const getFeature = createGetFeatureRoute({
 const getPostInterventionFeature = createGetFeatureRoute({
   path: '/projects/{projectId}/post-intervention/features/{featureId}',
   documentKey: 'postIntervention',
-  withBaselineComment: true
+  withBaselineComment: true,
+  withStandardDifficulty: true
 })
 
 /**

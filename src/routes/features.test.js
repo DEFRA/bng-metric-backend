@@ -229,6 +229,39 @@ describe('#getPostInterventionFeature', () => {
     expect(result).toEqual({ type: 'hedgerow', feature: sampleHedgerow })
   })
 
+  test('fills in the standard difficulty of a feature priced before it was stored', async () => {
+    const pricedBefore = {
+      featureId: HABITAT_ID,
+      retentionCategory: 'Created',
+      proposed: {
+        broadType: 'Heathland and shrub',
+        type: 'Hazel scrub',
+        advanceYears: 5,
+        difficulty: 'Low'
+      }
+    }
+    const drizzle = getFeatureMockDrizzle([
+      featureRow(
+        {
+          id: PROJECT_ID,
+          project: { postIntervention: { habitats: [pricedBefore] } }
+        },
+        HABITAT_ID,
+        'postIntervention'
+      )
+    ])
+    const request = {
+      drizzle,
+      auth: AUTH,
+      params: { projectId: PROJECT_ID, featureId: HABITAT_ID }
+    }
+    const result = await getPostInterventionFeature.handler(request, {})
+    expect(result.feature.proposed).toMatchObject({
+      difficulty: 'Low',
+      standardDifficulty: 'Medium'
+    })
+  })
+
   test('throws 404 when the project has no postIntervention data', async () => {
     const drizzle = getFeatureMockDrizzle([
       featureRow(makeProject(), HABITAT_ID, 'postIntervention')
