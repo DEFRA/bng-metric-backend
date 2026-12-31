@@ -376,6 +376,16 @@ describe('#addHabitatCards', () => {
     })
   })
 
+  test("shows a parcel's units as the metric rounds them (BMD-1269)", () => {
+    const [parcel] = baselineSite().layers.habitats
+    const values = cardValues({
+      // 1.005 is held as 1.00499..., which toFixed(2) used to show as 1.00.
+      properties: { ...parcel.properties, units: 1.005 }
+    })
+
+    expect(values.units).toBe('1.01')
+  })
+
   test('counts each parcel once, whichever layout drew it', async () => {
     const cards = await render({ baseline: baselineSite() })
     const table = await render({ baseline: baselineSite(), layout: 'table' })

@@ -15,10 +15,10 @@ import {
   INK,
   KEY_FIGURES_COLUMN_WIDTH,
   RULE_WIDTH,
-  SQ_M_PER_HECTARE,
-  UNIT_DECIMALS
+  SQ_M_PER_HECTARE
 } from './layout.js'
 import { BASELINE, LAYER_LABELS, POST_INTERVENTION } from './labels.js'
+import { formatUnitFigure } from '../format-unit-figure.js'
 
 const NOT_SUPPLIED = 'Not supplied'
 
@@ -156,7 +156,7 @@ function describeUnits(site) {
     units?.hedgerowsTotal,
     units?.watercoursesTotal
   ].reduce((sum, value) => sum + (Number.isFinite(value) ? value : 0), 0)
-  return `${total.toFixed(UNIT_DECIMALS)} units`
+  return `${formatUnitFigure(total)} units`
 }
 
 export { addKeyFiguresTable }

@@ -63,8 +63,7 @@ import {
   SQ_M_PER_HECTARE
 } from './layout.js'
 import { addListedLayers, openLayerSection } from './layer-section.js'
-
-const UNIT_DECIMALS = 2
+import { formatUnitFigure } from '../format-unit-figure.js'
 
 /** Clear space between the end of the longest label and the value column. */
 const CARD_LABEL_GAP = 8
@@ -440,7 +439,7 @@ function cardHabitat(properties, hectareDecimals) {
       ? `${(sqm / SQ_M_PER_HECTARE).toFixed(hectareDecimals)} ha`
       : null,
     units: Number.isFinite(properties.units)
-      ? properties.units.toFixed(UNIT_DECIMALS)
+      ? formatUnitFigure(properties.units)
       : null
   }
 }

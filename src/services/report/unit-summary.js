@@ -42,6 +42,7 @@
 import { areaTradingRuleStatuses } from '../../utilities/project/area-trading-rule-statuses.js'
 import { hedgerowTradingRuleStatuses } from '../../utilities/project/hedgerow-trading-rule-statuses.js'
 import { watercourseTradingRuleStatuses } from '../../utilities/project/watercourse-trading-rule-statuses.js'
+import { formatUnitFigure } from './format-unit-figure.js'
 
 /** The statutory net gain. No project carries a target of its own yet. */
 const NET_GAIN_TARGET_PERCENTAGE = 10
@@ -52,10 +53,7 @@ const NET_GAIN_TARGET_PERCENTAGE = 10
  */
 const AREA_HABITATS_KEY = 'habitats'
 
-const SIGNIFICANT_FIGURES = 15
-const DECIMAL_PLACES = 2
 const ZERO_UNITS_DISPLAY = '0.00'
-const NEGATIVE_ZERO_UNITS_DISPLAY = '-0.00'
 const NO_POST_INTERVENTION_PERCENTAGE = -100
 const NOT_AVAILABLE = 'N/A'
 const NOT_APPLICABLE = 'Not applicable'
@@ -72,24 +70,13 @@ function normaliseUnits(value) {
 }
 
 /**
- * Two decimal places, via 15 significant figures.
- *
- * The intermediate `toPrecision` is the frontend's, kept because matching the
- * screen exactly is the whole point of this module. On the evidence it
- * changes nothing: no value differed from a plain `toFixed(2)` across three
- * million random figures or every `.005` boundary up to 1000. It is carried
- * anyway rather than tidied away, because dropping it would be a silent
- * divergence from the code this has to agree with, and the place to remove it
- * is there, from both at once.
- *
- * `-0.00` is written as `0.00`: a net change of nothing is not a loss.
+ * Two decimal places, as the metric shows them (BMD-1269 BR1): a 5 in the
+ * third place rounds away from zero, once the figure's tiny calculation error
+ * is dropped, and `-0.00` is written as `0.00`. See `format-unit-figure.js`,
+ * which the frontend's summary formatter shares the rule with.
  */
 function formatUnits(value) {
-  const rounded = Number(normaliseUnits(value).toPrecision(SIGNIFICANT_FIGURES))
-  const formatted = rounded.toFixed(DECIMAL_PLACES)
-  return formatted === NEGATIVE_ZERO_UNITS_DISPLAY
-    ? ZERO_UNITS_DISPLAY
-    : formatted
+  return formatUnitFigure(normaliseUnits(value))
 }
 
 function formatOptionalUnits(value) {

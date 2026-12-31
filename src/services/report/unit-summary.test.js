@@ -46,6 +46,13 @@ describe('#formatUnits', () => {
     expect(formatUnits(9.999999999999998)).toBe('10.00')
   })
 
+  test('rounds a third decimal place of 5 away from zero, as the metric does (BMD-1269)', () => {
+    expect(formatUnits(0.965)).toBe('0.97')
+    expect(formatUnits(1.005)).toBe('1.01')
+    // The UAT very low net change, held a hair under -0.035.
+    expect(formatUnits(-0.034999999999983933)).toBe('-0.04')
+  })
+
   test('writes a negative zero as zero', () => {
     // A net change of nothing is not a loss, and "-0.00 units" reads as one.
     expect(formatUnits(-0.001)).toBe('0.00')
@@ -77,6 +84,14 @@ describe('#percentageSummary', () => {
     // Raw, that is under 10 and not met. The tile would then read "10.00%"
     // beside a red "Not met", which looks like a bug whichever way round it
     // is decided — so the displayed figure is the one judged.
+    expect(summary.netPercentageChange).toBe('10.00%')
+    expect(summary.status).toEqual({ text: 'Met', met: true })
+  })
+
+  test('meets the target at 9.995%, which shows as 10.00% (BMD-1269)', () => {
+    // 9.995 is held as 9.99499..., which toFixed(2) used to show as 9.99%.
+    const summary = percentageSummary(9.995)
+
     expect(summary.netPercentageChange).toBe('10.00%')
     expect(summary.status).toEqual({ text: 'Met', met: true })
   })
