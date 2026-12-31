@@ -38,6 +38,18 @@ describe('#formatUnitFigure', () => {
   )
 
   test.each([
+    [0.964999994, '0.96'],
+    [0.964999996, '0.97'],
+    [-0.964999994, '-0.96'],
+    [-0.964999996, '-0.97']
+  ])(
+    'drops a calculation error only past the 8th decimal place, so %s shows as %s',
+    (units, expected) => {
+      expect(formatUnitFigure(units)).toBe(expected)
+    }
+  )
+
+  test.each([
     [0.964, '0.96'],
     [0.966, '0.97'],
     [-0.034, '-0.03'],
