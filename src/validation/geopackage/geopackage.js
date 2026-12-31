@@ -71,14 +71,50 @@ function checkGeoPackageIdentity(db) {
 function withGpkgFileDatabase(filePath, withDb) {
   let db
   try {
-    db = new Database(filePath, { readonly: true, fileMustExist: true })
+    db = openGpkgFile(filePath)
   } catch (err) {
     logger.info(
-      `withGpkgFileDatabase: failed to open downloaded file as SQLite database: ${err.message}`
+      `withGpkgFileDatabase: failed to open downloaded file as a GeoPackage: ${err.message}`
     )
     return invalidFileResult()
   }
   return useAndClose(db, withDb)
+}
+
+/**
+ * Finds a schema object that would run code from the file when its rows are
+ * read: a view, or a table column SQLite keeps hidden (a generated column, or
+ * a hidden column of a virtual table). `PRAGMA table_info` does not list hidden
+ * columns, so the template checks would not see one, but `SELECT *` still
+ * computes it. No BNG Service template file has either.
+ */
+const SCHEMA_CODE_SQL = `
+  SELECT name FROM sqlite_schema WHERE type = 'view'
+  UNION ALL
+  SELECT m.name FROM sqlite_schema AS m, pragma_table_xinfo(m.name) AS x
+   WHERE m.type = 'table' AND x.hidden <> 0
+  LIMIT 1`
+
+/**
+ * Open an uploaded GeoPackage read-only, with schema code turned off, and
+ * refuse it if it holds a view or a hidden column. Throws if the file cannot
+ * be opened or is refused; the database is closed first.
+ *
+ * @param {string} filePath
+ * @returns {import('better-sqlite3').Database}
+ */
+function openGpkgFile(filePath) {
+  const db = new Database(filePath, { readonly: true, fileMustExist: true })
+  try {
+    db.pragma('trusted_schema = OFF')
+    if (db.prepare(SCHEMA_CODE_SQL).get()) {
+      throw new Error('file contains a view or a hidden column')
+    }
+    return db
+  } catch (err) {
+    db.close()
+    throw err
+  }
 }
 
 function invalidFileResult() {
@@ -184,7 +220,7 @@ function getTableNames(db) {
  * @returns {ReturnType<typeof toLayers>}
  */
 export function readGeoPackage(filePath, mode, source) {
-  const db = new Database(filePath, { readonly: true, fileMustExist: true })
+  const db = openGpkgFile(filePath)
   try {
     const featureTables = readFeatureTables(db, { mode, source })
     logger.info(
